@@ -21,7 +21,7 @@ h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margi
 h2{font-size:32px;margin-bottom:14px}h3{font-size:22px}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:860px;margin:0 auto}
 button{font:inherit;cursor:pointer}button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--steel);outline-offset:2px}
-.scroll{overflow-x:auto}.mute{color:var(--mute)}.small{font-size:14px}
+.scroll{overflow-x:auto}html,body{overflow-x:hidden;max-width:100%}body{touch-action:pan-y;overscroll-behavior-x:none}button,select,label,textarea{touch-action:manipulation}img{max-width:100%}.mute{color:var(--mute)}.small{font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -73,7 +73,7 @@ button{font:inherit;cursor:pointer}button:focus-visible,select:focus-visible,tex
 </div></section>
 
 <style>
-.ladder{width:100%;border-collapse:collapse;font-size:15px}
+.lr{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.lr b{font-weight:600}
 .ladder th,.ladder td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .ladder th{font-size:13px;color:var(--mute);font-weight:600}
 .lv{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--red)}
@@ -83,7 +83,7 @@ button{font:inherit;cursor:pointer}button:focus-visible,select:focus-visible,tex
 <section class="band" style="background:var(--card)"><div class="wrap">
   <h2>Polish ladder</h2>
   <p class="mute">Kit polish and kit compound only. Speed on a 1–6 dial. One set = cover the whole 40×40 section left–right with overlapping strokes, then all of it up–down, slowly (about 1 min).</p>
-  <div class="scroll"><table class="ladder"><thead><tr><th>Level</th><th>Product</th><th>Pad</th><th>Speed</th><th>Sets</th></tr></thead><tbody id="lad"></tbody></table></div>
+  <div id="lad"></div>
   <div class="rule" style="background:var(--bg)">
     <h3>After every 2 sets</h3>
     <ol><li>IPA wipe first, because polish oils hide the mark.</li><li>Torch from 3 low angles.</li><li>Mist water: tight beads = coating still there, flatter beads = bare paint.</li><li>Faded → 1 more set, same level. No change → next level.</li><li>After any compound step: 1 set of polish on the black pad.</li><li>Keep compound and polish pads separate, or brush the pad clean between them.</li></ol>
@@ -100,7 +100,7 @@ button{font:inherit;cursor:pointer}button:focus-visible,select:focus-visible,tex
 .chip[aria-pressed=true].g{background:var(--ok);border-color:var(--ok);color:#fff}
 .chip[aria-pressed=true].f{background:var(--warn);border-color:var(--warn);color:#fff}
 .chip[aria-pressed=true].s{background:#6b7178;border-color:#6b7178;color:#fff}
-select,textarea{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px}
+select{width:100%;max-width:100%}select,textarea{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px}
 textarea{width:100%;min-height:64px;resize:vertical}
 .lrow{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
 .win{border-radius:12px;padding:12px 14px;margin-top:12px;font-weight:600;background:var(--card)}
@@ -189,12 +189,12 @@ const $=id=>document.getElementById(id);
 const ck=(id,txt)=>`<label class="ck${S.c[id]?' done':''}"><input type="checkbox" data-c="${id}"${S.c[id]?' checked':''}><span>${txt}</span></label>`;
 
 $('tl').innerHTML=TL.map((g,i)=>`<li><div class="tm">${g[0]}</div><div><h3>${g[1]}</h3>${g[2].map((t,j)=>ck('t'+i+'_'+j,t)).join('')}</div></li>`).join('');
-$('lad').innerHTML=LAD.map(l=>`<tr><td><span class="lv">${l[0]}</span></td><td>${l[1]}</td><td>${l[2]}</td><td>${l[3]}</td><td>${l[4]}</td></tr>`).join('');
+$('lad').innerHTML=LAD.map(l=>`<div class="lr"><span class="lv">${l[0]}</span><div><b>${l[1]}</b> · ${l[2]}<div class="mute small">${l[3]==='—'?'':'Speed '+l[3]+' · '}${l[4]==='—'?'':l[4]+(l[0]==6?'':' sets')}</div></div></div>`).join('');
 $('tailck').innerHTML=TAIL.map((t,i)=>ck('x'+i,t)).join('');
 $('p6').src=IMG.p6;
 
 const chips=(key)=>['g:Gone','f:Faded','s:No change'].map(x=>{const[k,l]=x.split(':');return `<button class="chip ${k}" data-r="${key}" data-v="${k}" aria-pressed="${S.r[key]===k}">${l}</button>`}).join('');
-const lvlSel=(key)=>`<select data-s="${key}"><option value="">Level used…</option>${LAD.map(l=>`<option value="${l[0]}"${String(S.sp[key])===String(l[0])?' selected':''}>Level ${l[0]}: ${l[1]} · ${l[2]}</option>`).join('')}</select>`;
+const lvlSel=(key)=>`<select data-s="${key}"><option value="">Level used…</option>${LAD.map(l=>`<option value="${l[0]}"${String(S.sp[key])===String(l[0])?' selected':''}>Level ${l[0]} · ${l[0]==6?'Sand 3000':l[1]+' / '+l[2]}</option>`).join('')}</select>`;
 function spots(){
  $('spots').innerHTML=SPOTS.map(s=>{
   let body;
