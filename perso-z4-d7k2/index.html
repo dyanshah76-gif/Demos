@@ -21,7 +21,7 @@ h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margi
 h2{font-size:32px;margin-bottom:14px}h3{font-size:22px}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:860px;margin:0 auto}
 button{font:inherit;cursor:pointer}button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--steel);outline-offset:2px}
-.scroll{overflow-x:auto}html,body{overflow-x:hidden;max-width:100%}body{touch-action:pan-y;overscroll-behavior-x:none}button,select,label,textarea{touch-action:manipulation}img{max-width:100%}.mute{color:var(--mute)}.small{font-size:14px}
+.scroll{overflow-x:auto}html{height:100%;overflow:hidden}body{height:100%;width:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}button,select,label,textarea{touch-action:manipulation}img{max-width:100%}.mute{color:var(--mute)}.small{font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
