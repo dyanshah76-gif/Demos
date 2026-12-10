@@ -1995,7 +1995,7 @@ function startPlace(id) { mode.place = id; if (S.tool === 'build') S.tool = 'hoo
 
 // ================= interface =================
 let paused = true, titleOpen = true, invDirty = true, hudDirty = true, sheetKind = null, sheetArg = {}, hasSave = false;
-const HUB = /\/Demos\/perso-raft/i.test(location.pathname);
+const HUB = /\/Demos\/perso-raft/i.test(location.pathname) && /[?&]inapp=1/.test(location.search);   // only inside the Mes apps panel, never for a shared link
 if (window.top !== window.self) document.body.classList.add('inapp');
 const E = {
   hp: $('sHp'), food: $('sFood'), water: $('sWater'), day: $('dayT'), time: $('timeT'), wx: $('wx'), goal: $('goal'), warn: $('warn'), mode: $('modeBar'), toasts: $('toasts'),
