@@ -81,12 +81,41 @@
   .etat{margin:0 0 14px;font:500 17px/1.35 var(--texte);color:var(--givre)}
   .etat b{font:800 30px/1 var(--titre);color:var(--neige)}
   .actions{display:flex;align-items:center;gap:6px}
-  .primary{flex:1;height:56px;border:0;border-radius:12px;background:var(--sodium);color:#1c0e04;font:700 18px/1 var(--texte);padding:0 20px}
-  .primary:active{background:#dc7128}
+  /* Plaques faites par Gemini : orange = action principale, acier = le reste. Un peu de neige tombe quand on appuie. */
+  .primary,.sec,.quick button{--h:52px;height:var(--h);border-style:solid;border-color:transparent;border-width:0 calc(var(--h)*.22);border-radius:0;
+    border-image-source:url(ui/plaque-acier.webp);border-image-slice:0 60 fill;border-image-repeat:stretch;background:none;
+    padding:calc(var(--h)*.11) 10px 0;color:var(--neige);text-shadow:0 1px 1px rgba(0,0,0,.75);font:600 16px/1 var(--texte);white-space:nowrap;
+    transition:transform .12s,filter .12s}
+  .primary{--h:58px;flex:1;border-image-source:url(ui/plaque-orange.webp);color:#1e0d03;text-shadow:0 1px 0 rgba(255,196,150,.5);font:700 18px/1 var(--texte)}
+  .primary:active,.sec:active,.quick button:active{transform:translateY(2px) scale(.985);filter:brightness(.86)}
   .ghost{border:0;background:none;color:var(--givre);font:500 15px/1.2 var(--texte);padding:14px 8px;text-decoration:underline;text-underline-offset:3px}
   .note{margin:12px 0 0;font-size:14.5px;line-height:1.5;color:var(--givre);max-width:34em}
 
-  .head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .head h2{flex:1}
+  /* Objets faits par Gemini : ils bougent quand on s'en sert et s'allument quand c'est fait pour la journée */
+  .ico{position:relative;flex:none;width:62px;height:54px;display:flex;align-items:center;justify-content:center}
+  .ico.grand{width:78px;height:66px}
+  .ico img{position:relative;z-index:1;width:auto;height:auto;max-width:100%;max-height:100%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.65))}
+  .ico::before{content:"";position:absolute;inset:-16px;border-radius:50%;background:radial-gradient(closest-side,rgba(242,132,58,.62),rgba(242,132,58,0));opacity:0;transition:opacity .6s}
+  .ico.eau::before{background:radial-gradient(closest-side,rgba(156,201,240,.55),rgba(156,201,240,0))}
+  .ico.ok::before{opacity:1}
+  .crea-row{display:flex;align-items:center;gap:14px;margin:0 0 14px}
+  .crea-row .etat{margin:0}
+  .a-dose{animation:bascule .75s cubic-bezier(.3,1.4,.5,1)}
+  .a-push{animation:pousse .55s ease}
+  .a-pas{animation:marche .7s ease}
+  .a-eau{animation:verse .7s ease}
+  .a-swing{animation:balance 1.3s ease-out;transform-origin:50% 0}
+  .a-pese{animation:pese .5s ease}
+  @keyframes bascule{0%{transform:none}30%{transform:rotate(-20deg) translate(-2px,-6px)}62%{transform:rotate(6deg)}100%{transform:none}}
+  @keyframes pousse{0%,100%{transform:none}35%{transform:translateY(7px) scaleY(.92)}70%{transform:translateY(-3px)}}
+  @keyframes marche{0%,100%{transform:none}25%{transform:rotate(-8deg) translateY(-4px)}50%{transform:rotate(6deg)}75%{transform:rotate(-3deg) translateY(-2px)}}
+  @keyframes verse{0%,100%{transform:none}40%{transform:rotate(18deg) translateY(-3px)}72%{transform:rotate(-5deg)}}
+  @keyframes balance{0%{transform:rotate(0)}18%{transform:rotate(14deg)}38%{transform:rotate(-10deg)}58%{transform:rotate(6deg)}78%{transform:rotate(-3deg)}100%{transform:rotate(0)}}
+  @keyframes pese{0%,100%{transform:none}40%{transform:scaleY(.9) translateY(3px)}}
+  .flocon{position:fixed;z-index:20;border-radius:50%;background:#f4f6fb;pointer-events:none;animation:tombe .8s ease-in forwards}
+  @keyframes tombe{to{transform:translate(var(--dx),var(--dy));opacity:0}}
   h2{margin:0;font:800 36px/1 var(--titre)}
   .val{font:700 21px/1 var(--titre);color:var(--givre);text-align:right}
   .val b{color:var(--neige);font-weight:800}
@@ -95,17 +124,14 @@
   .count b{font:900 96px/.82 var(--titre);letter-spacing:-.01em}
   .count span{color:var(--givre);font-weight:500}
   .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .quick button{height:60px;border-radius:12px;border:1px solid var(--ligne);background:linear-gradient(180deg,#1b1926,#111018);font:800 26px/1 var(--titre)}
-  .quick button:active{border-color:var(--sodium);color:var(--halo)}
+  .quick button{--h:62px;border-image-source:url(ui/plaque-acier-courte.webp);padding:calc(var(--h)*.11) 2px 0;font:800 26px/1 var(--titre)}
   .quick.eau{margin-top:18px}
   .quick.eau button{font-size:22px}
-  .quick.eau button:active{border-color:var(--glace);color:var(--glace)}
+  .quick.eau button:active{color:var(--glace)}
   .inline{display:flex;gap:8px;margin-top:10px}
   .inline input{flex:1;min-width:0}
   input{width:100%;height:52px;padding:0 14px;border:1px solid var(--ligne);border-radius:12px;background:var(--champ);color:var(--neige);font:500 16px var(--texte);-webkit-appearance:none;appearance:none}
   input::placeholder{color:#6e6c82}
-  .sec{height:52px;padding:0 18px;border:1px solid #3a3648;border-radius:12px;background:#1d1a29;font:600 16px/1 var(--texte);white-space:nowrap}
-  .sec:active{border-color:var(--sodium)}
   .sets{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
   .sets button{border:1px solid var(--ligne);background:none;border-radius:8px;padding:7px 10px;font:700 18px/1 var(--titre)}
   .sets button span{margin-left:8px;color:var(--givre);font:500 17px/1 var(--texte)}
@@ -204,7 +230,7 @@
 
   <main>
     <section class="crea">
-      <p class="etat" id="creaTxt"></p>
+      <div class="crea-row"><span class="ico grand" id="icoCrea"><img src="ui/obj-dose.webp" alt="" width="300" height="244"></span><p class="etat" id="creaTxt"></p></div>
       <div class="actions">
         <button class="primary" id="creaAdd">Prendre une dose</button>
         <button class="ghost" id="creaUndo">Retirer une dose</button>
@@ -213,7 +239,7 @@
     </section>
 
     <section>
-      <div class="head"><h2>Pompes</h2><span class="val" id="pushRec"></span></div>
+      <div class="head"><span class="ico" id="icoPush"><img src="ui/obj-poignees.webp" alt="" width="300" height="220"></span><h2>Pompes</h2><span class="val" id="pushRec"></span></div>
       <p class="count"><b id="pushTotal">0</b><span id="pushUnit">aujourd'hui</span></p>
       <div class="quick">
         <button data-push="10">+10</button><button data-push="15">+15</button><button data-push="20">+20</button><button data-push="25">+25</button>
@@ -226,7 +252,7 @@
     </section>
 
     <section>
-      <div class="head"><h2>Pas</h2><span class="val" id="stepsVal"></span></div>
+      <div class="head"><span class="ico" id="icoPas"><img src="ui/obj-baskets.webp" alt="" width="285" height="300"></span><h2>Pas</h2><span class="val" id="stepsVal"></span></div>
       <div class="tube" id="stepsTube"><div class="fill"></div><i class="clamp"></i></div>
       <div class="inline">
         <input id="stepsIn" type="number" inputmode="numeric" min="0" placeholder="Pas du jour" aria-label="Pas du jour">
@@ -236,7 +262,7 @@
     </section>
 
     <section>
-      <div class="head"><h2>Eau</h2><span class="val" id="waterVal"></span></div>
+      <div class="head"><span class="ico eau" id="icoEau"><img src="ui/obj-gourde.webp" alt="" width="120" height="300"></span><h2>Eau</h2><span class="val" id="waterVal"></span></div>
       <div class="tube eau" id="waterTube"><div class="fill"></div><i class="clamp"></i></div>
       <div class="quick eau">
         <button data-water="0.25">+25 cl</button><button data-water="0.5">+50 cl</button><button data-water="1">+1 L</button><button data-water="-0.25">−25 cl</button>
@@ -244,7 +270,7 @@
     </section>
 
     <section>
-      <div class="head"><h2>Séance</h2></div>
+      <div class="head"><span class="ico" id="icoSeance"><img src="ui/obj-anneaux.webp" alt="" width="300" height="239"></span><h2>Séance</h2></div>
       <div class="chips" id="woTypes"></div>
       <div class="duo">
         <input id="woMin" type="number" inputmode="numeric" min="1" placeholder="Minutes" aria-label="Durée en minutes">
@@ -255,7 +281,7 @@
     </section>
 
     <section>
-      <div class="head"><h2>Poids</h2><span class="val" id="weightTrend"></span></div>
+      <div class="head"><span class="ico" id="icoPoids"><img src="ui/obj-balance.webp" alt="" width="300" height="246"></span><h2>Poids</h2><span class="val" id="weightTrend"></span></div>
       <div class="inline" style="margin-top:0">
         <input id="weightIn" type="number" inputmode="decimal" step="0.1" min="30" placeholder="kg, le matin à jeun" aria-label="Poids en kg">
         <button class="sec" id="weightSave">Enregistrer</button>
@@ -398,6 +424,19 @@ if (!calme) { const scene = $('scene'); let tick = false;
   addEventListener('scroll', () => { if (tick) return; tick = true;
     requestAnimationFrame(() => { const y = scrollY; if (y < innerHeight * 1.3) scene.style.transform = `translate3d(0,${(y * .35).toFixed(1)}px,0)`; tick = false; }); }, { passive:true }); }
 
+// Objets vivants : ils bougent quand on s'en sert ; la neige tombe des plaques quand on appuie
+const ICO = { crea:$('icoCrea'), push:$('icoPush'), pas:$('icoPas'), eau:$('icoEau'), seance:$('icoSeance'), poids:$('icoPoids') };
+function anim(k, cls){ if (calme) return; const img = ICO[k].querySelector('img');
+  img.classList.remove(cls); void img.offsetWidth; img.classList.add(cls); img.addEventListener('animationend', () => img.classList.remove(cls), { once:true }); }
+function poudre(el, n = 9, from = .1){
+  if (calme) return; const r = el.getBoundingClientRect();
+  for (let i = 0; i < n; i++) { const p = document.createElement('i'), sz = 2 + Math.random() * 3.2;
+    p.className = 'flocon';
+    p.style.cssText = `left:${r.left + 12 + Math.random() * Math.max(1, r.width - 24)}px;top:${r.top + r.height * from}px;width:${sz}px;height:${sz}px;--dx:${(Math.random() * 26 - 13).toFixed(1)}px;--dy:${(24 + Math.random() * 34).toFixed(1)}px;animation-duration:${(560 + Math.random() * 420) | 0}ms`;
+    document.body.appendChild(p); p.addEventListener('animationend', () => p.remove(), { once:true }); }
+}
+document.addEventListener('pointerdown', e => { const b = e.target.closest('.primary,.sec,.quick button'); if (b) poudre(b); });
+
 // L'échelle horizontale (comme les barres du parc) : un barreau par dose
 function drawLadder(){
   const s = db.settings, p = phase(cur), x = peek(cur);
@@ -506,6 +545,12 @@ function render(){
     $('weightTrend').innerHTML = `${kg(a)} → <b>${kg(b)}</b> kg (${dl >= 0 ? '+' : ''}${kg(dl.toFixed(1))})`; }
   else $('weightTrend').innerHTML = ws.length ? `<b>${kg(db.days[ws[0]].weight)}</b> kg` : '';
 
+  ICO.crea.classList.toggle('ok', creaOk(cur));
+  ICO.push.classList.toggle('ok', pushOf(cur) > 0);
+  ICO.pas.classList.toggle('ok', (x.steps || 0) >= s.stepsGoal);
+  ICO.eau.classList.toggle('ok', x.water >= s.waterGoal);
+  ICO.seance.classList.toggle('ok', x.wo.length > 0);
+  ICO.poids.classList.toggle('ok', x.weight != null);
   renderWeek(); renderHist();
 }
 
@@ -551,24 +596,24 @@ function renderHist(){
 $('prev').onclick = () => { cur = addDays(cur, -1); render(); };
 $('next').onclick = () => { if (cur < today()) { cur = addDays(cur, 1); render(); } };
 $('backToday').onclick = () => { cur = today(); render(); };
-function addDose(){ day(cur).crea++; justLit = true; save(); render(); const p = phase(cur), x = day(cur);
+function addDose(){ day(cur).crea++; justLit = true; save(); render(); anim('crea', 'a-dose'); poudre(ICO.crea, 7, .25); const p = phase(cur), x = day(cur);
   toast(p.doses && x.crea === p.doses ? 'Dose prise, créatine du jour complète' : `Dose prise, ${fmt(x.crea * db.settings.scoopG)} g`); }
 $('creaAdd').onclick = addDose;
 $('ladder').onclick = addDose;
 $('creaUndo').onclick = () => { const x = day(cur); if (x.crea > 0) { x.crea--; save(); render(); toast('Dose retirée'); } };
 document.querySelectorAll('[data-push]').forEach(b => b.onclick = () => addPush(+b.dataset.push));
 $('pushAdd').onclick = () => { const v = parseInt($('pushIn').value, 10); if (v > 0) { addPush(v); $('pushIn').value = ''; } };
-function addPush(v){ day(cur).push.push(v); save(); render(); toast(`Série ajoutée, ${fmt(pushOf(cur))} au total`); }
+function addPush(v){ day(cur).push.push(v); save(); render(); anim('push', 'a-push'); toast(`Série ajoutée, ${fmt(pushOf(cur))} au total`); }
 $('pushSets').onclick = e => { const b = e.target.closest('[data-del-push]'); if (b) { day(cur).push.splice(+b.dataset.delPush, 1); save(); render(); toast('Série retirée'); } };
-$('stepsSave').onclick = () => { const v = parseInt($('stepsIn').value, 10); day(cur).steps = v >= 0 ? v : null; save(); render(); toast('Pas enregistrés'); };
+$('stepsSave').onclick = () => { const v = parseInt($('stepsIn').value, 10); day(cur).steps = v >= 0 ? v : null; save(); render(); anim('pas', 'a-pas'); toast('Pas enregistrés'); };
 document.querySelectorAll('[data-water]').forEach(b => b.onclick = () => { const x = day(cur);
-  x.water = Math.max(0, Math.round((x.water + parseFloat(b.dataset.water)) * 100) / 100); save(); render(); });
+  const d = parseFloat(b.dataset.water); x.water = Math.max(0, Math.round((x.water + d) * 100) / 100); save(); render(); if (d > 0) anim('eau', 'a-eau'); });
 $('woTypes').onclick = e => { const b = e.target.closest('[data-wo]'); if (b) { woType = b.dataset.wo; render(); } };
 $('woAdd').onclick = () => { const min = parseInt($('woMin').value, 10);
   day(cur).wo.push({ type: woType, min: min > 0 ? min : null, note: $('woNote').value.trim() });
-  $('woMin').value = ''; $('woNote').value = ''; save(); render(); toast('Séance ajoutée'); };
+  $('woMin').value = ''; $('woNote').value = ''; save(); render(); anim('seance', 'a-swing'); toast('Séance ajoutée'); };
 $('woList').onclick = e => { const b = e.target.closest('[data-del-wo]'); if (b) { day(cur).wo.splice(+b.dataset.delWo, 1); save(); render(); toast('Séance retirée'); } };
-$('weightSave').onclick = () => { const v = parseFloat(String($('weightIn').value).replace(',', '.')); day(cur).weight = v > 0 ? v : null; save(); render(); toast('Poids enregistré'); };
+$('weightSave').onclick = () => { const v = parseFloat(String($('weightIn').value).replace(',', '.')); day(cur).weight = v > 0 ? v : null; save(); render(); anim('poids', 'a-pese'); toast('Poids enregistré'); };
 document.querySelectorAll('[data-chart]').forEach(b => b.onclick = () => {
   chartMode = b.dataset.chart; document.querySelectorAll('[data-chart]').forEach(o => o.setAttribute('aria-pressed', o === b)); renderWeek(); });
 $('hist').onclick = e => { const li = e.target.closest('[data-go]'); if (li) { cur = li.dataset.go; render(); scrollTo({ top:0, behavior:'smooth' }); } };
