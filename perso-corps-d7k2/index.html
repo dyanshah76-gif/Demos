@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Corps">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#07060f">
-<link rel="apple-touch-icon" href="/Demos/perso-corps-d7k2/icons/icon-180.png?v=1">
-<link rel="icon" type="image/png" href="/Demos/perso-corps-d7k2/icons/icon-192.png?v=1">
+<link rel="apple-touch-icon" href="/Demos/perso-corps-d7k2/icons/icon-180.png?v=2">
+<link rel="icon" type="image/png" href="/Demos/perso-corps-d7k2/icons/icon-192.png?v=2">
 <link rel="manifest" href="/Demos/perso-corps-d7k2/manifest.webmanifest">
 <title>Corps</title>
 <style>
@@ -22,7 +22,7 @@
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);min-height:100vh}
   /* Fond : bg.jpg (image Nano Banana) — si absente, le dégradé reste */
   .bgfx{position:fixed;inset:0;z-index:-1;
-    background:linear-gradient(180deg,rgba(7,6,15,.35),rgba(7,6,15,.82) 45%,#07060f 85%),
+    background:linear-gradient(180deg,rgba(7,6,15,.2),rgba(7,6,15,.55) 40%,rgba(7,6,15,.9) 70%,#07060f 90%),
                url(bg.jpg?v=1) center top/cover no-repeat,
                radial-gradient(120% 70% at 80% 0%,#5a1a6e 0%,transparent 60%),
                radial-gradient(90% 60% at 0% 10%,#7a2c00 0%,transparent 55%),#07060f}
@@ -237,8 +237,8 @@ const $ = id => document.getElementById(id);
 
 function seed(){
   // Ce qui s'est passé avant l'appli (14 et 15 déc. 2026)
-  return { v:1,
-    settings:{ scoopG:5, loadStart:'2026-12-16', loadDays:7, loadG:20, maintG:5, waterGoal:3, stepsGoal:10000 },
+  return { v:1, mig:2,
+    settings:{ scoopG:3, loadStart:'2026-12-16', loadDays:7, loadG:21, maintG:3, waterGoal:3, stepsGoal:10000 },
     days:{
       '2026-12-14':{ crea:1, push:[151], steps:null, water:0, weight:null, wo:[] },
       '2026-12-15':{ crea:2, push:[], steps:26000, water:0, weight:null, wo:[] }
@@ -247,6 +247,8 @@ function seed(){
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
 if (!db || !db.days) db = seed();
+// 1 dose = 3 g (et non 5) : charge 21 g = 7 doses, entretien 3 g = 1 dose
+if ((db.mig||0) < 2) { const s = db.settings; s.scoopG = 3; if (s.loadG === 20) s.loadG = 21; if (s.maintG === 5) s.maintG = 3; db.mig = 2; }
 let cur = today();
 let chartMode = 'push';
 let woType = WO_TYPES[0];
@@ -281,8 +283,8 @@ function render(){
   const end = addDays(s.loadStart, s.loadDays - 1);
   const endTxt = parse(end).toLocaleDateString('fr-FR',{weekday:'long', day:'numeric', month:'long'});
   let ph;
-  if (p.name === 'charge') ph = `<b>⚡ Charge · jour ${p.day}/${s.loadDays}</b><small>${s.loadG} g par jour en ${p.doses} prises de ${s.scoopG} g, avec les repas. Fin de la charge : ${endTxt}.</small>`;
-  else if (p.name === 'entretien') ph = `<b>✅ Entretien · ${s.maintG} g par jour</b><small>Muscles saturés. Une dose par jour, même les jours de repos.</small>`;
+  if (p.name === 'charge') ph = `<b>⚡ Charge · jour ${p.day}/${s.loadDays}</b><small>${p.doses} doses de ${s.scoopG} g = ${fmt(p.doses*s.scoopG)} g par jour, en 4 prises avec les repas (${split(p.doses)}). Fin de la charge : ${endTxt}.</small>`;
+  else if (p.name === 'entretien') ph = `<b>✅ Entretien · ${p.doses} dose${p.doses>1?'s':''} (${fmt(p.doses*s.scoopG)} g) par jour</b><small>Muscles saturés. Une dose par jour, même les jours de repos.</small>`;
   else ph = `<b>Avant la charge</b><small>La charge commence le ${parse(s.loadStart).toLocaleDateString('fr-FR',{day:'numeric', month:'long'})}.</small>`;
   $('phase').innerHTML = ph;
 
@@ -290,9 +292,9 @@ function render(){
   const n = Math.max(p.doses, x.crea, 1);
   $('creaDots').innerHTML = Array.from({length:n}, (_,i) => `<div class="dot ${i < x.crea ? 'on' : ''}"></div>`).join('');
   const g = x.crea * s.scoopG;
-  $('creaTxt').textContent = p.doses ? `${x.crea}/${p.doses} · ${fmt(g)}/${fmt(p.target)} g` : `${x.crea} dose${x.crea>1?'s':''} · ${fmt(g)} g`;
+  $('creaTxt').textContent = p.doses ? `${x.crea}/${p.doses} · ${fmt(g)}/${fmt(p.doses*s.scoopG)} g` : `${x.crea} dose${x.crea>1?'s':''} · ${fmt(g)} g`;
   $('creaHint').textContent = p.name === 'charge'
-    ? (x.crea >= p.doses ? '🎉 Charge du jour complète. Bois bien (3 L+).' : 'Espace les prises (matin, midi, après-midi, soir). Ballonné ? Prends-les pendant les repas.')
+    ? (x.crea >= p.doses ? '🎉 Charge du jour complète. Bois bien (3 L+).' : 'Réparties en 4 prises : ' + split(p.doses) + ' doses (matin, midi, goûter, soir). Ballonné ? Prends-les pendant les repas.')
     : p.name === 'entretien' ? (x.crea >= p.doses ? '✅ Dose du jour prise.' : 'Une dose, n\'importe quand dans la journée.') : '';
 
   // Pompes
@@ -366,6 +368,7 @@ function renderHist(){
     return `<li data-go="${d}"><b>${parse(d).toLocaleDateString('fr-FR',{day:'numeric', month:'short'})}</b><span>${bits.join(' · ')}</span></li>`;
   }).join('') : '<li><span>Rien pour l\'instant.</span></li>';
 }
+function split(n){ const b = Math.floor(n/4), r = n % 4; return [0,1,2,3].map(i => b + (i < r ? 1 : 0)).filter(v => v).join('-'); }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 // Actions
