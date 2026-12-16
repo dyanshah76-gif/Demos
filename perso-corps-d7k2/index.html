@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Corps">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07060f">
+<link rel="apple-touch-icon" href="/Demos/perso-corps-d7k2/icons/icon-180.png?v=1">
+<link rel="icon" type="image/png" href="/Demos/perso-corps-d7k2/icons/icon-192.png?v=1">
+<link rel="manifest" href="/Demos/perso-corps-d7k2/manifest.webmanifest">
+<title>Corps</title>
+<style>
+  :root{--bg:#07060f;--glass:rgba(22,19,48,.72);--glass2:rgba(255,255,255,.06);--line:rgba(255,255,255,.09);
+        --ink:#f4f2ff;--muted:#a19dbf;--ok:#3ddc84;--warn:#ffb347;--acc:#ff7a00;--acc2:#ff3d77;--acc3:#9b6bff;
+        --grad:linear-gradient(90deg,#ff7a00,#ff3d77,#9b6bff)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{background:var(--bg)}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);min-height:100vh}
+  /* Fond : bg.jpg (image Nano Banana) — si absente, le dégradé reste */
+  .bgfx{position:fixed;inset:0;z-index:-1;
+    background:linear-gradient(180deg,rgba(7,6,15,.35),rgba(7,6,15,.82) 45%,#07060f 85%),
+               url(bg.jpg?v=1) center top/cover no-repeat,
+               radial-gradient(120% 70% at 80% 0%,#5a1a6e 0%,transparent 60%),
+               radial-gradient(90% 60% at 0% 10%,#7a2c00 0%,transparent 55%),#07060f}
+  header{padding:calc(18px + env(safe-area-inset-top)) 18px 10px}
+  header h1{margin:0;font-size:28px;letter-spacing:-.02em}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  main{max-width:640px;margin:0 auto;padding:6px 14px calc(40px + env(safe-area-inset-bottom))}
+  .card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:14px;
+        backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+  h2 em{font-style:normal;text-transform:none;letter-spacing:0;font-size:13px}
+  .day{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .day button{border:0;background:var(--glass2);color:var(--ink);font-size:22px;width:44px;height:44px;border-radius:14px}
+  .day strong{font-size:18px;text-align:center}
+  .day small{display:block;text-align:center;color:var(--muted);font-size:12px;font-weight:400}
+  .phase{margin-top:12px;border-radius:16px;padding:12px;background:linear-gradient(135deg,rgba(255,122,0,.18),rgba(155,107,255,.18));border:1px solid rgba(255,255,255,.08)}
+  .phase b{font-size:15px}.phase small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.4}
+  .big{font-size:34px;font-weight:800;letter-spacing:-.02em}
+  .big small{font-size:14px;color:var(--muted);font-weight:500;margin-left:4px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .btn{border:1px solid var(--line);background:var(--glass2);color:var(--ink);border-radius:14px;padding:11px 14px;font-size:15px;font-weight:600;cursor:pointer}
+  .btn.main{border:0;background:var(--grad);color:#fff}
+  .btn.ghost{background:none;color:var(--muted)}
+  .btn:active{transform:scale(.96)}
+  .dots{display:flex;gap:8px;margin-top:10px}
+  .dot{flex:1;height:12px;border-radius:99px;background:rgba(255,255,255,.1)}
+  .dot.on{background:var(--grad);box-shadow:0 0 10px rgba(255,61,119,.6)}
+  .bar{height:12px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;margin-top:10px}
+  .bar div{height:100%;width:0;background:var(--grad);border-radius:99px;transition:width .5s}
+  .bar.ok div{background:linear-gradient(90deg,#1fbf6a,#3ddc84)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{background:rgba(255,255,255,.08);border-radius:99px;padding:5px 10px;font-size:13px;color:var(--ink);border:0}
+  .chip.sel{background:var(--grad);color:#fff}
+  input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:14px;font-size:16px;background:rgba(0,0,0,.35);color:var(--ink);font-family:inherit}
+  input::placeholder{color:#6f6a90}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .inline{display:flex;gap:8px;margin-top:10px}
+  .inline input{flex:1}
+  ul{list-style:none;margin:10px 0 0;padding:0}
+  li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+  li .x{margin-left:auto;border:0;background:none;color:#6f6a90;font-size:18px;padding:2px 6px}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{background:var(--glass2);border-radius:16px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:20px}.stat small{color:var(--muted);font-size:11.5px}
+  .chart{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:12px}
+  .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+  .col i{display:block;width:100%;border-radius:8px 8px 4px 4px;background:var(--grad);min-height:3px;transition:height .5s}
+  .col i.zero{background:rgba(255,255,255,.08)}
+  .col span{font-size:10.5px;color:var(--muted)}
+  .col em{font-style:normal;font-size:10px;color:var(--ink);opacity:.85}
+  .tabs{display:flex;gap:6px}
+  .tabs button{border:0;border-radius:99px;padding:6px 11px;font-size:12.5px;background:var(--glass2);color:var(--muted)}
+  .tabs button.on{background:var(--grad);color:#fff}
+  .hist li{display:grid;grid-template-columns:58px 1fr;gap:8px;align-items:start}
+  .hist li b{font-size:13px}
+  .hist li span{color:var(--muted);font-size:13px;line-height:1.45}
+  details summary{cursor:pointer;color:var(--muted);font-size:14px;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  label.s{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 4px}
+  .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(30px);opacity:0;
+         background:rgba(30,26,60,.95);border:1px solid var(--line);padding:10px 16px;border-radius:99px;font-size:14px;transition:.25s;pointer-events:none;z-index:20}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="bgfx"></div>
+<header>
+  <h1>💪 Corps</h1>
+  <p id="sub">Créatine · pompes · pas · séances</p>
+</header>
+<main>
+
+  <section class="card">
+    <div class="day">
+      <button id="prev" aria-label="Jour précédent">‹</button>
+      <strong id="dayName">—<small id="dayRel"></small></strong>
+      <button id="next" aria-label="Jour suivant">›</button>
+    </div>
+    <div class="phase" id="phase"></div>
+  </section>
+
+  <!-- Créatine -->
+  <section class="card">
+    <h2>🧪 Créatine <em id="creaTxt"></em></h2>
+    <div class="dots" id="creaDots"></div>
+    <div class="btns">
+      <button class="btn main" id="creaAdd">+ 1 dose</button>
+      <button class="btn ghost" id="creaUndo">Annuler</button>
+    </div>
+    <p class="hint" id="creaHint"></p>
+  </section>
+
+  <!-- Pompes -->
+  <section class="card">
+    <h2>🔥 Pompes <em id="pushRec"></em></h2>
+    <div class="big" id="pushTotal">0<small>aujourd'hui</small></div>
+    <div class="btns">
+      <button class="btn" data-push="10">+10</button>
+      <button class="btn" data-push="15">+15</button>
+      <button class="btn" data-push="20">+20</button>
+      <button class="btn" data-push="25">+25</button>
+    </div>
+    <div class="inline">
+      <input id="pushIn" type="number" inputmode="numeric" min="1" placeholder="Autre série">
+      <button class="btn main" id="pushAdd">Ajouter</button>
+    </div>
+    <div class="chips" id="pushSets"></div>
+  </section>
+
+  <!-- Pas -->
+  <section class="card">
+    <h2>👟 Pas <em id="stepsGoalTxt"></em></h2>
+    <div class="inline" style="margin-top:0">
+      <input id="stepsIn" type="number" inputmode="numeric" min="0" placeholder="Pas du jour (app Santé)">
+      <button class="btn main" id="stepsSave">OK</button>
+    </div>
+    <div class="bar" id="stepsBarWrap"><div id="stepsBar"></div></div>
+  </section>
+
+  <!-- Eau -->
+  <section class="card">
+    <h2>💧 Eau <em id="waterTxt"></em></h2>
+    <div class="bar" id="waterBarWrap"><div id="waterBar"></div></div>
+    <div class="btns">
+      <button class="btn" data-water="0.25">+ 25 cl</button>
+      <button class="btn" data-water="0.5">+ 50 cl</button>
+      <button class="btn" data-water="1">+ 1 L</button>
+      <button class="btn ghost" data-water="-0.25">− 25 cl</button>
+    </div>
+  </section>
+
+  <!-- Séance -->
+  <section class="card">
+    <h2>🏋️ Séance</h2>
+    <div class="chips" id="woTypes"></div>
+    <div class="grid2">
+      <input id="woMin" type="number" inputmode="numeric" min="1" placeholder="Minutes">
+      <input id="woNote" type="text" placeholder="Note">
+    </div>
+    <div class="btns"><button class="btn main" id="woAdd" style="flex:1">Ajouter la séance</button></div>
+    <ul id="woList"></ul>
+  </section>
+
+  <!-- Poids -->
+  <section class="card">
+    <h2>⚖️ Poids <em id="weightTrend"></em></h2>
+    <div class="inline" style="margin-top:0">
+      <input id="weightIn" type="number" inputmode="decimal" step="0.1" min="30" placeholder="kg (à jeun, le matin)">
+      <button class="btn main" id="weightSave">OK</button>
+    </div>
+    <p class="hint">Avec la charge de créatine, +1 à 2 kg d'eau dans les muscles est normal. Ce n'est pas du gras.</p>
+  </section>
+
+  <!-- Stats -->
+  <section class="card">
+    <h2>📈 7 derniers jours
+      <span class="tabs"><button data-chart="push" class="on">Pompes</button><button data-chart="steps">Pas</button><button data-chart="crea">Créa</button></span>
+    </h2>
+    <div class="stats">
+      <div class="stat"><b id="stStreak">0</b><small>jours actifs d'affilée</small></div>
+      <div class="stat"><b id="stPush">0</b><small>pompes (7 j)</small></div>
+      <div class="stat"><b id="stSteps">0</b><small>pas moy. (7 j)</small></div>
+    </div>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <!-- Historique -->
+  <section class="card">
+    <h2>🗓️ Historique</h2>
+    <ul class="hist" id="hist"></ul>
+  </section>
+
+  <!-- Réglages -->
+  <section class="card">
+    <details>
+      <summary>⚙️ Réglages & sauvegarde</summary>
+      <label class="s">Grammes par dose (regarde l'étiquette de ton pot)</label>
+      <input id="setScoop" type="number" inputmode="decimal" step="0.5" min="1">
+      <div class="grid2">
+        <div><label class="s">Début de la charge</label><input id="setStart" type="date"></div>
+        <div><label class="s">Jours de charge</label><input id="setDays" type="number" inputmode="numeric" min="1"></div>
+        <div><label class="s">g/jour en charge</label><input id="setLoad" type="number" inputmode="decimal" step="1" min="1"></div>
+        <div><label class="s">g/jour ensuite</label><input id="setMaint" type="number" inputmode="decimal" step="0.5" min="1"></div>
+        <div><label class="s">Objectif eau (L)</label><input id="setWater" type="number" inputmode="decimal" step="0.25" min="0.5"></div>
+        <div><label class="s">Objectif pas</label><input id="setSteps" type="number" inputmode="numeric" step="500" min="1000"></div>
+      </div>
+      <div class="btns">
+        <button class="btn main" id="setSave">Enregistrer</button>
+        <button class="btn" id="exp">Exporter</button>
+        <label class="btn" for="imp">Importer</label>
+        <input id="imp" type="file" accept="application/json" hidden>
+      </div>
+      <p class="hint">Tes données restent sur ce téléphone, dans cette icône. Fais « Exporter » de temps en temps pour garder une copie.</p>
+    </details>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'corps-v1';
+const WO_TYPES = ['Street workout','Pompes','Tractions','Course','Corde à sauter','Gainage','Marche','Autre'];
+const pad = n => String(n).padStart(2,'0');
+const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const addDays = (s,n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const diff = (a,b) => Math.round((parse(a)-parse(b))/864e5);
+const today = () => iso(new Date());
+const fmt = n => Math.round(n).toLocaleString('fr-FR');
+const $ = id => document.getElementById(id);
+
+function seed(){
+  // Ce qui s'est passé avant l'appli (14 et 15 déc. 2026)
+  return { v:1,
+    settings:{ scoopG:5, loadStart:'2026-12-16', loadDays:7, loadG:20, maintG:5, waterGoal:3, stepsGoal:10000 },
+    days:{
+      '2026-12-14':{ crea:1, push:[151], steps:null, water:0, weight:null, wo:[] },
+      '2026-12-15':{ crea:2, push:[], steps:26000, water:0, weight:null, wo:[] }
+    } };
+}
+let db;
+try { db = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+if (!db || !db.days) db = seed();
+let cur = today();
+let chartMode = 'push';
+let woType = WO_TYPES[0];
+
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e) { toast('⚠️ Sauvegarde impossible'); } }
+function day(d){ return db.days[d] || (db.days[d] = { crea:0, push:[], steps:null, water:0, weight:null, wo:[] }); }
+function peek(d){ return db.days[d] || { crea:0, push:[], steps:null, water:0, weight:null, wo:[] }; }
+const pushOf = d => peek(d).push.reduce((a,b)=>a+b,0);
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),1600); }
+
+// Phase de créatine pour un jour donné
+function phase(d){
+  const s = db.settings, k = diff(d, s.loadStart);
+  if (k < 0) return { name:'avant', target:0, doses:0 };
+  if (k < s.loadDays) return { name:'charge', day:k+1, target:s.loadG, doses:Math.max(1, Math.round(s.loadG / s.scoopG)) };
+  return { name:'entretien', day:k-s.loadDays+1, target:s.maintG, doses:Math.max(1, Math.round(s.maintG / s.scoopG)) };
+}
+const isActive = d => { const x = peek(d); return pushOf(d) > 0 || x.wo.length > 0 || (x.steps||0) >= db.settings.stepsGoal; };
+const creaOk = d => { const p = phase(d); return p.doses > 0 && peek(d).crea >= p.doses; };
+
+function render(){
+  const s = db.settings, x = peek(cur), p = phase(cur), t = today();
+  // Jour
+  const dd = parse(cur);
+  const dn = dd.toLocaleDateString('fr-FR',{weekday:'long', day:'numeric', month:'short'});
+  $('dayName').firstChild.textContent = dn.charAt(0).toUpperCase() + dn.slice(1);
+  const r = diff(cur, t);
+  $('dayRel').textContent = r===0 ? "aujourd'hui" : r===-1 ? 'hier' : r===1 ? 'demain' : (r<0 ? 'il y a '+(-r)+' j' : 'dans '+r+' j');
+  $('next').style.visibility = r >= 0 ? 'hidden' : 'visible';
+
+  // Bandeau de phase
+  const end = addDays(s.loadStart, s.loadDays - 1);
+  const endTxt = parse(end).toLocaleDateString('fr-FR',{weekday:'long', day:'numeric', month:'long'});
+  let ph;
+  if (p.name === 'charge') ph = `<b>⚡ Charge · jour ${p.day}/${s.loadDays}</b><small>${s.loadG} g par jour en ${p.doses} prises de ${s.scoopG} g, avec les repas. Fin de la charge : ${endTxt}.</small>`;
+  else if (p.name === 'entretien') ph = `<b>✅ Entretien · ${s.maintG} g par jour</b><small>Muscles saturés. Une dose par jour, même les jours de repos.</small>`;
+  else ph = `<b>Avant la charge</b><small>La charge commence le ${parse(s.loadStart).toLocaleDateString('fr-FR',{day:'numeric', month:'long'})}.</small>`;
+  $('phase').innerHTML = ph;
+
+  // Créatine
+  const n = Math.max(p.doses, x.crea, 1);
+  $('creaDots').innerHTML = Array.from({length:n}, (_,i) => `<div class="dot ${i < x.crea ? 'on' : ''}"></div>`).join('');
+  const g = x.crea * s.scoopG;
+  $('creaTxt').textContent = p.doses ? `${x.crea}/${p.doses} · ${fmt(g)}/${fmt(p.target)} g` : `${x.crea} dose${x.crea>1?'s':''} · ${fmt(g)} g`;
+  $('creaHint').textContent = p.name === 'charge'
+    ? (x.crea >= p.doses ? '🎉 Charge du jour complète. Bois bien (3 L+).' : 'Espace les prises (matin, midi, après-midi, soir). Ballonné ? Prends-les pendant les repas.')
+    : p.name === 'entretien' ? (x.crea >= p.doses ? '✅ Dose du jour prise.' : 'Une dose, n\'importe quand dans la journée.') : '';
+
+  // Pompes
+  const pt = pushOf(cur);
+  $('pushTotal').innerHTML = fmt(pt) + '<small>' + (r===0 ? "aujourd'hui" : 'ce jour-là') + '</small>';
+  $('pushSets').innerHTML = x.push.map((v,i) => `<button class="chip" data-del-push="${i}">${v} ✕</button>`).join('');
+  const rec = Math.max(0, ...Object.keys(db.days).map(pushOf));
+  $('pushRec').textContent = rec ? 'record : ' + fmt(rec) + ' / jour' : '';
+
+  // Pas
+  $('stepsIn').value = x.steps ?? '';
+  const sp = Math.min(100, (x.steps||0) / s.stepsGoal * 100);
+  $('stepsBar').style.width = sp + '%';
+  $('stepsBarWrap').classList.toggle('ok', sp >= 100);
+  $('stepsGoalTxt').textContent = (x.steps ? fmt(x.steps) : '0') + ' / ' + fmt(s.stepsGoal);
+
+  // Eau
+  const wp = Math.min(100, x.water / s.waterGoal * 100);
+  $('waterBar').style.width = wp + '%';
+  $('waterBarWrap').classList.toggle('ok', wp >= 100);
+  $('waterTxt').textContent = x.water.toLocaleString('fr-FR',{maximumFractionDigits:2}) + ' / ' + s.waterGoal.toLocaleString('fr-FR') + ' L';
+
+  // Séances
+  $('woTypes').innerHTML = WO_TYPES.map(w => `<button class="chip ${w===woType?'sel':''}" data-wo="${w}">${w}</button>`).join('');
+  $('woList').innerHTML = x.wo.map((w,i) => `<li>🏋️ <span><b>${esc(w.type)}</b>${w.min ? ' · ' + w.min + ' min' : ''}${w.note ? ' · ' + esc(w.note) : ''}</span><button class="x" data-del-wo="${i}">✕</button></li>`).join('');
+
+  // Poids
+  $('weightIn').value = x.weight ?? '';
+  const ws = Object.keys(db.days).filter(k => db.days[k].weight).sort();
+  if (ws.length >= 2) { const a = db.days[ws[0]].weight, b = db.days[ws[ws.length-1]].weight, dlt = b - a;
+    $('weightTrend').textContent = `${a} → ${b} kg (${dlt>=0?'+':''}${dlt.toFixed(1)})`; }
+  else $('weightTrend').textContent = ws.length ? db.days[ws[0]].weight + ' kg' : '';
+
+  renderStats(); renderHist();
+}
+
+function renderStats(){
+  const t = today(), s = db.settings;
+  // Série : jours actifs d'affilée (aujourd'hui compte s'il est déjà actif)
+  let k = isActive(t) ? 0 : -1, streak = 0;
+  while (isActive(addDays(t, k))) { streak++; k--; }
+  $('stStreak').textContent = streak;
+  let tp = 0, ts = 0, nd = 0;
+  const cols = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = addDays(t, -i), x = peek(d);
+    tp += pushOf(d); if (x.steps != null) { ts += x.steps; nd++; }
+    const val = chartMode === 'push' ? pushOf(d) : chartMode === 'steps' ? (x.steps||0) : x.crea * s.scoopG;
+    cols.push({ d, val });
+  }
+  $('stPush').textContent = fmt(tp);
+  $('stSteps').textContent = nd ? fmt(ts / nd) : '—';
+  const max = Math.max(1, ...cols.map(c => c.val));
+  $('chart').innerHTML = cols.map(c => {
+    const lbl = parse(c.d).toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','');
+    const v = chartMode === 'steps' && c.val >= 1000 ? (c.val/1000).toFixed(c.val>=10000?0:1)+'k' : (chartMode==='crea' ? (c.val ? c.val+'g' : '') : (c.val || ''));
+    return `<div class="col"><em>${v}</em><i class="${c.val?'':'zero'}" style="height:${c.val ? Math.max(4, c.val/max*82) : 3}%"></i><span>${lbl}</span></div>`;
+  }).join('');
+}
+
+function renderHist(){
+  const keys = Object.keys(db.days).filter(d => { const x = db.days[d]; return x.crea || x.push.length || x.steps || x.water || x.weight || x.wo.length; }).sort().reverse().slice(0, 30);
+  $('hist').innerHTML = keys.length ? keys.map(d => {
+    const x = db.days[d], bits = [];
+    if (x.crea) bits.push(`🧪 ${x.crea * db.settings.scoopG} g${creaOk(d) ? ' ✓' : ''}`);
+    if (x.push.length) bits.push(`🔥 ${fmt(pushOf(d))} pompes`);
+    if (x.steps) bits.push(`👟 ${fmt(x.steps)} pas`);
+    if (x.water) bits.push(`💧 ${x.water.toLocaleString('fr-FR')} L`);
+    if (x.wo.length) bits.push('🏋️ ' + x.wo.map(w => esc(w.type) + (w.min ? ' ' + w.min + ' min' : '')).join(', '));
+    if (x.weight) bits.push(`⚖️ ${x.weight} kg`);
+    return `<li data-go="${d}"><b>${parse(d).toLocaleDateString('fr-FR',{day:'numeric', month:'short'})}</b><span>${bits.join(' · ')}</span></li>`;
+  }).join('') : '<li><span>Rien pour l\'instant.</span></li>';
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// Actions
+$('prev').onclick = () => { cur = addDays(cur, -1); render(); };
+$('next').onclick = () => { if (cur < today()) { cur = addDays(cur, 1); render(); } };
+$('creaAdd').onclick = () => { day(cur).crea++; save(); render(); const p = phase(cur);
+  toast(p.doses && day(cur).crea === p.doses ? '🎉 Créatine du jour : complète' : '🧪 +' + db.settings.scoopG + ' g'); };
+$('creaUndo').onclick = () => { const x = day(cur); if (x.crea > 0) { x.crea--; save(); render(); } };
+document.querySelectorAll('[data-push]').forEach(b => b.onclick = () => addPush(+b.dataset.push));
+$('pushAdd').onclick = () => { const v = parseInt($('pushIn').value, 10); if (v > 0) { addPush(v); $('pushIn').value = ''; } };
+function addPush(v){ day(cur).push.push(v); save(); render(); toast('🔥 +' + v + ' · total ' + fmt(pushOf(cur))); }
+$('pushSets').onclick = e => { const b = e.target.closest('[data-del-push]'); if (b) { day(cur).push.splice(+b.dataset.delPush, 1); save(); render(); } };
+$('stepsSave').onclick = () => { const v = parseInt($('stepsIn').value, 10); day(cur).steps = v >= 0 ? v : null; save(); render(); toast('👟 Enregistré'); };
+document.querySelectorAll('[data-water]').forEach(b => b.onclick = () => { const x = day(cur);
+  x.water = Math.max(0, Math.round((x.water + parseFloat(b.dataset.water)) * 100) / 100); save(); render(); });
+$('woTypes').onclick = e => { const b = e.target.closest('[data-wo]'); if (b) { woType = b.dataset.wo; render(); } };
+$('woAdd').onclick = () => { const min = parseInt($('woMin').value, 10);
+  day(cur).wo.push({ type: woType, min: min > 0 ? min : null, note: $('woNote').value.trim() });
+  $('woMin').value = ''; $('woNote').value = ''; save(); render(); toast('🏋️ Séance ajoutée'); };
+$('woList').onclick = e => { const b = e.target.closest('[data-del-wo]'); if (b) { day(cur).wo.splice(+b.dataset.delWo, 1); save(); render(); } };
+$('weightSave').onclick = () => { const v = parseFloat(String($('weightIn').value).replace(',', '.')); day(cur).weight = v > 0 ? v : null; save(); render(); toast('⚖️ Enregistré'); };
+document.querySelectorAll('[data-chart]').forEach(b => b.onclick = () => {
+  chartMode = b.dataset.chart; document.querySelectorAll('[data-chart]').forEach(x => x.classList.toggle('on', x === b)); renderStats(); });
+$('hist').onclick = e => { const li = e.target.closest('[data-go]'); if (li) { cur = li.dataset.go; render(); scrollTo({ top:0, behavior:'smooth' }); } };
+
+// Réglages
+function fillSettings(){ const s = db.settings;
+  $('setScoop').value = s.scoopG; $('setStart').value = s.loadStart; $('setDays').value = s.loadDays;
+  $('setLoad').value = s.loadG; $('setMaint').value = s.maintG; $('setWater').value = s.waterGoal; $('setSteps').value = s.stepsGoal; }
+$('setSave').onclick = () => { const s = db.settings, num = (id, d) => { const v = parseFloat($(id).value); return v > 0 ? v : d; };
+  s.scoopG = num('setScoop', s.scoopG); s.loadStart = $('setStart').value || s.loadStart; s.loadDays = Math.round(num('setDays', s.loadDays));
+  s.loadG = num('setLoad', s.loadG); s.maintG = num('setMaint', s.maintG); s.waterGoal = num('setWater', s.waterGoal); s.stepsGoal = Math.round(num('setSteps', s.stepsGoal));
+  save(); render(); toast('⚙️ Réglages enregistrés'); };
+$('exp').onclick = async () => {
+  const blob = new Blob([JSON.stringify(db, null, 1)], { type:'application/json' }), name = 'corps-' + today() + '.json';
+  const file = new File([blob], name, { type:'application/json' });
+  if (navigator.canShare && navigator.canShare({ files:[file] })) { try { await navigator.share({ files:[file] }); return; } catch(e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+};
+$('imp').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (d && d.days && d.settings) { db = d; save(); fillSettings(); render(); toast('✅ Importé'); } else throw 0; }
+  catch(err) { toast('Fichier invalide'); } e.target.value = ''; };
+
+// Repasser au bon jour si l'appli reste ouverte après minuit
+let lastToday = today();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastToday) { if (cur === lastToday) cur = today(); lastToday = today(); render(); } });
+
+save(); fillSettings(); render();
+</script>
+</body>
+</html>
