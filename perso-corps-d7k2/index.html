@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Corps">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#05060a">
-<link rel="apple-touch-icon" href="/Demos/perso-corps-d7k2/icons/icon-180.png?v=3">
-<link rel="icon" type="image/png" href="/Demos/perso-corps-d7k2/icons/icon-192.png?v=3">
+<link rel="apple-touch-icon" href="/Demos/perso-corps-d7k2/icons/icon-180.png?v=4">
+<link rel="icon" type="image/png" href="/Demos/perso-corps-d7k2/icons/icon-192.png?v=4">
 <link rel="manifest" href="/Demos/perso-corps-d7k2/manifest.webmanifest">
 <link rel="preload" href="fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <title>Corps</title>
@@ -44,6 +44,22 @@
   .hero img{display:block;width:100%;height:auto;aspect-ratio:1080/1920;object-fit:cover;background:var(--nuit)}
   .hero::after{content:"";position:absolute;inset:0;pointer-events:none;
     background:linear-gradient(180deg,rgba(5,6,10,.5) 0,rgba(5,6,10,0) 13%,rgba(5,6,10,0) 50%,rgba(5,6,10,.55) 68%,var(--nuit) 99%)}
+  .hero[data-slot=jour]::after{background:linear-gradient(180deg,rgba(5,6,10,.35) 0,rgba(5,6,10,0) 13%,rgba(5,6,10,0) 34%,rgba(5,6,10,.7) 54%,rgba(5,6,10,.9) 68%,var(--nuit) 92%)}
+  .scene{position:relative;will-change:transform}
+  /* Lampadaires qui respirent, brume qui dérive, neige qui tombe */
+  .lamp{position:absolute;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;mix-blend-mode:screen;
+    background:radial-gradient(circle,rgba(255,214,160,.55) 0,rgba(255,160,80,.28) 22%,rgba(255,130,60,.1) 42%,rgba(255,120,50,0) 66%);animation:souffle 5.5s ease-in-out infinite}
+  .lamp.l1{left:16.5%;top:8.8%}
+  .lamp.l2{left:40.3%;top:11.1%;animation-duration:6.8s;animation-delay:-2s}
+  .hero[data-slot=aube] .lamp{width:34%}
+  .hero[data-slot=jour] .lamp{display:none}
+  @keyframes souffle{0%,100%{opacity:.72}36%{opacity:1}39%{opacity:.8}42%{opacity:.97}70%{opacity:.85}}
+  .brume{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+    background:radial-gradient(28% 16% at 32% 24%,rgba(255,180,120,.24),rgba(255,180,120,0) 70%),radial-gradient(24% 14% at 54% 31%,rgba(255,205,170,.15),rgba(255,205,170,0) 70%);
+    animation:derive 16s ease-in-out infinite alternate}
+  .hero[data-slot=jour] .brume{background:radial-gradient(30% 18% at 30% 26%,rgba(255,255,255,.13),rgba(255,255,255,0) 70%),radial-gradient(26% 14% at 55% 30%,rgba(255,255,255,.09),rgba(255,255,255,0) 70%)}
+  @keyframes derive{from{transform:translate3d(-3%,1%,0)}to{transform:translate3d(4%,-1.5%,0)}}
+  #neige{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
   .hero-txt{position:absolute;left:20px;right:20px;bottom:4px;z-index:1}
   .dayrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
   .wday{margin:0 0 4px;font:600 18px/1.2 var(--texte)}
@@ -155,8 +171,19 @@
 </head>
 <body>
 <div class="app">
-  <header class="hero">
-    <img id="heroImg" src="hero-nuit.jpg?v=1" alt="" width="1080" height="1920">
+  <header class="hero" id="hero" data-slot="nuit">
+    <div class="scene" id="scene">
+      <img id="heroImg" alt="" width="1080" height="1920">
+      <script>
+        // Photo selon l'heure : aube (après Fajr), jour, nuit
+        var HEROES = { aube:'hero-aube.jpg?v=1', jour:'hero-jour.jpg?v=1', nuit:'hero-nuit.jpg?v=1' };
+        function heroSlot(){ var n = new Date(), h = n.getHours() + n.getMinutes()/60; return h >= 5 && h < 9 ? 'aube' : h >= 9 && h < 16.5 ? 'jour' : 'nuit'; }
+        (function(){ var s = heroSlot(); document.getElementById('heroImg').src = HEROES[s] || HEROES.nuit; document.getElementById('hero').dataset.slot = s; })();
+      </script>
+      <div class="lamp l1"></div><div class="lamp l2"></div>
+      <div class="brume"></div>
+    </div>
+    <canvas id="neige" aria-hidden="true"></canvas>
     <div class="hero-txt">
       <div class="dayrow">
         <div>
@@ -286,8 +313,6 @@
 const KEY = 'corps-v1';
 const WO_TYPES = ['Street workout','Pompes','Tractions','Course','Corde à sauter','Gainage','Marche','Autre'];
 const PRISES = ['matin','midi','goûter','soir'];
-// Photos de la tête selon l'heure (aube / jour / nuit). Ajouter ici quand les images existent.
-const HEROES = { nuit:'hero-nuit.jpg?v=1' };
 
 const pad = n => String(n).padStart(2,'0');
 const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -334,8 +359,44 @@ function split(n){ const b = Math.floor(n/4), r = n % 4; return [0,1,2,3].map(i 
 const isActive = d => { const x = peek(d); return pushOf(d) > 0 || x.wo.length > 0 || (x.steps||0) >= db.settings.stepsGoal; };
 const creaOk = d => { const p = phase(d); return p.doses > 0 && peek(d).crea >= p.doses; };
 
-function heroSlot(){ const n = new Date(), h = n.getHours() + n.getMinutes()/60; return h >= 5 && h < 9 ? 'aube' : h >= 9 && h < 16.5 ? 'jour' : 'nuit'; }
-function setHero(){ const src = HEROES[heroSlot()] || HEROES.nuit; const img = $('heroImg'); if (img.getAttribute('src') !== src) img.src = src; }
+const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FLOCONS = { aube:60, jour:40, nuit:75 };
+function setHero(){ const sl = heroSlot(), src = HEROES[sl] || HEROES.nuit, img = $('heroImg');
+  $('hero').dataset.slot = sl; if (img.getAttribute('src') !== src) img.src = src; neige.count(FLOCONS[sl]); }
+
+// Neige qui tombe sur la photo (s'arrête hors écran et en arrière-plan)
+const neige = (() => {
+  const cv = $('neige'), hero = $('hero'), ctx = cv.getContext('2d');
+  let w = 0, h = 0, flakes = [], n = 0, run = false, last = 0, vis = true;
+  const spawn = top => { const r = Math.random() ** 2 * 2.2 + .6;
+    return { x: Math.random() * w, y: top ? -6 : Math.random() * h * .8, r, v: 14 + r * 16 + Math.random() * 8, a: .35 + Math.random() * .55, p: Math.random() * 6.28, s: .4 + Math.random() * .8 }; };
+  function size(){ const b = hero.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); w = b.width; h = b.height;
+    cv.width = Math.round(w * d); cv.height = Math.round(h * d); ctx.setTransform(d, 0, 0, d, 0, 0); flakes = Array.from({ length:n }, () => spawn(false)); }
+  function frame(t){
+    if (!run) return;
+    const dt = Math.min(.05, (t - (last || t)) / 1000), floor = h * .8, wind = Math.sin(t / 4000) * 8; last = t;
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#fff';
+    for (const f of flakes) {
+      f.y += f.v * dt; f.x += (wind + Math.sin(t / 1000 * f.s + f.p) * 6) * dt;
+      if (f.y > floor || f.x < -10 || f.x > w + 10) Object.assign(f, spawn(true));
+      ctx.globalAlpha = f.a * Math.max(0, Math.min(1, (floor - f.y) / (h * .25)));
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  const start = () => { if (run || calme || !n) return; run = true; last = 0; requestAnimationFrame(frame); };
+  const stop = () => { run = false; };
+  addEventListener('resize', size);
+  $('heroImg').addEventListener('load', size);
+  new IntersectionObserver(e => { vis = e[0].isIntersecting; vis && !document.hidden ? start() : stop(); }).observe(hero);
+  document.addEventListener('visibilitychange', () => document.hidden ? stop() : (vis && start()));
+  return { count(k){ if (k === n) return; n = k; size(); start(); } };
+})();
+
+// Parallaxe : la photo défile plus lentement que le reste
+if (!calme) { const scene = $('scene'); let tick = false;
+  addEventListener('scroll', () => { if (tick) return; tick = true;
+    requestAnimationFrame(() => { const y = scrollY; if (y < innerHeight * 1.3) scene.style.transform = `translate3d(0,${(y * .35).toFixed(1)}px,0)`; tick = false; }); }, { passive:true }); }
 
 // L'échelle horizontale (comme les barres du parc) : un barreau par dose
 function drawLadder(){
