@@ -1,0 +1,36 @@
+/* ================= DRAWINGS ================= */
+/* icons, 24 x 24, drawn with the text colour */
+const IC = {
+  back: '<path d="M15 4 7 12l8 8"/>', close: '<path d="M5 5l14 14M19 5 5 19"/>', info: '<path d="M12 11v7M12 6v.5"/><circle cx="12" cy="12" r="9.5"/>',
+  advance: '<path d="M12 21V5M5 11l7-7 7 7"/>', hold: '<path d="M4 4h16v7c0 5-4 8-8 10-4-2-8-5-8-10z"/>', flank: '<path d="M6 21V10a5 5 0 0 1 10 0v7M11 13l5 5 5-5"/>', reserve: '<path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/>', lead: '<path d="M4 8h16M4 13h16M12 22v-5M9 19l3-3 3 3"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>', pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M7 4l13 8-13 8z"/>', sound: '<path d="M4 9v6h4l6 5V4L8 9zM18 8c2 2 2 6 0 8"/>', mute: '<path d="M4 9v6h4l6 5V4L8 9zM18 9l4 6M22 9l-4 6"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', bulb: '<path d="M9 18h6M10 21h4M8 15a7 7 0 1 1 8 0l-1 3H9z"/>', star: '<path d="M12 2.5l2.9 6.3 6.8.8-5 4.7 1.3 6.8L12 17.7l-6 3.4 1.3-6.8-5-4.7 6.8-.8z"/>', lock: '<path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/>', redo: '<path d="M20 12a8 8 0 1 1-3-6.2M20 3v5h-5"/>',
+  share: '<path d="M12 15V3M8 6.5L12 3l4 3.5M8 10H5v11h14V10h-3"/>', add: '<path d="M3 3h18v18H3zM12 8v8M8 12h8"/>', more: '<path d="M9 4l8 8-8 8"/>',
+  book: '<path d="M12 6c-2-2-5-2-9-2v15c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v15"/>', warn: '<path d="M12 3 2 21h20zM12 10v5M12 18v.3"/>', ok: '<path d="M4 13l5 5L20 6"/>', flag: '<path d="M6 22V3M6 4c5-2 8 3 13 0v9c-5 3-8-2-13 0"/>'
+};
+const ic = (n, fill) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
+
+/* the anime close-up: only the commander's eyes. team 0 blue, 1 red */
+const EYES = {
+  leon: { hair: ['#ffd23f', '#e09a1c', '#fff0a6'], skin: ['#ffdcba', '#e9ac86'], iris: ['#2f7bff', '#12307f', '#9fe0ff'], slant: 17, open: .74, brow: 1.8 },
+  ren:  { hair: ['#2d2438', '#15101f', '#5d4d73'], skin: ['#d99a6c', '#b06f48'], iris: ['#c9762c', '#4f230f', '#ffd08a'], slant: 20, open: .62, brow: 2.4, plate: 1, scar: 1 },
+  kaze: { hair: ['#eef3ff', '#a9b6dd', '#ffffff'], skin: ['#f6d3b8', '#cf9f90'], iris: ['#28b7c9', '#0c4a63', '#c8fbff'], slant: 19, open: .66, brow: 1.5, long: 1 },
+  haru: { hair: ['#6b4126', '#3d2213', '#a8703f'], skin: ['#f3c79c', '#c98f64'], iris: ['#35a852', '#0f4b27', '#b8f5a8'], slant: 14, open: .72, brow: 1.7, wink: 1, hat: 1 }
+};
+function eyesSVG(k, team) {
+  const e = EYES[k], [h, hd, hl] = team && k === 'leon' ? ['#ece8f2', '#b0a6c6', '#ffffff'] : e.hair, [s, sd] = e.skin, [i, id, il] = e.iris, ink = '#171326', id0 = k + team, T = team ? ['#ee2f38', '#a81424'] : ['#2f6bff', '#1b3fb5'];
+  // one eye, outer corner at the left, centre around 0,0
+  const o = e.open, eye = `<g><path d="M-58 8C-46 ${-30 * o} 0 ${-50 * o} 52 ${-14 * o}C56 6 50 24 38 32C10 42 -34 36 -58 8Z" fill="#fff"/><path d="M-58 8C-46 ${-30 * o} 0 ${-50 * o} 52 ${-14 * o}L54 ${-2 * o}C0 ${-30 * o} -40 ${-12 * o} -58 8Z" fill="#b9c3e4"/>
+   <g clip-path="url(#c${id0})"><ellipse cx="0" cy="2" rx="30" ry="36" fill="${id}"/><path d="M-27 4C-24 40 24 40 27 4C14 16 -14 16 -27 4Z" fill="${i}"/><path d="M-19 20C-10 37 12 37 19 20C8 27 -8 27 -19 20Z" fill="${il}"/><ellipse cx="0" cy="0" rx="11" ry="17" fill="${ink}"/><ellipse cx="-11" cy="${-15 * o}" rx="9" ry="11" fill="#fff"/><circle cx="13" cy="17" r="5" fill="#fff"/></g>
+   <path d="M-70 16C-60 ${-34 * o} 0 ${-66 * o} 60 ${-22 * o}L56 ${-8 * o}C6 ${-44 * o} -40 ${-26 * o} -56 10L-74 24Z" fill="${ink}"/><path d="M-38 ${-46 * o}C-10 ${-62 * o} 24 ${-56 * o} 50 ${-40 * o}" fill="none" stroke="${sd}" stroke-width="4"/><path d="M-40 28C-18 42 16 42 38 33" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/></g>`;
+  const shut = `<g><path d="M-64 2C-40 34 16 36 56 12C20 24 -30 22 -64 2Z" fill="${ink}"/><path d="M-34 44C-12 52 14 48 34 38" fill="none" stroke="${sd}" stroke-width="4" stroke-linecap="round"/></g>`;
+  const bw = e.brow || 1, brow = `<path d="M-80 ${-42 + 2 * bw}C-46 ${-66 - 4 * bw} 8 ${-66 - 4 * bw} 66 ${-34 - 2 * bw}L62 ${-28 + 6 * bw}C10 ${-54 + 5 * bw} -34 ${-50 + 4 * bw} -80 ${-42 + 2 * bw}Z" fill="${k === 'kaze' ? hd : k === 'leon' ? hd : h}" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`;
+  const L = (x, sc, r, body) => `<g transform="translate(${x} 104) rotate(${r}) scale(${sc} 1)">${body}</g>`;
+  const locks = e.hat ? `<path d="M0 0H700V30C600 14 470 8 350 8S100 14 0 30Z" fill="${T[0]}"/><path d="M0 22C120 6 240 2 350 2S580 6 700 22V48C580 30 460 24 350 24S120 30 0 48Z" fill="${T[1]}" stroke="${ink}" stroke-width="4"/><path d="M0 48C120 30 240 24 350 24S580 30 700 48V70C560 50 140 50 0 70Z" fill="${sd}" opacity=".75"/><path d="M20 44L70 128L96 40L150 92L170 36ZM700 44L640 132L610 40L560 84L536 34Z" fill="${h}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>`
+    : e.plate ? `<path d="M0 0H700V24L0 24Z" fill="${h}"/><path d="M0 8C200 -6 500 -6 700 8V50C500 34 200 34 0 50Z" fill="#aeb9cc" stroke="${ink}" stroke-width="5"/><path d="M0 14C200 0 500 0 700 14V24C500 10 200 10 0 24Z" fill="#eef3fb"/><path d="M318 -4H382L390 44L350 60L310 44Z" fill="#ffc933" stroke="${ink}" stroke-width="5"/><path d="M0 44L26 140L54 46ZM700 44L668 146L642 46Z" fill="${h}" stroke="${ink}" stroke-width="4"/>`
+    : `<path d="${e.long ? 'M0 0H700V150L664 74L640 132L604 34L548 70L520 22L468 84L430 26L396 46L372 14L318 96L286 22L236 52L206 18L148 78L116 30L66 140L44 62L0 160Z' : 'M0 0H700V84L662 40L622 92L592 30L534 62L500 22L452 72L424 24L380 50L356 20L322 92L288 26L236 58L214 20L152 76L126 28L66 96L40 34L0 92Z'}" fill="${h}" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/><path d="${e.long ? 'M0 0H700V60L650 22L600 18L520 8L430 14L372 4L300 12L206 6L116 16L60 24L0 70Z' : 'M0 0H700V34L622 22L592 12L500 8L424 10L356 6L288 10L214 8L126 12L60 24L0 36Z'}" fill="${hd}"/><path d="M${e.long ? '150 60L166 24L182 26ZM472 66L486 28L500 30ZM322 76L334 24L348 24Z' : '154 60L168 26L186 28ZM456 58L470 28L486 30ZM326 72L338 26L352 28Z'}" fill="${hl}"/>`;
+  return `<svg viewBox="0 0 700 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><clipPath id="c${id0}"><path d="M-58 8C-46 ${-30 * o} 0 ${-50 * o} 52 ${-14 * o}C56 6 50 24 38 32C10 42 -34 36 -58 8Z"/></clipPath></defs>
+  <rect width="700" height="190" fill="${s}"/><path d="M0 0H700V96L640 60L560 88L480 52L400 80L350 58L300 82L220 52L140 86L60 60L0 100Z" fill="${sd}" opacity=".55"/><path d="M346 118L338 158L358 162" fill="none" stroke="${sd}" stroke-width="6" stroke-linejoin="round"/><path d="M0 150C60 176 120 184 190 190H0ZM700 150C640 176 580 184 510 190H700Z" fill="${sd}" opacity=".6"/>
+  ${L(200, 1, e.slant, eye + '')}${L(500, -1, -e.slant, e.wink ? shut : eye)}${L(200, 1, e.slant + 3, brow)}${L(500, -1, -e.slant - 3, brow)}
+  ${e.scar ? `<path d="M560 40L520 168" stroke="#8c4a30" stroke-width="9" stroke-linecap="round"/><path d="M562 42L522 166" stroke="#f0bf98" stroke-width="3" stroke-linecap="round"/>` : ''}${locks}</svg>`;
+}

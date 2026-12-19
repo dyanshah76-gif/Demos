@@ -1,0 +1,150 @@
+/* ================= SCENE =================
+   Puts a Battle (or a plan) on screen: light, landscape, camera, men, effects. */
+const LOOK = {
+  meadow: { g: ['#8fce62', '#7cc053', '#abdc78', '#dcc58c'], sky: ['#3d97ff', '#cdeeff', '#ffffff', '#b7c9f0'], sun: [1.02, 1, .96], shade: [.6, .6, .84], L: [-.5, .8, .38], leaf: 0, name: 'Meadow' },
+  autumn: { g: ['#dcb556', '#cfa144', '#ecd07a', '#c79a62'], sky: ['#5aa5e8', '#ffe9c4', '#fffaf0', '#e5bfa9'], sun: [1.04, .99, .9], shade: [.62, .54, .76], L: [-.62, .68, .35], leaf: 1, name: 'Autumn fields' },
+  steppe: { g: ['#e2cd86', '#d6bd70', '#efe0a3', '#c9a673'], sky: ['#4aa8ea', '#f3f3dc', '#ffffff', '#cfd3e6'], sun: [1.04, 1.01, .93], shade: [.64, .58, .78], L: [-.4, .86, .3], leaf: 1, name: 'Steppe' },
+  dusk:   { g: ['#7fa45e', '#6d9454', '#9dba6c', '#b79266'], sky: ['#5b5bb0', '#ffb98a', '#ffd9b0', '#b07aa6'], sun: [1.06, .93, .84], shade: [.52, .46, .78], L: [-.72, .56, .4], leaf: 1, name: 'Dusk' },
+  snow:   { g: ['#eaf1fa', '#d9e6f5', '#f8fbff', '#cdd3de'], sky: ['#78b4ea', '#e9f4ff', '#ffffff', '#c3cfe8'], sun: [1, 1, 1.02], shade: [.62, .68, .92], L: [-.5, .74, .45], leaf: 0, name: 'Snow' }
+};
+const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease = t => t * t * (3 - 2 * t);
+
+class Scene {
+  constructor(gl, ov) {
+    this.cv = gl; this.ov = ov; this.cx = ov.getContext('2d'); this.lite = false;
+    this.t = 0; this.cam = null; this.goal = null; this.parts = []; this.rings = []; this.texts = []; this.stuck = []; this.arr = new Float32Array(12 * 900); this.flat = new Float32Array(12 * 400); this.shake = 0; this.dpr = 1; this.slow = 0; this.q = 1; this.boot();
+  }
+  /* also used when the phone took the graphics memory away and gave it back */
+  boot() { const n = this.ln || 'meadow', l = this.land || {}; this.R = new GLR(this.cv); buildModels(this.R); this.R.pal = new Float32Array(PALETTE.flat().flatMap(hex)); this.fb = null; this.key = null; this.look(n, l); }
+  size(w, h) {
+    this.w = w; this.h = h; this.dpr = Math.min(window.devicePixelRatio || 1, 2) * this.q; const W = Math.round(w * this.dpr), H = Math.round(h * this.dpr); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; } const d2 = Math.min(window.devicePixelRatio || 1, 2); this.od = d2; this.ov.width = Math.round(w * d2); this.ov.height = Math.round(h * d2);
+  }
+  look(name, land) {
+    const k = LOOK[name] || LOOK.meadow, key = name + JSON.stringify(land); if (this.key === key) return; this.key = key; this.lk = k; this.ln = name; this.land = land;
+    this.R.env = { t: 0, L: V3.norm(k.L), shade: k.shade, sun: k.sun, fog: hex(k.sky[1]), fogD: 105, g: k.g.flatMap(hex), sky: k.sky.map(hex) }; this.R.land(land); this.deco(land, k); this.stuck.length = 0;
+  }
+  deco(land, k) { // trees, tents and stones around the field
+    const r = rng(77), D = this.dec = []; const put = (id, x, z, s, team, yaw) => D.push({ id, x, z, y: landH(land, x, z), s, team: team || 0, yaw: yaw === undefined ? r() * 6.28 : yaw, sd: r() });
+    const lf = k.leaf, tree = (x, z, s) => put(this.ln === 'snow' || r() < (lf ? .25 : .35) ? 'pine' : 'tree', x, z, s, lf);
+    for (const sd of [-1, 1]) { for (let i = 0; i < 26; i++) { const z = -62 + i * 5 + r() * 3; tree(sd * (36 + r() * 5), z, .85 + r() * .45); if (r() < .8) tree(sd * (43 + r() * 9), z + r() * 4, 1 + r() * .6); if (r() < .45) put('bush', sd * (33.2 + r() * 2), z + 2, .7 + r() * .6, lf); } }
+    for (const sd of [-1, 1]) {
+      for (let i = 0; i < 24; i++) tree(-58 + i * 5 + r() * 3, sd * (66 + r() * 16), 1 + r() * .7);
+      for (const [x, z, s] of [[-15, 55, 1.35], [15, 55, 1.35], [0, 58, 1.7], [-27, 58, 1.1], [27, 58, 1.1]]) put('tent', x, sd * z, s, sd > 0 ? 0 : 1, sd > 0 ? 3.14 : 0);
+      for (const x of [-22, -8, 8, 22]) put('pole', x, sd * 49, 1.15, sd > 0 ? 0 : 1, 0);
+      for (let i = 0; i < 5; i++) put('hillfar', -130 + i * 62 + r() * 20, sd * (150 + r() * 20), .9 + r() * .7, lf, 0);
+    }
+    for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) put('hillfar', sd * 165, -100 + i * 60, 1 + r() * .5, lf, 1.57);
+    for (const o of land.wood || []) { const n = Math.round(o.r * 1.5); for (let i = 0; i < n; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * o.r * .95; put(lf || r() < .5 ? 'tree' : 'pine', o.x + Math.cos(a) * d, o.z + Math.sin(a) * d, .62 + r() * .22, lf); } }
+    for (let i = 0; i < 90; i++) { const x = (r() - .5) * 62, z = (r() - .5) * 92; if (inSpot(land.marsh, x, z)) continue; put(r() < .2 && this.ln === 'meadow' ? 'flower' : 'tuft', x, z, .7 + r() * .7, lf); }
+    for (let i = 0; i < 9; i++) { const x = (r() < .5 ? -1 : 1) * (25 + r() * 6), z = (r() - .5) * 80; put('rock', x, z, .5 + r() * .6); }
+    for (const o of land.marsh || []) for (let i = 0; i < 10; i++) { const a = r() * 6.28; put('tuft', o.x + Math.cos(a) * o.r, o.z + Math.sin(a) * (o.rz || o.r), 1.3 + r() * .6, 0); }
+  }
+
+  /* ---------- camera ---------- */
+  /* box: points that must stay visible. pad: pixels kept free at [top, right, bottom, left] */
+  fit(pts, yaw, pitch, fov, pad) {
+    const w = this.w, h = this.h, l = pad[3], r = w - pad[1], t = pad[0], b = h - pad[2], ox = (l + r) / w - 1, oy = 1 - (t + b) / h, hw = (r - l) / w, hh = (b - t) / h, asp = w / h;
+    let T = [0, 0, 0], d = 90; const f = [-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)], k = 1 / Math.tan(fov / 2);
+    const z = V3.mul(f, -1), x = V3.norm(V3.cross([0, 1, 0], z)), y = V3.cross(z, x);
+    for (let it = 0; it < 40; it++) { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const e = V3.sub(T, V3.mul(f, d)); for (const p of pts) { const q = V3.sub(p, e), dz = Math.max(.1, V3.dot(q, f)), u = V3.dot(q, x) / dz * k / asp, v = V3.dot(q, y) / dz * k; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); } const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; const gx = [x[0], 0, x[2]], gy = V3.norm([f[0], 0, f[2]]); T = V3.add(T, V3.add(V3.mul(gx, mx * d * asp / k * .9), V3.mul(gy, my * d / k / Math.sin(pitch) * .8))); const s = Math.max((x1 - x0) / 2 / hw, (y1 - y0) / 2 / hh); d *= 1 + (s - 1) * .7; }
+    return { T, yaw, pitch, d, fov, ox, oy };
+  }
+  /* steepest view between two angles that does not push the camera further away */
+  best(pts, yaw, p0, p1, fov, pad) { let b = null; for (let i = 0; i <= 8; i++) { const c = this.fit(pts, yaw, p0 + (p1 - p0) * i / 8, fov, pad); if (!b || c.d < b.d * 1.012) b = c.d < (b ? b.d : 1e9) ? c : Object.assign(c, { d: c.d }); else break; } return b; }
+  to(c, speed) { if (!this.cam || speed === 0) this.cam = Object.assign({}, c, { T: c.T.slice() }); this.goal = c; this.cs = speed || 3; }
+  view(dt) {
+    const c = this.cam, g = this.goal, k = 1 - Math.exp(-this.cs * dt); for (let i = 0; i < 3; i++) c.T[i] += (g.T[i] - c.T[i]) * k; for (const n of ['pitch', 'd', 'fov', 'ox', 'oy']) c[n] += (g[n] - c[n]) * k; c.yaw += wrapA(g.yaw - c.yaw) * k;
+    let sx = 0, sy = 0; if (this.shake > 0 && !STILL) { this.shake = Math.max(0, this.shake - dt * 2.2); const a = this.shake * this.shake * .9; sx = Math.sin(this.t * 71) * a; sy = Math.cos(this.t * 83) * a; }
+    const f = [-Math.sin(c.yaw) * Math.cos(c.pitch), -Math.sin(c.pitch), -Math.cos(c.yaw) * Math.cos(c.pitch)], T = [c.T[0] + sx, c.T[1] + sy, c.T[2]], e = V3.sub(T, V3.mul(f, c.d)); if (e[1] < 1.2) e[1] = 1.2;
+    this.R.env.fogD = Math.max(110, c.d * 1.35);
+    const V = M4.look(e, T), vp = M4.mul(M4.persp(c.fov, this.w / this.h, Math.max(1, c.d * .05), 700, c.ox, c.oy), V);
+    this.C = { vp, eye: e, right: [V[0], V[4], V[8]], up: [V[1], V[5], V[9]], f, ink: (this.w < 600 ? 1.15 : 1.35) / this.h * 2 * Math.tan(c.fov / 2) };
+  }
+  px(x, y, z) { const m = this.C.vp, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 * this.w + this.w / 2, this.h / 2 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5 * this.h, w]; }
+  ground(px, py) { const I = M4.inv(this.C.vp), P = z => { const x = px / this.w * 2 - 1, y = 1 - py / this.h * 2, w = I[3] * x + I[7] * y + I[11] * z + I[15]; return [(I[0] * x + I[4] * y + I[8] * z + I[12]) / w, (I[1] * x + I[5] * y + I[9] * z + I[13]) / w, (I[2] * x + I[6] * y + I[10] * z + I[14]) / w]; }, a = P(-1), b = P(1), t = a[1] / (a[1] - b[1]); return t > 0 ? [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t] : null; }
+
+  /* ---------- effects ---------- */
+  part(k, x, y, z, s, c, life, o = {}) { if (this.parts.length > 520) this.parts.splice(0, 40); this.parts.push({ k, x, y, z, s, c, life, t: 0, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, g: o.g || 0, r: o.r || 0, vr: o.vr || 0, asp: o.asp || 1, a: o.a === undefined ? 1 : o.a, gr: o.gr || 0 }); }
+  ring(k, x, z, s, c, life, a = 1) { this.rings.push({ k, x, z, y: landH(this.land, x, z) + .08, s, c, life, t: 0, a, r: Math.random() * 6 }); }
+  say(text, x, y, z, col, big) { const n = this.texts.filter(q => q.t < .5 && Math.hypot(q.x - x, q.z - z) < 9).length; if (n || this.texts.length > 7) return; this.texts.push({ text, x, y, z, col, big, t: 0 }); }
+  dust(x, z, n, s = 1, c) { const y = landH(this.land, x, z); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2; this.part(0, x + Math.cos(a) * .4, y + .3, z + Math.sin(a) * .4, (.35 + Math.random() * .45) * s, c || this.dustC || [.93, .88, .78], .5 + Math.random() * .35, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1 + Math.random(), a: .85, gr: .6 }); } }
+  events(list, sfx) {
+    for (const e of list) {
+      const y = e.x === undefined ? 0 : landH(this.land, e.x, e.z);
+      switch (e.k) {
+        case 'hit': { const c = e.kind === 'arrow' || e.kind === 'bolt' ? [1, 1, 1] : [1, .86, .25]; this.part(1, e.x, y + e.y, e.z, e.big ? 1.15 : .62, c, .22, { r: Math.random() * 3 }); if (e.kind === 'cut' || e.kind === 'crush') { if (Math.random() < .5) this.part(2, e.x, y + e.y + .2, e.z, e.big ? 1.9 : 1.25, [1, 1, 1], .2, { r: Math.random() * 6.28 }); } sfx(e.kind === 'arrow' || e.kind === 'bolt' ? 'tok' : e.big ? 'slam' : 'clash', e.x); break; }
+        case 'block': this.part(1, e.x, y + e.y, e.z, .5, [.75, .9, 1], .16, { r: Math.random() * 3 }); sfx('ting', e.x); break;
+        case 'dead': this.dust(e.x, e.z, 3, 1.1); break;
+        case 'charge': this.part(5, e.x, y + 1.4, e.z, 4.2, [1, 1, 1], .35); this.dust(e.x, e.z, 4, 1.3); for (let i = 0; i < 4; i++) this.part(1, e.x + (Math.random() - .5) * 2, y + 1 + Math.random() * 1.6, e.z + (Math.random() - .5) * 2, .9, [1, .9, .3], .25, { r: Math.random() * 3 }); this.shake = Math.min(1, this.shake + .16); if (e.s.u.charge > 60) this.say('Charge!', e.x, y + 4, e.z, e.s.side); sfx('slam', e.x); break;
+        case 'brace': this.say('Spears!', e.x, y + 4, e.z, e.s.side); for (let i = 0; i < 3; i++) this.part(1, e.x, y + 1.5, e.z, 1.2, [1, 1, 1], .3, { r: i }); sfx('slam', e.x); break;
+        case 'flanked': this.say('From behind!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4, e.s.cz, 1 - e.s.side); break;
+        case 'rout': this.say('They run!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4, e.s.cz, 2 + e.s.side); sfx('rout', e.s.cx); break;
+        case 'mess': this.say('Disorder!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4.6, e.s.cz, 2 + e.s.side); this.dust(e.s.cx, e.s.cz, 8, 1.4); break;
+        case 'rally': this.say('Back in line!', e.s.cx, 4, e.s.cz, e.s.side); break;
+        case 'go': this.say('Go!', e.s.cx, 4.4, e.s.cz, e.s.side); sfx('shout', e.s.cx); break;
+        case 'mad': this.say('Panic!', e.s.cx, 6, e.s.cz, 2 + e.s.side, 1); sfx('roar', e.s.cx); break;
+        case 'blind': this.say('No clear shot', e.s.cx, 4, e.s.cz, 2 + e.s.side); break;
+        case 'fallen': this.say(e.s.u.name + ' has fallen!', e.s.cx, 5, e.s.cz, 2 + e.s.side, 1); this.shake = .8; sfx('boom', e.s.cx); break;
+        case 'flagdown': this.say('The flag is down', e.s.cx, 5, e.s.cz, 2 + e.s.side); break;
+        case 'stomp': this.ring(3, e.x, e.z, 3.6, [1, .96, .85], .4, .9); this.dust(e.x, e.z, 4, 1.2); this.shake = Math.min(1, this.shake + .12); sfx('thud', e.x); break;
+        case 'boom': this.ring(3, e.x, e.z, 5.4, [1, .95, .8], .5, 1); this.ring(4, e.x, e.z, 2.8, [.25, .2, .18], 9, .5); this.dust(e.x, e.z, 11, 1.9); for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 5; this.part(4, e.x, y + .6, e.z, .18 + Math.random() * .16, [.42, .36, .34], .8, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 5 + Math.random() * 5, g: 16 }); } this.shake = Math.min(1, this.shake + .55); if (e.n > 4) this.say(e.n + ' hit!', e.x, y + 4, e.z, 4, 1); sfx('boom', e.x); break;
+        case 'stick': if (this.stuck.length > 130) this.stuck.splice(0, 20); this.stuck.push({ id: e.k2 || (e.k === 'stick' ? 'arrow' : 'bolt'), x: e.x, y: y + .35, z: e.z, yaw: Math.atan2(e.dx, e.dz), t: 0 }); break;
+        case 'shoot': sfx(e.kind === 'stone' ? 'fling' : e.kind === 'bolt' ? 'snap' : 'twang', e.x); if (e.kind === 'stone') this.dust(e.x, e.z, 4, 1.2); break;
+        case 'skill': if (e.skill === 'rain') this.ring(5, e.x, e.z, 7, [1, 1, 1], 3.4, .9); break;
+      }
+    }
+  }
+
+  /* ---------- draw one man ---------- */
+  man(m, al, dt) {
+    const u = m.u, s = m.s, R = this.R; let x = m.px + (m.x - m.px) * al, z = m.pz + (m.z - m.pz) * al, yaw = m.pyaw + wrapA(m.yaw - m.pyaw) * al; const y = landH(this.land, x, z);
+    const run = clamp(m.mv / (u.speed * .9), 0, 1.25), at = m.atk > 0 ? 1 - m.atk / .5 : 0; m.wa = (m.wa || 0) + (run - (m.wa || 0)) * Math.min(1, dt * 10);
+    const want = u.range ? (s.shoot && !s.fall ? 1 : 0) : (m.mel > 0 || s.o === 'hold' && s.nd < 15 || s.nd < 11 || m.run > 5) && s.state !== 'rout' ? 1 : 0; m.aim = (m.aim || 0) + (want - (m.aim || 0)) * Math.min(1, dt * 7);
+    const pan = s.state === 'rout' ? 1 : 0; m.pan = (m.pan || 0) + (pan - (m.pan || 0)) * Math.min(1, dt * 6);
+    let d = 0; if (m.dead) { d = Math.min(1, m.dt / 1.4 + .001); const l = Math.hypot(m.fx || 0, m.fz || 0) || 1, k = Math.min(1, m.dt * 3) * (u.horse ? .4 : .9); x += (m.fx || 0) / l * k; z += (m.fz || 0) / l * k; if (!u.horse && !u.beast) yaw = Math.atan2(-(m.fx || 0), -(m.fz || 1)); }
+    const pk = s.pop === undefined || s.pop >= 1 ? 1 : s.pop <= 0 ? .01 : 1 + 1.9 * Math.pow(s.pop - 1, 3) + .9 * Math.pow(s.pop - 1, 2), hop = s.pop < 1 ? (1 - s.pop) * 2.2 : 0;
+    const st = m.stun > 0 && !m.dead ? Math.sin(m.stun * 9) * .25 : 0; if (s.mess > 0 && !m.dead) yaw += Math.sin(this.t * 9 + m.seed * 9) * .5;
+    R.inst(u.id, x, y + st * st * 2 + hop, z, yaw, m.ph, m.wa * (m.dead ? 0 : 1), at, clamp(m.guardT * 3, 0, 1), d, clamp(m.fl, 0, 1) * .75, u.size * pk, m.side, m.aim, u.cmd || m === s.lead && u.aura ? ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[u.id] || m.seed : m.seed, m.pan, m.ch || 0);
+    if (!m.dead && m.mv > 4 && (u.horse || u.beast) && Math.random() < dt * 5) this.part(0, x, y + .25, z, .4 + Math.random() * .3, this.dustC || [.93, .88, .78], .5, { vy: .8, a: .7, gr: .8 });
+  }
+
+  /* ---------- one frame ---------- */
+  frame(dt, o) {
+    const R = this.R, gl = R.gl, cx = this.cx; this.t += dt; R.env.t = STILL ? 1 : this.t; this.view(dt); const C = this.C;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.cv.width, this.cv.height); gl.clearColor(...R.env.fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+    if (C.f[1] > -.62) R.skyPass(C); R.ground(C, o.line === undefined ? 1 : o.line);
+    // flat marks on the grass
+    let n = 0; const F2 = this.flat, push = (x, y, z, s, r, k, t, asp, c, a) => { if (n >= 400) return; const i = n++ * 12; F2[i] = x; F2[i + 1] = y; F2[i + 2] = z; F2[i + 3] = s; F2[i + 4] = r; F2[i + 5] = k; F2[i + 6] = t; F2[i + 7] = asp; F2[i + 8] = c[0]; F2[i + 9] = c[1]; F2[i + 10] = c[2]; F2[i + 11] = a; };
+    if (o.marks) for (const m of o.marks) push(m.x, landH(this.land, m.x, m.z) + .06, m.z, m.s, m.r || 0, m.k, m.t || 0, m.asp || 1, m.c, m.a);
+    for (let i = this.rings.length - 1; i >= 0; i--) { const q = this.rings[i]; q.t += dt; const t = q.t / q.life; if (t >= 1) { this.rings.splice(i, 1); continue; } push(q.x, q.y, q.z, q.s, q.r, q.k, q.k === 3 ? t : 0, 1, q.c, q.k === 4 ? q.a * (1 - t) : q.k === 5 ? q.a * Math.min(1, (1 - t) * 4) : q.a); }
+    R.fxPass(C, F2, n, true);
+    // models
+    R.begin(); const e = C.eye, f = C.f; for (const d of this.dec) { const dx = d.x - e[0], dy = d.y - e[1], dz = d.z - e[2], al = dx * f[0] + dy * f[1] + dz * f[2]; if (al < (d.id === 'tree' || d.id === 'pine' || d.id === 'tent' || d.id === 'pole' ? 34 : 4) && !(this.low && al > 6)) continue; if (o.clear && (d.id === 'tuft' || d.id === 'flower') && Math.abs(d.x) < 22 && Math.abs(d.z) > 12 && Math.abs(d.z) < 34) continue; R.inst(d.id, d.x, d.id === 'hillfar' ? -3 : d.y, d.z, d.yaw, 0, 0, 0, 0, 0, 0, d.s, d.team, 0, d.sd, 0, 0); }
+    const B = o.battle; if (B) { for (const m of B.men) if (!m.out && m.s.uid !== o.hide) this.man(m, o.al === undefined ? 1 : o.al, dt);
+      for (const p of B.pr) { const t = clamp((p.t + (o.al || 0) / 30) / p.T, 0, 1), h = q => p.y0 + (p.y1 - p.y0) * q + p.arc * 4 * q * (1 - q) * .55, x = p.x0 + (p.x1 - p.x0) * t, z = p.z0 + (p.z1 - p.z0) * t, y = h(t), y2 = h(Math.min(1, t + .02)), l = Math.hypot(p.x1 - p.x0, p.z1 - p.z0) * .02; R.inst(p.k === 'stone' ? 'stone' : p.k, x, y, z, Math.atan2(p.x1 - p.x0, p.z1 - p.z0), p.k === 'stone' ? this.t * 7 : Math.atan2(y - y2, l), 0, 0, 0, 0, 0, p.k === 'stone' ? .95 : 1.25, p.side, 0, 0, 0, 0); if (p.k === 'stone' && Math.random() < dt * 30) this.part(0, x, y, z, .4, [1, 1, 1], .35, { a: .5 }); } }
+    if (o.extra) for (const q of o.extra) R.inst(q.id, q.x, q.y === undefined ? landH(this.land, q.x, q.z) : q.y, q.z, q.yaw, q.ph || 0, q.wa || 0, q.at || 0, q.gd || 0, 0, q.fl || 0, q.s || 1, q.team, q.aim || 0, q.sd, 0, q.ch || 0);
+    for (let i = this.stuck.length - 1; i >= 0; i--) { const a = this.stuck[i]; a.t += dt; if (a.t > 9) { this.stuck.splice(i, 1); continue; } R.inst('arrow', a.x, a.y - Math.max(0, a.t - 8) * .8, a.z, a.yaw, .95, 0, 0, 0, 0, 0, 1.15, 0, 0, 0, 0, 0); }
+    R.toonAll(C, this.lite);
+    // particles in the air
+    let k = 0; const A = this.arr; if (!STILL && (this.ln === 'autumn' || this.ln === 'snow' || this.ln === 'meadow') && Math.random() < dt * (this.ln === 'snow' ? 26 : 5)) this.part(6, (Math.random() - .5) * 70, 9 + Math.random() * 8, (Math.random() - .5) * 70, this.ln === 'snow' ? .16 : .2, this.ln === 'snow' ? [1, 1, 1] : this.ln === 'autumn' ? [.9, .5, .2] : [1, .85, .9], 6, { vx: 1.4, vy: -1.6, vz: .6, vr: 2, a: .95 });
+    for (let i = this.parts.length - 1; i >= 0; i--) { const p = this.parts[i]; p.t += dt; const t = p.t / p.life; if (t >= 1) { this.parts.splice(i, 1); continue; } p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.vr * dt; if (p.k === 0) { p.vx *= .94; p.vz *= .94; } if (k >= 900) continue; const j = k++ * 12; A[j] = p.x; A[j + 1] = p.y; A[j + 2] = p.z; A[j + 3] = p.s * (1 + p.gr * t); A[j + 4] = p.r; A[j + 5] = p.k; A[j + 6] = t; A[j + 7] = p.asp; A[j + 8] = p.c[0]; A[j + 9] = p.c[1]; A[j + 10] = p.c[2]; A[j + 11] = p.a; }
+    R.fxPass(C, A, k, false);
+    // labels
+    cx.setTransform(this.od, 0, 0, this.od, 0, 0); cx.clearRect(0, 0, this.w, this.h); if (o.over) o.over(cx, this); this.words(dt);
+  }
+  words(dt) {
+    const cx = this.cx, col = [['#2f6bff', '#fff'], ['#ee2f38', '#fff'], ['#fff', '#1b3fb5'], ['#fff', '#b4131f'], ['#ffd400', '#191528']]; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+    for (let i = this.texts.length - 1; i >= 0; i--) { const q = this.texts[i]; q.t += dt; const T = 1.15; if (q.t > T) { this.texts.splice(i, 1); continue; } const [x, y] = this.px(q.x, q.y + q.t * 1.1, q.z), p = q.t < .12 ? .4 + q.t / .12 * .85 : q.t < .2 ? 1.25 - (q.t - .12) / .08 * .25 : 1, a = q.t > T - .25 ? (T - q.t) / .25 : 1, f = Math.round((q.big ? 21 : 16) * (this.w < 600 ? 1 : 1.25)); const c = col[q.col] || col[4];
+      cx.save(); cx.globalAlpha = a; cx.font = `${f}px "Dela Gothic One", "Arial Black", sans-serif`; const hw = cx.measureText(q.text).width / 2 + 6; cx.translate(clamp(x, hw, this.w - hw), Math.max(70, y)); cx.rotate(-.06); cx.scale(p, p); cx.lineWidth = f * .34; cx.strokeStyle = q.col > 1 && q.col < 4 ? c[1] : '#191528'; cx.strokeText(q.text, 0, 0); cx.fillStyle = q.col < 2 ? '#fff' : c[0]; if (q.col < 2) { cx.lineWidth = f * .18; cx.strokeStyle = c[0]; cx.strokeText(q.text, 0, 0); } cx.fillText(q.text, 0, 0); cx.restore(); }
+  }
+
+  /* ---------- small pictures of every troop for the cards ---------- */
+  thumb(id, team, size = 200, o = {}) {
+    const gl = this.R.gl, S = size * 2; if (!this.fb || this.fs !== S) { this.fs = S; this.fb = gl.createFramebuffer(); const t = gl.createTexture(), r = gl.createRenderbuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, S, S); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, r); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, S, S); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+    const u = U[id], K = ({ catapult: [1.25, 5.6], elephant: [2.95, 8.8], banner: [2.35, 6.2], lancer: [2.0, 6.2], scout: [1.75, 4.7], harcher: [1.85, 4.9], kaze: [2.1, 6.2], spear: [1.5, 4.2], levy: [1.35, 3.5] })[id] || (u && u.cmd ? [1.35, 3.4] : [1.28, 3.2]), yaw = o.yaw === undefined ? (team ? -.5 : .5) : o.yaw, y = K[0], h = K[1], d = h / 2 / Math.tan(.17), e = [0, y + d * .16, d], V = M4.look(e, [0, y, 0]), vp = M4.mul(M4.persp(.34, 1, 1, 100, 0, 0), V), old = this.R.env;
+    this.R.env = Object.assign({}, old, { t: o.t || 1.3, L: V3.norm([-.45, .75, .5]), shade: [.62, .6, .84], sun: [1, 1, 1], fogD: 900 }); this.R.begin(); this.R.inst(id, 0, 0, 0, yaw, o.ph || 0, o.wa || 0, o.at || 0, 0, 0, 0, 1, team, o.aim === undefined ? (id === 'archer' || id === 'haru' || id === 'harcher' || id === 'crossbow' ? 1 : 0) : o.aim, ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[id] || o.seed || .31, 0, 0); this.R.toonAll({ vp, eye: e, right: [1, 0, 0], up: [0, 1, 0], ink: .0062 }, true); this.R.env = old;
+    const b = new Uint8Array(S * S * 4); gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), im = x.createImageData(S, S); for (let j = 0; j < S; j++) im.data.set(b.subarray((S - 1 - j) * S * 4, (S - j) * S * 4), j * S * 4); x.putImageData(im, 0, 0); const q = document.createElement('canvas'); q.width = q.height = size; const z = q.getContext('2d'); z.imageSmoothingQuality = 'high'; z.drawImage(c, 0, 0, size, size); return q;
+  }
+}
