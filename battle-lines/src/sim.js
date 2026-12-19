@@ -9,16 +9,20 @@ const cellXZ = (side, c, r) => side ? [-(c - 3) * F.cw, -(F.gap + F.cd * (r + .5
 const landH = (land, x, z) => { let h = 0; for (const o of land.hill || []) { const d = hyp(x - o.x, z - o.z) / o.r; if (d < 1) { const k = 1 - d * d; h += o.h * k * k * (3 - 2 * k); } } return h; };
 const inSpot = (list, x, z) => { for (const o of list || []) { const dx = (x - o.x) / o.r, dz = (z - o.z) / (o.rz || o.r); if (dx * dx + dz * dz < 1) return true; } return false; };
 
+/* an order has two parts: when (nothing = now, t = when the player taps, m = when the lines meet) and what, with a side for going around.
+   "reserve" is the old name of "tadvance" and stays in every save. */
+const readOrder = o => { if (o === 'reserve') return { w: 't', o: 'advance', way: '' }; const m = /^([tm]?)(advance|hold|flank|lead|guard)([lr]?)$/.exec(o || ''); return m ? { w: m[1], o: m[2], way: m[3] } : { w: '', o: 'advance', way: '' }; };
 const HC = 4, HW = 18, HH = 28;
 
 class Battle {
-  constructor({ armies, land = {}, seed = 1, auto = [false, true] }) {
+  constructor({ armies, land = {}, seed = 1, auto = [false, true], feint }) {
     this.R = rng(seed); this.t = 0; this.tick = 0; this.sq = []; this.men = []; this.pr = []; this.ev = []; this.rains = []; this.q = []; this.fires = []; this.salvos = [];
     this.land = land; this.over = null; this.blood = 0;
     this.gs = new Int32Array(HW * HH + 2); this.gm = []; this.gc = new Int32Array(0); // the field cut into squares: who stands where
     this.side = [0, 1].map(i => ({ cmd: null, skill: null, cd: 9, uses: 0, auto: auto[i], cost: 0 }));
     armies.forEach((a, sd) => { for (const q of a.squads) this.add(sd, q); });
     for (const s of this.sq) this.passives(s);
+    if (feint !== undefined) this.side[feint].feint = 1;
     this.start = [this.power(0), this.power(1)];
   }
 
@@ -49,6 +53,7 @@ class Battle {
       m.px = x; m.pz = z; m.pyaw = yaw; m.wa = m.aim = m.pan = 0; m.hl = 1 + m.seed * 2; s.men.push(m); this.men.push(m);
     }
     if (u.fort) { this.forts = this.forts || []; for (const m of s.men) { m.hx = m.x; m.hz = m.z; m.hy = m.yaw; this.forts.push(m); } }
+    { const q = readOrder(s.o); s.way = q.way; s.next = q.o; s.meet = q.w === 'm'; s.o = q.w ? 'reserve' : q.o; s.flee = 0; s.via = null; s.viaT = 0; }
     s.lead = s.men[0]; s.spd = 1 + (this.R() - .5) * .04; s.off = this.R() * 8 | 0;
     this.sq.push(s);
     this.side[sd].cost += u.cost;
@@ -110,6 +115,7 @@ class Battle {
     s.n = n; if (!n) { if (s.state !== 'rout') s.state = 'dead'; return; }
     x /= n; z /= n; s.vx += ((x - s.cx) / dt - s.vx) * .1; s.vz += ((z - s.cz) / dt - s.vz) * .1; s.cx = x; s.cz = z; s.eng = e / n;
     if (s.wall > 0) s.wall -= dt; if (s.gal > 0) s.gal -= dt; if (s.mess > 0) s.mess -= dt;
+    if (s.flee > 0) { s.flee -= dt; if (s.flee <= 0) this.turned(s); }
     s.buffC -= dt; if (s.jump > 0) s.jump -= dt; if (s.u.heal && s.state !== 'rout') this.mend(s, dt);
   }
 
@@ -137,7 +143,7 @@ class Battle {
     }
     return best;
   }
-  release(s, o) { if (s.o === 'reserve') { s.o = o || 'advance'; this.emit('go', { s }); } }
+  release(s, o) { if (s.o === 'reserve') { s.o = o || s.next || 'advance'; this.emit('go', { s }); } }
 
   think(s) {
     if (s.state === 'rout') { this.thinkRout(s); return; }
@@ -157,9 +163,10 @@ class Battle {
     if (s.jump > 0) s.fear = 1;
     if (!near) { s.goal = null; s.shoot = false; return; }
     if (s.blockT > 0) s.blockT--;
+    if (s.flee > 0) { s.goal = { x: s.ax, z: s.fleeZ }; s.fall = true; s.shoot = false; s.tgt = null; s.stuck = null; return; }
     let o = s.o;
     if (o === 'reserve') {
-      if (nd < 8 || this.t > 55 || !pals.some(p => p.o !== 'reserve')) { this.release(s); o = s.o; }
+      if (nd < 8) { this.release(s, 'advance'); o = s.o; } else if (this.t > 55 || !pals.some(p => p.o !== 'reserve') || s.meet && pals.some(p => p.eng > .25 && !p.u.soft)) { this.release(s); o = s.o; }
       else { s.goal = null; s.shoot = u.range ? this.aim(s, foes, pals) : false; return; }
     }
     // computer only: stand until a neighbour is attacked, then help him
@@ -169,7 +176,7 @@ class Battle {
     if (u.siege) { s.goal = null; s.shoot = this.aimStone(s, foes, pals); if (!s.shoot && o !== 'hold' && nd > s.range - 4) s.goal = { x: s.cx, z: near.cz }; return; }
     if (o === 'flank') {
       if (!s.wp) {
-        const right = s.cx > 1 ? 1 : s.cx < -1 ? -1 : foes.reduce((a, e) => a + Math.sign(e.cx), 0) > 0 ? -1 : 1, x = right * 26.5;
+        const right = s.way ? (s.way === 'r' ? 1 : -1) * (s.side ? -1 : 1) : s.cx > 1 ? 1 : s.cx < -1 ? -1 : foes.reduce((a, e) => a + Math.sign(e.cx), 0) > 0 ? -1 : 1, x = right * 26.5;
         s.wp = [{ x, z: s.z0 + s.fwd * 5 }, { x, z: s.fwd * (F.gap + 6) }, { x: right * 20, z: s.fwd * (F.gap + 15) }];
       }
       const w = s.wp[0];
@@ -203,11 +210,62 @@ class Battle {
       else { s.tgt = null; s.goal = this.behind(s, pals, u.horse ? 7 : 5); }
       return;
     }
+    if (o === 'advance' && s.held && s.eng < .05 && nd > 10 && !pals.some(p => this.losing(p) && hyp(p.cx - s.cx, p.cz - s.cz) < 14)) { s.o = o = 'hold'; s.ax = s.cx; s.az = s.cz; s.held = false; } // the neighbour is safe: stand again
+    if (o === 'hold' && this.needed(s, foes, pals)) { s.o = o = 'advance'; s.held = true; s.care = 0; this.emit('help', { s }); }
     if (o === 'hold') { // stands, but does not sleep through the battle when the fight has passed it by
       s.tgt = near; s.goal = null; s.idle = nd > 13 && pals.some(p => p.eng > .25 && p.o !== 'flank' && !p.flanked) ? (s.idle || 0) + 1 : 0; if (s.idle > 15) { s.o = 'advance'; this.emit('go', { s }); } return;
     }
     s.tgt = this.pick(s, foes); if (s.tgt) s.goal = { x: s.tgt.cx, z: s.tgt.cz };
+    if (u.horse && s.tgt && s.eng < .15 && this.route(s, foes, pals)) return;
     if (this.forts && s.goal && !u.beast) this.detour(s);
+  }
+  /* a squad in a fight that it is losing */
+  losing(p) { return p.n > 0 && p.eng > .25 && !p.flanked && !p.u.fort && (p.n < p.n0 * .75 || p.men.reduce((a, m) => a + (m.dead || m.out ? 0 : m.hp), 0) < p.n0 * p.men[0].hp0 * .7 || p.cour < p.cour0 * .55); }
+  /* Hold does not mean: watch how the squad next to you is cut down. Go and help it, unless somebody is coming for you */
+  needed(s, foes, pals) {
+    const p = s.eng < .08 && !s.u.siege && !s.u.cmd && s.t !== 'banner' ? pals.find(q => hyp(q.cx - s.cx, q.cz - s.cz) < 13.5 && this.losing(q)) : null;
+    const free = p && !foes.some(e => e.eng < .2 && e.flee <= 0 && !e.u.siege && !(e.u.range && e.ammo > 0) && (e.tgt === s || !e.tgt) && hyp(e.cx - s.cx, e.cz - s.cz) < (e.u.horse ? 26 : 12)); s.care = free ? (s.care || 0) + 1 : 0; return s.care > 3;
+  }
+  /* a new order in the middle of the battle */
+  order(s, o) {
+    if (this.over || s.state !== 'ok' || !s.n || s.flee > 0 || s.u.fort) return false; const q = readOrder(o); s.o = q.o; s.way = q.way; s.next = q.o; s.meet = false; s.wp = s.via = s.tgt = null; s.viaT = 0; s.flanked = false; s.flankT = -12; s.idle = s.care = 0; s.held = false; s.goal = null;
+    if (q.o === 'hold') { s.ax = s.cx; s.az = s.cz; } for (const m of s.men) m.foe = q.o === 'hold' ? m.foe : null; this.emit('go', { s }); return true;
+  }
+  /* Riders whose way is closed by their own men look at the whole field: which enemy can I reach, and along which free ground?
+     The field is cut into squares of 3 steps, and the cheapest way to every enemy is found from there. */
+  route(s, foes, pals) {
+    const st = pals.filter(p => p.u.fort || p.u.siege || p.eng > .15 || this.t > 2 && hyp(p.vx, p.vz) < .5), shut = e => this.between(s, e, st, 3.5, 1.5);
+    s.viaT--; if (!s.via || s.via.n < 1 || s.via.state === 'rout') s.via = null;
+    if (!shut(s.tgt) && !(s.via && s.viaT > 0)) { s.via = null; return false; }
+    const W = 20, H = 30, I = (x, z) => clamp((x + 30) / 3 | 0, 0, W - 1) + W * clamp((z + 45) / 3 | 0, 0, H - 1), C = this.rc || (this.rc = new Float32Array(W * H)), G = this.rg || (this.rg = new Float32Array(W * H)), P = this.rp || (this.rp = new Int16Array(W * H));
+    for (let i = 0; i < W * H; i++) { const x = (i % W) * 3 - 28.5, z = (i / W | 0) * 3 - 43.5; C[i] = (inSpot(this.land.marsh, x, z) || inSpot(this.land.wood, x, z) ? 2.6 : 1) + (Math.abs(x) > 28 ? .3 : 0); }
+    const mark = (q, r, v) => { for (let dz = -6; dz <= 6; dz += 3) for (let dx = -6; dx <= 6; dx += 3) { if (hyp(dx, dz) > r + 1.5) continue; const x = q.cx + dx, z = q.cz + dz; if (Math.abs(x) < 30 && Math.abs(z) < 45 && hyp(x - s.cx, z - s.cz) > 2.5) C[I(x, z)] += v; } };
+    for (const p of st) mark(p, 3.3, 14); for (const e of foes) mark(e, e.u.brace ? 5 : 4, e.u.brace || e.u.beast || e.u.stink && !s.u.camel ? 7 : 3.5);
+    G.fill(1e9); P.fill(-1); const a = I(s.cx, s.cz), Q = [a]; G[a] = 0; const inQ = new Uint8Array(W * H); inQ[a] = 1;
+    while (Q.length) { const i = Q.shift(); inQ[i] = 0; const x = i % W, z = i / W | 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dz || x + dx < 0 || x + dx >= W || z + dz < 0 || z + dz >= H) continue; const j = i + dx + dz * W, c = G[i] + (dx && dz ? 4.24 : 3) * (C[i] + C[j]) * .5; if (c < G[j] - 1e-4) { G[j] = c; P[j] = i; if (!inQ[j]) { inQ[j] = 1; Q.push(j); } } } }
+    let b = null, bq = 1e9; for (const e of foes) {
+      let q = G[I(e.cx, e.cz)]; if (e === s.via) q -= 8; if (e.u.soft && !e.u.siege) q -= 12; else if (e.u.siege && !e.u.fort) q -= 9; if (e.eng > .2) q -= 4;
+      if (e.u.beast || e.u.fort) q += 30; if (e.u.brace) q += Math.cos(Math.atan2(s.cx - e.cx, s.cz - e.cz) - e.yaw) > .2 ? 22 : 4; if (e.u.stink && !s.u.camel) q += 14; if (e.u.cmd) q += 5;
+      for (const f of this.sq) if (f !== s && f.side === s.side && f.n && (f.via === e || f.tgt === e && !f.u.range)) q += 3.5; if (q < bq) { bq = q; b = e; }
+    }
+    if (!b || G[I(b.cx, b.cz)] > 170) { s.via = null; return false; }
+    if (s.via !== b) { if (!s.via) this.emit('around2', { s }); s.via = b; s.viaT = 14; } s.tgt = b; s.stuck = null; s.fall = false;
+    const N = []; for (let i = I(b.cx, b.cz); i >= 0 && i !== a && N.length < 80; i = P[i]) N.push(i); let g = null; // the farthest corner that can be reached in a straight line
+    for (let k = 0; k < N.length; k++) { const x = k ? (N[k] % W) * 3 - 28.5 : b.cx, z = k ? (N[k] / W | 0) * 3 - 43.5 : b.cz, d = hyp(x - s.cx, z - s.cz), n = Math.ceil(d / 2); let ok = true; for (let j = 1; j < n && ok; j++) { const X = s.cx + (x - s.cx) * j / n, Z = s.cz + (z - s.cz) * j / n, c = C[I(X, Z)]; if (c > 9 || c > 4 && hyp(X - b.cx, Z - b.cz) > 6) ok = false; } if (ok) { g = { x, z }; break; } }
+    if (!g && N.length) { const i = N[Math.max(0, N.length - 2)]; g = { x: (i % W) * 3 - 28.5, z: (i / W | 0) * 3 - 43.5 }; } if (g) s.goal = g; return true;
+  }
+  /* once per battle: the line pretends to run, the enemy comes after it and loses his order, and then it turns round */
+  canBack(sd) { return !this.over && !this.side[sd].backed && this.t > 1 && this.sq.some(s => s.side === sd && s.n && this.backs(s) && s.nd < 12); }
+  backs(s) { return s.u.foot && !s.u.cmd && s.state === 'ok' && (s.o === 'advance' || s.o === 'hold') && !s.flanked; }
+  fallBack(sd) {
+    if (!this.canBack(sd)) return false; this.side[sd].backed = 1;
+    for (const s of this.sq) { if (s.side !== sd || !s.n || !this.backs(s)) continue; s.flee = 4.4; s.fleeZ = clamp(s.cz - s.fwd * 11, -41, 41); s.tgt = null; for (const m of s.men) m.foe = null; }
+    for (const e of this.sq) if (e.side !== sd && e.o === 'guard' && e.nd < 18) { e.o = 'advance'; }
+    this.emit('feint', { side: sd, q: this.sq.filter(s => s.flee > 0) }); return true;
+  }
+  turned(s) { // face them again. Whoever came running after us is out of breath and out of line
+    s.flee = 0; s.fall = false; s.o = 'hold'; s.ax = s.cx; s.az = s.cz; s.yaw = s.fwd > 0 ? 0 : Math.PI; for (const m of s.men) { m.yaw = s.yaw; m.run = 0; }
+    this.emit('turned', { s }); for (const e of this.sq) if (e.side !== s.side && e.n && e.state === 'ok' && !e.u.cmd && !e.u.beast && !e.u.siege && e.o !== 'hold' && hyp(e.cx - s.cx, e.cz - s.cz) < 8.5 && e.mess <= 0) { e.mess = 4; e.wall = 0; for (const m of e.men) m.run = 0; s.st.tired = (s.st.tired || 0) + 1; }
   }
   /* a friendly wagon in the way: walk around it */
   detour(s) {
@@ -300,7 +358,7 @@ class Battle {
       const dx = s.goal.x - s.ax, dz = s.goal.z - s.az, d = hyp(dx, dz);
       const lag = hyp(s.ax - s.cx, s.az - s.cz);
       if (s.eng > .22 && !s.fall && s.o !== 'flank') { s.ax += (s.cx - s.ax) * Math.min(1, dt * 3); s.az += (s.cz - s.az) * Math.min(1, dt * 3); }
-      else if (d > .3 && !s.stuck && (lag < 3.4 || s.fall)) { const v = Math.min(u.speed * s.spd * (s.gal > 0 ? 1.4 : 1) * (s.fear ? .7 : 1) * this.drag(s.cx, s.cz, u) * this.pace(s), d / dt); s.ax += dx / d * v * dt; s.az += dz / d * v * dt; }
+      else if (d > .3 && !s.stuck && (lag < 3.4 || s.fall)) { const v = Math.min(u.speed * s.spd * (s.gal > 0 ? 1.4 : 1) * (s.fear ? .7 : 1) * (s.flee > 0 ? 1.6 : 1) * this.drag(s.cx, s.cz, u) * this.pace(s), d / dt); s.ax += dx / d * v * dt; s.az += dz / d * v * dt; }
       if (d > 1.5) want = Math.atan2(dx, dz);
       if (s.fall && !u.horse) want = s.yaw;
     } else if (s.tgt && s.tgt.n && s.nd < 16 || s.shoot && s.tgt) want = Math.atan2(s.tgt.cx - s.cx, s.tgt.cz - s.cz);
@@ -336,7 +394,7 @@ class Battle {
     if (m.kx || m.kz) { m.nx += m.kx * dt; m.nz += m.kz * dt; m.kx *= .87; m.kz *= .87; if (Math.abs(m.kx) + Math.abs(m.kz) < .2) m.kx = m.kz = 0; }
     if (m.stun > 0) { m.stun -= dt; m.vx *= .8; m.vz *= .8; m.mv = 0; m.run = 0; return; }
     const dr = this.drag(m.x, m.z, u);
-    let gx = m.x, gz = m.z, sp = u.speed * s.spd * dr * (s.gal > 0 ? 1.4 : 1) * (s.fear ? .7 : 1) * (s.mess > 0 ? .55 : 1), face = null, go = false;
+    let gx = m.x, gz = m.z, sp = u.speed * s.spd * dr * (s.gal > 0 ? 1.4 : 1) * (s.fear ? .7 : 1) * (s.flee > 0 ? 1.6 : 1) * (s.mess > 0 ? .55 : 1), face = null, go = false;
 
     if (s.state === 'rout') {
       if (s.mad > 0) { // panicking elephant
@@ -346,9 +404,9 @@ class Battle {
       } else { gx = m.x + clamp(m.x, -1, 1); gz = -s.fwd * 60; sp *= 1.28; go = true; }
       if (Math.abs(m.z) > F.hl - 1) { m.out = true; m.fled = true; return; }
     } else {
-      const shooter = u.range && s.ammo > 0, hold = s.o === 'hold' || s.o === 'reserve' || s.o === 'guard', transit = s.o === 'flank' || s.o === 'lead';
+      const shooter = u.range && s.ammo > 0, hold = s.o === 'hold' || s.o === 'reserve' || s.o === 'guard', transit = s.o === 'flank' || s.o === 'lead' || s.via;
       let rad = shooter ? 2.4 : hold ? u.reach + 3.1 : transit ? (u.horse ? 3.4 : 3.8) : u.beast ? 6 : 5.2;
-      if (s.fall) rad = u.horse ? 0 : 1.9; else if (u.pike) rad = Math.max(rad, u.reach + 1.1); if (u.fort) rad = 0;
+      if (s.fall) rad = u.horse ? 0 : 1.9; else if (u.pike) rad = Math.max(rad, u.reach + 1.1); if (u.fort || s.flee > 0) rad = 0;
       if ((this.tick + m.id) % 4 === 0 || m.foe && (m.foe.dead || m.foe.out)) m.foe = rad ? this.seek(m, rad, u.horse && s.eng < .5) : null;
       let e = m.foe; if (e && (e.dead || e.out || e.side === m.side)) e = m.foe = null;
       const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), sx = s.ax + fz * m.a + fx * m.b, sz = s.az - fx * m.a + fz * m.b;
@@ -364,7 +422,7 @@ class Battle {
         if (m.plough > 0) { gx = m.x + m.vx; gz = m.z + m.vz; go = true; }
       } else if (shooter && s.shoot && s.tgt && s.tgt.n) {
         face = Math.atan2(s.tgt.cx - m.x, s.tgt.cz - m.z);
-        if (m.cd <= 0 && (u.kite || m.mv < 1.2) && (u.kite || !s.fall)) this.fire(m, s);
+        if (m.cd <= 0 && (u.kite || m.mv < 1.2) && (u.kite || !s.fall) && !(s.flee > 0)) this.fire(m, s);
         gx = sx; gz = sz; go = hyp(gx - m.x, gz - m.z) > .5;
       } else { gx = sx; gz = sz; const d = hyp(gx - m.x, gz - m.z); go = d > .15; if (go) sp = Math.min(sp * 1.3, d * 3.2); if (d < .9) face = s.yaw; }
     }
@@ -435,7 +493,7 @@ class Battle {
     if (u.fort) v *= kind === 'cut' || kind === 'pierce' ? .6 : kind === 'stone' ? 2 : 1; // planks
     if (d.pin && !shot && !area) v *= 1.3; // a shield with a javelin in it only gets in the way
     if (u.soft && !u.siege && !shot && !area) v *= 2; // a bow is no use in a hand fight
-    if (s.state === 'rout') v *= 1.2;
+    if (s.state === 'rout') v *= 1.2; else if (s.flee > 0) v *= .5; // they run on purpose, with their shields on their backs
     let blk = shot ? u.block[1] : area || kind === 'spike' ? 0 : u.block[0];
     if (pos === 1) blk *= .45; else if (pos === 2) blk = 0; if (o.charge) blk *= .5; if (a && a.u.breaks) blk *= .35; if (kind === 'bolt') blk *= .82; else if (kind === 'ball') blk *= .12; if (d.stun > 0 || d.pin) blk = 0;
     let stop = this.R() < blk; if (stop && kind === 'jav') { d.pin = 1; s.pins = (s.pins || 0) + 1; if (a) a.s.st.pinned++; this.emit('pin', { x: d.x, z: d.z, s }); }
@@ -570,6 +628,7 @@ class Battle {
       if (p.skill === 'gallop' && mine.some(s => s.u.horse && s.nd < 17 && s.eng < .3) && this.t > 3) this.skill(sd);
       if (p.skill === 'rain' && this.cluster(sd).q >= 9) this.skill(sd);
     }
+    for (const sd of [0, 1]) if (this.side[sd].feint && this.tick % 15 === 0 && this.sq.filter(s => s.side === sd && s.eng > .25 && this.backs(s)).length >= 2) { this.side[sd].lock = (this.side[sd].lock || 0) + 1; if (this.side[sd].lock > 5) this.fallBack(sd); } // only where a battle asks for it
     // the computer sends its reserves when the lines are locked
     if (this.tick % 15 === 0) for (const sd of [0, 1]) if (this.side[sd].auto) { const locked = this.sq.some(s => s.side === sd && s.eng > .4) ; if (locked) { this.side[sd].lockT = this.side[sd].lockT || this.t; if (this.t - this.side[sd].lockT > 4) for (const s of this.sq) if (s.side === sd) this.release(s); } }
   }

@@ -22,9 +22,9 @@ const U = {
   levy: {
     name: 'Levy', short: 'Levy', cost: 40, men: 12, form: [4, 1.4, 1.45], hp: 66, arm: 'none', dmg: 11, kind: 'cut', every: 1.3,
     reach: 1.4, speed: 2.7, block: [0, 0], cour: 58, mass: 1, r: .55, foot: 1, act: 'slash',
-    line: 'Farmers with pitchforks. Cheap and scared.',
-    place: 'In front of better men, to take the first arrows and the first charge. Never alone on a wing: they run early.',
-    good: [], bad: ['archer', 'crossbow', 'harcher'], goodT: 'Nobody. But twelve men for 40 gold take a lot of arrows'
+    line: 'Farmers with pitchforks. They cost little and lose heart early.',
+    place: 'Beside stronger squads, to fill the line. Never alone on a wing: they run early.',
+    good: [], bad: ['archer', 'crossbow', 'harcher'], goodT: 'Nobody. But twelve men for 40 gold can close a gap'
   },
   sword: {
     name: 'Swordsmen', short: 'Swords', cost: 80, men: 9, form: [3, 1.75, 1.6], hp: 96, arm: 'medium', dmg: 17, kind: 'cut', every: 1.1,
@@ -66,7 +66,7 @@ const U = {
     reach: 1.2, speed: 2.7, block: [0, 0], cour: 45, mass: .9, r: .55, foot: 1, act: 'bow', soft: 1,
     range: 31, shot: 30, sk: 'arrow', pv: 24, arc: .24, acc: .95, load: 2.5, ammo: 20,
     line: 'They shoot high, over the heads of friends. In a hand fight they are dead in seconds.',
-    place: 'Second or third line, behind someone solid. In front, or on an open wing, they will be slaughtered.',
+    place: 'Second or third line, behind someone solid. In front, or on an open wing, they are lost.',
     good: ['levy', 'harcher', 'axe'], bad: ['shield', 'lancer', 'knight', 'scout']
   },
   crossbow: {
@@ -82,7 +82,7 @@ const U = {
     reach: 1, speed: .9, block: [0, 0], cour: 999, mass: 9, r: 1.9, act: 'siege', soft: 1, siege: 1,
     range: 58, minr: 15, shot: 115, sk: 'stone', pv: 18, arc: .42, acc: 1.5, load: 7.2, ammo: 9, splash: 3.6,
     line: 'One stone can flatten half a squad. It does not care whose squad it is.',
-    place: 'Last line. Murder against packed armies, useless against spread ones. Guard it from fast riders.',
+    place: 'Last line. Deadly against packed armies, useless against spread ones. Guard it from fast riders.',
     good: [], bad: ['scout', 'lancer'], goodT: 'Squads that stand close together'
   },
   scout: {
@@ -160,17 +160,17 @@ const U = {
     good: ['lancer', 'scout', 'harcher'], bad: ['axe', 'shield', 'catapult']
   },
   fire: {
-    name: 'Fire throwers', short: 'Fire', cost: 140, men: 6, form: [3, 1.9, 1.7], hp: 90, arm: 'light', dmg: 8, kind: 'cut', every: 1.3,
+    name: 'Smoke throwers', short: 'Smoke', cost: 140, men: 6, form: [3, 1.9, 1.7], hp: 90, arm: 'light', dmg: 8, kind: 'cut', every: 1.3,
     reach: 1.3, speed: 2.7, block: [0, .1], cour: 62, mass: 1, r: .57, foot: 1, act: 'over', soft: 1, might: .55,
     range: 14, shot: 18, sk: 'pot', pv: 15, arc: .42, acc: .9, load: 4.4, ammo: 4,
-    line: 'Pots of burning oil. The ground burns for a while, and no animal wants to go near it. It burns your men too.',
+    line: 'Pots of thick smoke. Men cough in it and lose strength and courage, and no animal wants to go near it. It troubles your men too.',
     place: 'Second line, behind men who hold. They throw over their heads.',
     good: ['shield', 'elephant', 'sword'], bad: ['archer', 'knight', 'catapult']
   },
   surgeon: {
     name: 'Field surgeons', short: 'Surgeons', cost: 120, men: 4, slots: [[-1.3, -.5], [1.3, -.5], [-1.3, 1.2], [1.3, 1.2]], hp: 100, arm: 'light', dmg: 6, kind: 'cut', every: 1.4,
     reach: 1.2, speed: 2.8, block: [0, 0], cour: 62, mass: 1, r: .56, foot: 1, act: 'slash', soft: 1, heal: 9.5,
-    line: 'They bandage the wounded, and some of the fallen stand up again.',
+    line: 'They bandage the wounded, and some of them can fight again.',
     place: 'Right behind the squads that do the hardest work.',
     good: [], bad: ['scout', 'catapult'], goodT: 'Long fights. The longer it takes, the more they are worth'
   },
@@ -185,22 +185,22 @@ const U = {
 
   /* commanders: one per army, free */
   leon: {
-    name: 'Leon', title: 'The Voice', cmd: 1, cost: 0, men: 5, slots: [[0, 0], [-1.9, 1], [1.9, 1], [-1.5, -1.5], [1.5, -1.5]], hp: 900, arm: 'heavy', dmg: 42, kind: 'cut', every: .95,
+    name: 'Layth', title: 'The Voice', cmd: 1, cost: 0, men: 5, slots: [[0, 0], [-1.9, 1], [1.9, 1], [-1.5, -1.5], [1.5, -1.5]], hp: 900, arm: 'heavy', dmg: 42, kind: 'cut', every: .95,
     reach: 1.7, speed: 2.9, block: [.35, .5], cour: 999, mass: 2.6, r: .75, foot: 1, act: 'over', mate: 'guard', aura: 15, size: 1.3,
     skill: 'rally', line: 'Keeps the whole army brave.', passive: 'Every squad has +8 courage. His presence reaches further.'
   },
   ren: {
-    name: 'Ren', title: 'The Wall', cmd: 1, cost: 0, men: 5, slots: [[0, 0], [-1.9, 1], [1.9, 1], [-1.5, -1.5], [1.5, -1.5]], hp: 1050, arm: 'heavy', dmg: 34, kind: 'crush', every: 1.1,
+    name: 'Thabit', title: 'The Wall', cmd: 1, cost: 0, men: 5, slots: [[0, 0], [-1.9, 1], [1.9, 1], [-1.5, -1.5], [1.5, -1.5]], hp: 1050, arm: 'heavy', dmg: 34, kind: 'crush', every: 1.1,
     reach: 1.6, speed: 2.5, block: [.55, .75], cour: 999, mass: 3.4, r: .8, foot: 1, act: 'slash', mate: 'guard', aura: 11, size: 1.35,
     skill: 'wall', line: 'For armies that stand and let the enemy come.', passive: 'Spearmen, swordsmen and shield-bearers have +10 courage.'
   },
   kaze: {
-    name: 'Kaze', title: 'The Storm', cmd: 1, cost: 0, men: 3, slots: [[0, .6], [-2.1, -1], [2.1, -1]], hp: 850, arm: 'heavy', dmg: 36, kind: 'pierce', every: 1,
+    name: 'Faris', title: 'The Storm', cmd: 1, cost: 0, men: 3, slots: [[0, .6], [-2.1, -1], [2.1, -1]], hp: 850, arm: 'heavy', dmg: 36, kind: 'pierce', every: 1,
     reach: 2, speed: 6.4, block: [.3, .4], cour: 999, mass: 4, r: 1.05, horse: 1, act: 'lance', mate: 'rider', aura: 11, size: 1.15, charge: 130,
     skill: 'gallop', line: 'For armies that win on the wings.', passive: 'All your riders are 15% faster and charge 20% harder.'
   },
   haru: {
-    name: 'Haru', title: 'The Hawk', cmd: 1, cost: 0, men: 5, slots: [[0, -.6], [-1.9, 1], [1.9, 1], [-.7, 1.9], [.7, 1.9]], hp: 600, arm: 'medium', dmg: 18, kind: 'cut', every: 1.1,
+    name: 'Saqr', title: 'The Hawk', cmd: 1, cost: 0, men: 5, slots: [[0, -.6], [-1.9, 1], [1.9, 1], [-.7, 1.9], [.7, 1.9]], hp: 600, arm: 'medium', dmg: 18, kind: 'cut', every: 1.1,
     reach: 1.4, speed: 2.8, block: [.15, .3], cour: 999, mass: 2, r: .7, foot: 1, act: 'bow', mate: 'guard', aura: 11, size: 1.25,
     range: 33, shot: 60, sk: 'arrow', pv: 30, arc: .2, acc: .3, load: 1.5, ammo: 60,
     skill: 'rain', line: 'For armies that win before the lines meet.', passive: 'Archers and crossbowmen shoot 4 steps further.'
@@ -228,11 +228,13 @@ const SKILL = {
 
 const ORDERS = {
   advance: { name: 'Advance', tip: 'March and fight the squad in front. Shooters stop as soon as they are in range.' },
-  hold:    { name: 'Hold', tip: 'Stand still and let them come: 20% less damage. If the fight passes them by, they join in.' },
+  hold:    { name: 'Hold', tip: 'Stand still and let them come: 20% less damage. If the squad beside them is losing, they go and help.' },
   flank:   { name: 'Go around', tip: 'Swing wide around the outside edge and attack from behind.' },
   reserve: { name: 'Reserve', tip: 'Wait for your signal. During the battle, tap the squad to send it in.' },
+  flankl:  { name: 'Around left', tip: 'Swing wide around the left edge and attack from behind.' },
+  flankr:  { name: 'Around right', tip: 'Swing wide around the right edge and attack from behind.' },
   lead:    { name: 'Stay close', tip: 'Walk just behind your front line and fight only who comes near.' }
 };
 U.leon.order = U.ren.order = U.kaze.order = U.haru.order = U.banner.order = U.surgeon.order = 'lead'; U.wagon.order = 'hold';
 
-const ordersFor = t => U[t].fort ? ['hold'] : U[t].cmd || U[t].order === 'lead' ? ['lead', 'advance', 'hold'] : U[t].siege ? ['advance', 'hold'] : ['advance', 'hold', 'flank', 'reserve'];
+const ordersFor = t => U[t].fort ? ['hold'] : U[t].cmd || U[t].order === 'lead' ? ['lead', 'advance', 'hold'] : U[t].siege ? ['advance', 'hold'] : ['advance', 'hold', 'flank', 'reserve', 'flankl', 'flankr', 'tflank', 'tflankl', 'tflankr', 'madvance', 'mflank', 'mflankl', 'mflankr'];

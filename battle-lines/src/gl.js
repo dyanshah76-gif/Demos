@@ -200,17 +200,16 @@ void main(){
     else if(k==3){float e=smoothstep(t,t-.08,r)*smoothstep(t-.34*(1.-t)-.02,t-.02,r);a=e*vC.a*(1.-t*t);}                           // shock wave
     else if(k==4){float n=ns(u*6.+vB.x*9.);a=smoothstep(.85,.75,r+n*.4)*vC.a;}                                                     // scorch
     else if(k==5){float e=smoothstep(.06+w,.06,abs(r-.92)),x=min(abs(u.x),abs(u.y));e=max(e,step(x,.035)*step(.55,r)*step(r,1.));float p=fract(uT*1.4);e=max(e,smoothstep(.05,.0,abs(r-.9*(1.-p)))*p);a=e*vC.a+smoothstep(.92,.9,r)*.16;} // aim mark
-    else if(k==6){float n=ns(u*3.2+vec2(vB.x*7.,uT*.8)),q=ns(u*6.5-vec2(uT*.5,uT*1.4)+vB.x*3.),R=1.-.26*n;a=smoothstep(R,R-.07,r)*vC.a;c=mix(vec3(.24,.12,.1),vec3(1.,.4,.06),smoothstep(.3,.4,q+.45*(1.-r)));c=mix(c,vec3(1.,.82,.22),smoothstep(.62,.7,q+.32*(1.-r)));} // burning ground
+    else if(k==6){float n=ns(u*2.6+vec2(vB.x*7.+uT*.25,uT*.18)),R=1.-.3*n;a=smoothstep(R,R-.4,r)*vC.a*.72;c=mix(vec3(.52,.52,.58),vec3(.8,.8,.85),step(.5,ns(u*3.+vec2(uT*.3,vB.x*3.))));} // smoke on the ground
   }else{
     if(k==0){float n=.12*ns(u*3.+vB.x*5.);float R=.95*(1.-t*t);a=smoothstep(R,R-.05,r+n);c=mix(c*.8,c,step(-.15,u.y-u.x*.4));a*=vC.a;}        // dust puff
-    else if(k==1){vec2 q=abs(u);float s=q.x*q.y*14.+max(q.x,q.y)*.9;float R=1.-t*.6;a=smoothstep(R,R-.1,s);c=mix(c,vec3(1.),smoothstep(R*.55,R*.45,s));a*=1.-t*t*t;} // spark
+    else if(k==1){float an=atan(u.y,u.x);float s=r/(.3+.7*pow(abs(cos(an*2.5)),3.));float R=1.-t*.6;a=smoothstep(R,R-.12,s);c=mix(c,vec3(1.),smoothstep(R*.55,R*.45,s));a*=1.-t*t*t;} // spark with five points
     else if(k==2){vec2 q=u+vec2(0.,.35);float l=length(q),an=atan(q.x,q.y);float sw=smoothstep(-1.25+t*2.6,-1.6+t*2.6,-an)*0.+1.;float th=.2*(1.-abs(an)/1.15)*(1.-t);a=smoothstep(th,th-.04,abs(l-.95))*step(abs(an),1.15)*sw*step(an,-1.2+t*5.);c=mix(c,vec3(1.),smoothstep(th*.6,0.,abs(l-.95)));} // sword arc
     else if(k==3){a=smoothstep(1.,.6,abs(u.y))*smoothstep(1.,.2,abs(u.x))*vC.a*(1.-t);}                                         // streak
     else if(k==4){a=smoothstep(1.,.9,r)*vC.a*(1.-t);}                                                                          // dot
     else if(k==5){float e=smoothstep(.1,.0,abs(r-t))*(1.-t);a=e*vC.a;}                                                          // ring in the air
     else if(k==6){vec2 q=abs(u);a=step(q.x+q.y*.5,.8)*vC.a*(1.-smoothstep(.85,1.,t));}                                         // leaf, petal, snow
-    else if(k==7){float f=vC.a*40.;vec2 q=u;q.x+=.2*sin(q.y*3.6-uT*9.+f)*(q.y*.5+.5);float W=.66*sqrt(max(0.,1.-q.y*q.y))*(1.-.5*(q.y*.5+.5))*(1.-t*.55),e=abs(q.x);a=smoothstep(W,W-.07,e);c=mix(vec3(1.,.4,.06),vec3(1.,.78,.16),smoothstep(W*.74,W*.62,e+.1*(q.y+.2)));c=mix(c,vec3(1.,.97,.76),smoothstep(W*.42,W*.3,e+.16*(q.y+.35)));a*=1.-t*t;} // flame
-    else if(k==8){vec2 q=abs(u);float d=min(max(q.x-.3,q.y-.9),max(q.y-.3,q.x-.9));a=smoothstep(.03,-.03,d)*(1.-t*t*t);c=mix(vec3(1.),c,smoothstep(-.1,-.15,d));} // plus
+    else if(k==8){float d=max(abs(u.y+abs(u.x)*.9-.35)-.3,abs(u.x)-.8);a=smoothstep(.03,-.03,d)*(1.-t*t*t);c=mix(vec3(1.),c,smoothstep(-.1,-.15,d));} // a small arrow pointing up
   }
   if(a<.01)discard; O=vec4(c,a);
 }`;
@@ -239,7 +238,7 @@ class GLR {
   }
   begin() { for (const k in this.models) this.models[k].c = 0; }
   inst(id, x, y, z, yaw, ph, wa, at, gd, death, flash, sc, team, aim, seed, pan, ch) {
-    const m = this.models[id]; if (!m) return; if ((m.c + 1) * 16 > m.data.length) { const d = new Float32Array(m.data.length * 2); d.set(m.data); m.data = d; } const d = m.data, o = m.c++ * 16;
+    const m = team && this.models[id + '_r'] || this.models[id]; if (!m) return; if ((m.c + 1) * 16 > m.data.length) { const d = new Float32Array(m.data.length * 2); d.set(m.data); m.data = d; } const d = m.data, o = m.c++ * 16;
     d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = yaw; d[o + 4] = ph; d[o + 5] = wa; d[o + 6] = at; d[o + 7] = gd; d[o + 8] = death; d[o + 9] = flash; d[o + 10] = sc; d[o + 11] = team; d[o + 12] = aim; d[o + 13] = seed; d[o + 14] = pan; d[o + 15] = ch;
   }
   toonPass(cam, pass, skip) {
