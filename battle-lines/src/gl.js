@@ -60,7 +60,7 @@ class Mesh {
 }
 
 /* ---------- shaders ---------- */
-const NC = 26; // colours per side
+const NC = 30; // colours per side
 const TOON_VS = `#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aO; layout(location=3) in vec2 aC; layout(location=4) in vec3 aV;
@@ -86,11 +86,12 @@ void main(){
       else if(uAct==2)a=(-1.7*wu+3.2*st)*rc;
       else if(uAct==3){a=-1.45*aim;mv.z=-.26*aim*(1.-st*rc);ay=.5*aim;}
       else if(uAct==4)a=-1.5*aim+(-.25*st*rc);
+      else if(uAct==9){a=1.5*aim+.06*(1.-aim)-.3*st*rc;mv.y=.2*aim;mv.z=(-.12-.22*st*rc)*aim;}
       else if(uAct==8)a=(-.4*wu+.9*st)*rc;
-      a+=sin(ph)*.3*wa*(uAct==1||uAct==5?.15:1.)*(1.-aim);
+      a+=sin(ph)*.3*wa*(uAct==1||uAct==5||uAct==9?.15:1.)*(1.-aim);
     }
     else if(q==4){
-      if(uAct==3){a=-1.5*aim;} else if(uAct==4){a=-1.35*aim;} else {a=-sin(ph)*.22*wa;mv.z=.22*gd;mv.y=.16*gd;}
+      if(uAct==3){a=-1.5*aim;} else if(uAct==4){a=-1.35*aim;} else if(uAct==9){a=-1.15*aim;ay=-.3*aim;} else {a=-sin(ph)*.22*wa;mv.z=.22*gd;mv.y=.16*gd;}
     }
     else if(q==5){az=sin(ph)*.05*wa;a=.05*sin(uT*1.7+sd*20.)+(-.16*gd);ay=.18*sin(uT*.6+sd*40.)*(1.-wa);}
     else if(q==6){a=.12+wa*.55+sin(uT*5.+sd*9.)*.07*(1.+wa);}
@@ -102,7 +103,7 @@ void main(){
     else if(b==22)a=.18*sin(uT*1.6+sd*9.)+(uAct==6?(1.1*wu-1.5*st)*rc:0.);
     else if(b==23)ay=.22*sin(uT*2.2+sd*9.); else if(b==24)ay=-.22*sin(uT*2.2+sd*9.);
     else if(b==26){az=.035*sin(uT*1.1+sd*20.);a=.03*sin(uT*.9+sd*11.);}
-    if(q==3||q==4){float up=max(pan*(1.+.12*sin(uT*22.+sd*9.)),0.);a=mix(a,(uAct==1||uAct==5)&&q==3?.5*sin(uT*14.+sd*9.):-2.7,up);if(q==3&&uAct!=1&&uAct!=5)a-=2.3*ch;if((uAct==1||uAct==5)&&q==3)mv.y+=.5*ch;}
+    if(q==3||q==4){float up=max(pan*(1.+.12*sin(uT*22.+sd*9.)),0.);a=mix(a,(uAct==1||uAct==5||uAct==9)&&q==3?.5*sin(uT*14.+sd*9.):-2.7,up);if(q==3&&uAct!=1&&uAct!=5&&uAct!=9)a-=2.3*ch;if((uAct==1||uAct==5||uAct==9)&&q==3)mv.y+=.5*ch;}
     if(b==19){float w=p.x;p.z+=sin(w*2.6-uT*7.+sd*9.)*.16*min(w,1.4);p.y+=sin(w*1.9-uT*6.+sd*9.)*.07*w;n=normalize(n+vec3(-.45*cos(w*2.6-uT*7.+sd*9.),0.,0.));}
     if(a!=0.){rx(p,a);rx(n,a);rx(o,a);} if(ay!=0.){ry(p,ay);ry(n,ay);ry(o,ay);} if(az!=0.){rz(p,az);rz(n,az);rz(o,az);}
     p+=pv+mv;
@@ -127,7 +128,7 @@ void main(){
   else if(k==6)col=pick4(fract(sd*3.7),vec3(.16,.13,.22),vec3(.37,.22,.14),vec3(.72,.46,.2),vec3(.13,.2,.36));
   else if(k==12)col=pick4(fract(sd*5.1),vec3(.58,.36,.22),vec3(.36,.22,.17),vec3(.82,.72,.6),vec3(.25,.21,.26));
   vC=uPass==1?mix(col*.16,tm==0?vec3(.05,.07,.2):vec3(.2,.04,.07),.65):col;
-  vM=(k==3||k==4||k==10)?1.:(k==11)?2.:0.;
+  vM=(k==3||k==4||k==10||k==28)?1.:(k==11||k==26)?2.:0.;
 }`;
 const TOON_FS = `#version 300 es
 precision highp float; precision highp int;
@@ -199,6 +200,7 @@ void main(){
     else if(k==3){float e=smoothstep(t,t-.08,r)*smoothstep(t-.34*(1.-t)-.02,t-.02,r);a=e*vC.a*(1.-t*t);}                           // shock wave
     else if(k==4){float n=ns(u*6.+vB.x*9.);a=smoothstep(.85,.75,r+n*.4)*vC.a;}                                                     // scorch
     else if(k==5){float e=smoothstep(.06+w,.06,abs(r-.92)),x=min(abs(u.x),abs(u.y));e=max(e,step(x,.035)*step(.55,r)*step(r,1.));float p=fract(uT*1.4);e=max(e,smoothstep(.05,.0,abs(r-.9*(1.-p)))*p);a=e*vC.a+smoothstep(.92,.9,r)*.16;} // aim mark
+    else if(k==6){float n=ns(u*3.2+vec2(vB.x*7.,uT*.8)),q=ns(u*6.5-vec2(uT*.5,uT*1.4)+vB.x*3.),R=1.-.26*n;a=smoothstep(R,R-.07,r)*vC.a;c=mix(vec3(.24,.12,.1),vec3(1.,.4,.06),smoothstep(.3,.4,q+.45*(1.-r)));c=mix(c,vec3(1.,.82,.22),smoothstep(.62,.7,q+.32*(1.-r)));} // burning ground
   }else{
     if(k==0){float n=.12*ns(u*3.+vB.x*5.);float R=.95*(1.-t*t);a=smoothstep(R,R-.05,r+n);c=mix(c*.8,c,step(-.15,u.y-u.x*.4));a*=vC.a;}        // dust puff
     else if(k==1){vec2 q=abs(u);float s=q.x*q.y*14.+max(q.x,q.y)*.9;float R=1.-t*.6;a=smoothstep(R,R-.1,s);c=mix(c,vec3(1.),smoothstep(R*.55,R*.45,s));a*=1.-t*t*t;} // spark
@@ -207,6 +209,8 @@ void main(){
     else if(k==4){a=smoothstep(1.,.9,r)*vC.a*(1.-t);}                                                                          // dot
     else if(k==5){float e=smoothstep(.1,.0,abs(r-t))*(1.-t);a=e*vC.a;}                                                          // ring in the air
     else if(k==6){vec2 q=abs(u);a=step(q.x+q.y*.5,.8)*vC.a*(1.-smoothstep(.85,1.,t));}                                         // leaf, petal, snow
+    else if(k==7){float f=vC.a*40.;vec2 q=u;q.x+=.2*sin(q.y*3.6-uT*9.+f)*(q.y*.5+.5);float W=.66*sqrt(max(0.,1.-q.y*q.y))*(1.-.5*(q.y*.5+.5))*(1.-t*.55),e=abs(q.x);a=smoothstep(W,W-.07,e);c=mix(vec3(1.,.4,.06),vec3(1.,.78,.16),smoothstep(W*.74,W*.62,e+.1*(q.y+.2)));c=mix(c,vec3(1.,.97,.76),smoothstep(W*.42,W*.3,e+.16*(q.y+.35)));a*=1.-t*t;} // flame
+    else if(k==8){vec2 q=abs(u);float d=min(max(q.x-.3,q.y-.9),max(q.y-.3,q.x-.9));a=smoothstep(.03,-.03,d)*(1.-t*t*t);c=mix(vec3(1.),c,smoothstep(-.1,-.15,d));} // plus
   }
   if(a<.01)discard; O=vec4(c,a);
 }`;

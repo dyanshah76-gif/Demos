@@ -17,6 +17,8 @@ const Save = (() => {
     const s = fresh(); if (!x || typeof x !== 'object') return s;
     const num = (v, a, b, d) => typeof v === 'number' && isFinite(v) ? clamp(Math.round(v), a, b) : d, has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
     for (const l of LEVELS) { const v = num(x.stars && x.stars[l.n], 0, 3, 0); if (v) s.stars[l.n] = v; }
+    // battles that only a newer version of the game knows: an old page that is still open carries them along and never throws them away
+    for (const from of [x.stars, x.more]) for (const k of Object.keys(from || {})) { const n = +k, v = /^[1-9]\d?$/.test(k) ? num(from[k], 0, 3, 0) : 0; if (!v) continue; if (n <= LEVELS.length) s.stars[n] = Math.max(s.stars[n] || 0, v); else (s.more = s.more || {})[n] = Math.max(s.more[n] || 0, v); }
     for (const k of Object.keys(x.forms || {})) {
       if (!/^q?\d{1,4}$/.test(k) || !Array.isArray(x.forms[k])) continue; const used = new Set(), f = [];
       for (const q of x.forms[k].slice(0, 28)) { if (!q || !has(U, q.t) || U[q.t].hidden) continue; const c = num(q.c, 0, 6, -1), r = num(q.r, 0, 3, -1), at = c + ',' + r; if (c < 0 || r < 0 || used.has(at)) continue; used.add(at); f.push({ t: q.t, c, r, o: ordersFor(q.t).includes(q.o) ? q.o : U[q.t].order || 'advance' }); }
@@ -33,15 +35,17 @@ const Save = (() => {
   const join = (a, b) => {
     const rest = x => text([x.cmd, x.snd, x.quick, x.duel]), tie = a.at === b.at, n = (tie ? rest(b) > rest(a) : b.at > a.at) ? b : a, o = n === a ? b : a, s = clean(n);
     for (const l of LEVELS) { const v = Math.max(a.stars[l.n] || 0, b.stars[l.n] || 0); if (v) s.stars[l.n] = v; }
+    for (const k of Object.keys(o.more || {})) (s.more = s.more || {})[k] = Math.max(s.more[k] || 0, o.more[k]);
     s.forms = Object.assign({}, o.forms, n.forms); if (tie) for (const k of Object.keys(o.forms)) if (n.forms[k] && text(o.forms[k]) > text(n.forms[k])) s.forms[k] = o.forms[k];
     s.forms = JSON.parse(JSON.stringify(s.forms)); s.seen = Math.max(a.seen, b.seen); return s;
   };
 
   /* the whole save as a short text, for a link or a note: only letters, digits, - and _ , with a check at the end */
-  const ORD = ['advance', 'hold', 'flank', 'reserve', 'lead'], QG = [800, 1200, 1600, 2000], SLOT = [...LEVELS.map(l => '' + l.n), ...QG.map(g => 'q' + g)], LT = Object.fromEntries(Object.entries(LET).map(([l, t]) => [t, l]));
+  const ORD = ['advance', 'hold', 'flank', 'reserve', 'lead'], QG = [800, 1200, 1600, 2000], SLOT = [...LEVELS.slice(0, 12).map(l => '' + l.n), ...QG.map(g => 'q' + g), ...LEVELS.slice(12).map(l => '' + l.n)], // never change this order, or old codes put a formation in the wrong battle
+    LT = Object.fromEntries(Object.entries(LET).map(([l, t]) => [t, l]));
   const check = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h.toString(36); };
   const write = d => {
-    const b = ['BL1', LEVELS.map(l => d.stars[l.n] || 0).join(''), [0, d.snd, CMDS.indexOf(d.cmd), QG.indexOf(d.quick.gold), d.quick.foe, d.quick.land, d.quick.see, QG.indexOf(d.duel.gold), d.duel.land].join(''), d.at.toString(36),
+    const all = Object.assign({}, d.stars, d.more), top = Math.max(LEVELS.length, ...Object.keys(all).map(Number)), b = ['BL1', Array.from({ length: top }, (_, i) => all[i + 1] || 0).join(''), [0, d.snd, CMDS.indexOf(d.cmd), QG.indexOf(d.quick.gold), d.quick.foe, d.quick.land, d.quick.see, QG.indexOf(d.duel.gold), d.duel.land].join(''), d.at.toString(36),
       SLOT.map((k, i) => d.forms[k] ? String.fromCharCode(97 + i) + d.forms[k].map(q => LT[q.t] + (q.r * 7 + q.c).toString(36) + Math.max(0, ORD.indexOf(q.o))).join('') : '').filter(Boolean).join('_')].join('-'); return b + '-' + check(b);
   };
   const read = t => {
@@ -52,7 +56,7 @@ const Save = (() => {
 
   const here = () => { try { return clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return fresh(); } };
   const copy = () => { try { localStorage.setItem(KEY, JSON.stringify(api.data)); } catch { } };
-  const take = s => { const d = api.data; for (const k of ['stars', 'forms']) { for (const n of Object.keys(d[k])) delete d[k][n]; Object.assign(d[k], s[k]); } Object.assign(d.quick, s.quick); Object.assign(d.duel, s.duel); d.snd = s.snd; d.cmd = s.cmd; d.seen = s.seen; d.at = s.at; };
+  const take = s => { const d = api.data; for (const k of ['stars', 'forms']) { for (const n of Object.keys(d[k])) delete d[k][n]; Object.assign(d[k], s[k]); } Object.assign(d.quick, s.quick); Object.assign(d.duel, s.duel); d.snd = s.snd; d.cmd = s.cmd; d.seen = s.seen; d.at = s.at; if (s.more) d.more = s.more; else delete d.more; };
 
   /* state: load (asking), ok (stored), busy (storing), slow (no answer, still trying), off (no account storage in this view) */
   const wait = ms => new Promise(r => setTimeout(r, ms)), limit = (p, ms) => Promise.race([p, wait(ms).then(() => { throw { code: 'unavailable' }; })]), DEAD = ['invalid_argument', 'quota_exceeded', 'not_granted', 'capability_disabled', 'capability_removed', 'revoked', 'transform_error'];

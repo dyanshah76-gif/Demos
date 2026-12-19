@@ -174,7 +174,7 @@ h3{font:400 17px/1.2 var(--head);margin:18px auto 8px}
 @media(max-height:600px){#cards{height:104px}.card{height:86px;width:80px;font-size:13px}.card canvas{width:64px;height:64px;margin-left:-32px}.btn.big{min-height:58px}.mb{gap:8px}#menu{padding-top:14px}h1{font-size:clamp(40px,11vh,70px)}#menu p{margin-top:14px}}
 
 /* a phone held sideways: troops on the right, field on the left */
-@media(max-height:500px) and (min-width:560px){#rev{display:grid;grid-template-columns:auto minmax(0,360px);grid-template-rows:1fr auto auto auto 1fr;justify-content:center;align-items:center;justify-items:start;text-align:left;gap:8px 28px}#rev canvas{grid-row:1/6;height:78vh}#rev .tag,#rev h2,#rev p,#rev .btn{grid-column:2}#rev .tag{align-self:end}#rev .btn{align-self:start}#rev p{min-height:3.2em}#menu{padding-bottom:max(12px,var(--sb))}#menu p{margin-top:10px}#cloud{position:absolute;left:12px;top:12px;max-width:calc(50vw - 170px);padding:5px 10px;text-align:left}#tray{position:absolute;left:auto;right:calc(var(--sr)*-1);top:calc(var(--st)*-1);bottom:0;width:calc(316px + var(--sr));margin:0;border-top:0;border-left:4px solid var(--ink);box-shadow:none;display:flex;flex-direction:column;padding-top:8px;padding-right:var(--sr)}#cards{height:auto;flex:1;flex-wrap:wrap;justify-content:flex-start;align-content:flex-start;overflow:hidden auto;touch-action:pan-y;padding-top:10px}.card{touch-action:pan-y;height:96px;width:86px}.card canvas{width:70px;height:70px;margin-left:-35px}#squad{height:auto;flex:1;overflow-y:auto}.ord{flex-wrap:wrap}.ord button{flex:1 1 44%}#hud:has(#tray:not([hidden])) header{padding-right:328px}#tip{max-width:calc(100% - 344px)}.mb{width:min(100%,560px)}.btn.big{min-height:50px}h1{font-size:44px}#menu p{margin-top:8px}}
+@media(max-height:500px) and (min-width:560px){#rev{display:grid;grid-template-columns:auto minmax(0,360px);grid-template-rows:1fr auto auto auto 1fr;justify-content:center;align-items:center;justify-items:start;text-align:left;gap:8px 28px}#rev canvas{grid-row:1/6;height:78vh}#rev .tag,#rev h2,#rev p,#rev .btn{grid-column:2}#rev .tag{align-self:end}#rev .btn{align-self:start}#rev h2{font-size:clamp(26px,5vw,42px)}#rev p{min-height:3.2em}#menu{padding-bottom:max(12px,var(--sb))}#menu p{margin-top:10px}#cloud{position:absolute;left:12px;top:12px;max-width:calc(50vw - 170px);padding:5px 10px;text-align:left}#tray{position:absolute;left:auto;right:calc(var(--sr)*-1);top:calc(var(--st)*-1);bottom:0;width:calc(316px + var(--sr));margin:0;border-top:0;border-left:4px solid var(--ink);box-shadow:none;display:flex;flex-direction:column;padding-top:8px;padding-right:var(--sr)}#cards{height:auto;flex:1;flex-wrap:wrap;justify-content:flex-start;align-content:flex-start;overflow:hidden auto;touch-action:pan-y;padding-top:10px}.card{touch-action:pan-y;height:96px;width:86px}.card canvas{width:70px;height:70px;margin-left:-35px}#squad{height:auto;flex:1;overflow-y:auto}.ord{flex-wrap:wrap}.ord button{flex:1 1 44%}#hud:has(#tray:not([hidden])) header{padding-right:328px}#tip{max-width:calc(100% - 344px)}.mb{width:min(100%,560px)}.btn.big{min-height:50px}h1{font-size:44px}#menu p{margin-top:8px}}
 </style>
 </head>
 <body>
@@ -239,7 +239,11 @@ const ARM = {
   arrow:  { none: 1,   light: .88,  medium: .66,  heavy: .2,  beast: .6,  wood: .1 },
   bolt:   { none: 1,   light: .95,  medium: 1,   heavy: 1.25, beast: .9, wood: .3 },
   crush:  { none: 1,   light: 1,    medium: .95, heavy: .95, beast: 1.05, wood: 1.4 },
-  stone:  { none: 1.2, light: 1.2,  medium: 1.1, heavy: 1,   beast: .8,  wood: 1.4 }
+  stone:  { none: 1.2, light: 1.2,  medium: 1.1, heavy: 1,   beast: .8,  wood: 1.4 },
+  jav:    { none: 1,   light: .95,  medium: .85, heavy: .5,  beast: 1.1, wood: .4 },
+  ball:   { none: 1,   light: 1,    medium: 1,   heavy: 1.1, beast: .9,  wood: .5 },
+  fire:   { none: 1.1, light: 1,    medium: .9,  heavy: .7,  beast: .8,  wood: 3.2 },
+  rkt:    { none: 1.1, light: 1,    medium: .8,  heavy: .3,  beast: .6,  wood: .5 }
 };
 
 const U = {
@@ -345,6 +349,67 @@ const U = {
     place: 'Right behind the middle of the line, where it reaches the most squads.',
     good: [], bad: [], goodT: 'Every squad near it fights 10% harder and runs later', badT: 'Anyone who reaches it'
   },
+  javelin: {
+    name: 'Javelin men', short: 'Javelins', cost: 100, men: 9, form: [3, 1.75, 1.6], hp: 86, arm: 'light', dmg: 14, kind: 'cut', every: 1.1,
+    reach: 1.35, speed: 3, block: [.22, .4], cour: 70, mass: 1.1, r: .58, foot: 1, act: 'slash', might: .46,
+    range: 12.5, shot: 35, sk: 'jav', pv: 26, arc: .1, acc: .5, load: 1.7, ammo: 1.99,
+    line: 'Two javelins each, then hand to hand. A javelin that hits a shield stays in it, and that shield is useless.',
+    place: 'Front line, opposite their shields. They throw just before the lines meet.',
+    good: ['shield', 'elephant', 'levy'], bad: ['knight', 'archer', 'lancer']
+  },
+  pike: {
+    name: 'Pikemen', short: 'Pikes', cost: 120, men: 12, form: [4, 1.4, 1.3], hp: 82, arm: 'light', dmg: 17, kind: 'pierce', every: 1.5,
+    reach: 6.4, speed: 1.9, block: [.1, .3], cour: 80, mass: 1.4, r: .56, foot: 1, act: 'thrust', vs: { horse: 1.9, beast: 1.4 }, brace: 120, pike: 1,
+    line: 'Pikes so long that they fight over the shoulders of the squad in front of them. Slow to turn, helpless from the side.',
+    place: 'Second line, right behind men who hold. Or in front, when both their sides are safe.',
+    good: ['lancer', 'sword', 'levy'], bad: ['archer', 'catapult', 'javelin']
+  },
+  camel: {
+    name: 'Camel riders', short: 'Camels', cost: 130, men: 5, form: [3, 2, 2.8], hp: 185, arm: 'light', dmg: 20, kind: 'pierce', every: 1.15,
+    reach: 2.1, speed: 5, block: [.15, .25], cour: 80, mass: 2.6, r: 1, horse: 1, camel: 1, act: 'slash', vs: { horse: 1.7 }, stink: 11,
+    line: 'Horses cannot stand the smell. Near a camel they slow down, lose their courage and never charge.',
+    place: 'On a wing, in front of their riders. One squad can spoil a whole attack.',
+    good: ['lancer', 'scout', 'harcher'], bad: ['spear', 'pike', 'crossbow']
+  },
+  gunner: {
+    name: 'Handgunners', short: 'Guns', cost: 140, men: 8, form: [4, 1.45, 1.5], hp: 70, arm: 'none', dmg: 7, kind: 'cut', every: 1.4,
+    reach: 1.2, speed: 2.4, block: [0, 0], cour: 62, mass: 1, r: .55, foot: 1, act: 'xbow', soft: 1,
+    range: 25, shot: 62, sk: 'ball', pv: 80, arc: .01, acc: .75, load: 7.6, ammo: 8, direct: 1, bang: 1,
+    line: 'No shield stops the ball, and the noise does the rest: men lose heart, and animals panic.',
+    place: 'Front line or a gap, with something solid on both sides. Loading takes them a very long time.',
+    good: ['knight', 'shield', 'elephant'], bad: ['axe', 'archer', 'catapult']
+  },
+  wagon: {
+    name: 'War wagons', short: 'Wagons', cost: 180, men: 3, slots: [[-2, 0], [0, 0], [2, 0]], hp: 460, arm: 'wood', dmg: 0, kind: 'cut', every: 9,
+    reach: .2, speed: 0, block: [0, 0], cour: 999, mass: 60, r: 1.3, act: 'siege', siege: 1, fort: 1, many: 'carts',
+    range: 23, shot: 44, sk: 'bolt', pv: 46, arc: .03, acc: .6, load: 2.1, ammo: 40,
+    line: 'Three carts chained together, with crossbows behind the planks. Once they stand, they never move again.',
+    place: 'Front line, exactly where the enemy wants to go. They also stop arrows for the squad behind them.',
+    good: ['lancer', 'scout', 'harcher'], bad: ['axe', 'shield', 'catapult']
+  },
+  fire: {
+    name: 'Fire throwers', short: 'Fire', cost: 140, men: 6, form: [3, 1.9, 1.7], hp: 90, arm: 'light', dmg: 8, kind: 'cut', every: 1.3,
+    reach: 1.3, speed: 2.7, block: [0, .1], cour: 62, mass: 1, r: .57, foot: 1, act: 'over', soft: 1, might: .55,
+    range: 14, shot: 18, sk: 'pot', pv: 15, arc: .42, acc: .9, load: 4.4, ammo: 4,
+    line: 'Pots of burning oil. The ground burns for a while, and no animal wants to go near it. It burns your men too.',
+    place: 'Second line, behind men who hold. They throw over their heads.',
+    good: ['shield', 'elephant', 'sword'], bad: ['archer', 'knight', 'catapult']
+  },
+  surgeon: {
+    name: 'Field surgeons', short: 'Surgeons', cost: 120, men: 4, slots: [[-1.3, -.5], [1.3, -.5], [-1.3, 1.2], [1.3, 1.2]], hp: 100, arm: 'light', dmg: 6, kind: 'cut', every: 1.4,
+    reach: 1.2, speed: 2.8, block: [0, 0], cour: 62, mass: 1, r: .56, foot: 1, act: 'slash', soft: 1, heal: 9.5,
+    line: 'They bandage the wounded, and some of the fallen stand up again.',
+    place: 'Right behind the squads that do the hardest work.',
+    good: [], bad: ['scout', 'catapult'], goodT: 'Long fights. The longer it takes, the more they are worth'
+  },
+  rocket: {
+    name: 'Rocket cart', short: 'Rockets', cost: 200, men: 1, form: [1, 1, 1], hp: 320, arm: 'wood', dmg: 4, kind: 'cut', every: 2,
+    reach: 1, speed: .9, block: [0, 0], cour: 999, mass: 8, r: 1.7, act: 'siege', soft: 1, siege: 1, might: .85,
+    range: 42, minr: 12, shot: 56, sk: 'rkt', pv: 34, arc: .3, acc: 1, load: 22, ammo: 3, salvo: 80, wide: 7.3, bang: 1,
+    line: 'Eighty rockets in one breath. Then nothing for a long time.',
+    place: 'Line 2 or 3, right behind men who hold. It waits for a crowd, so let them come close together.',
+    good: ['levy'], bad: ['knight', 'elephant', 'lancer'], goodT: 'A crowd'
+  },
 
   /* commanders: one per army, free */
   leon: {
@@ -379,7 +444,7 @@ const U = {
 };
 for (const k in U) { U[k].id = k; U[k].size = U[k].size || 1; }
 
-const SHOP = ['levy', 'sword', 'spear', 'shield', 'axe', 'knight', 'archer', 'crossbow', 'catapult', 'scout', 'lancer', 'harcher', 'elephant', 'banner'];
+const SHOP = ['levy', 'sword', 'javelin', 'spear', 'pike', 'shield', 'axe', 'knight', 'archer', 'crossbow', 'gunner', 'fire', 'catapult', 'rocket', 'wagon', 'scout', 'camel', 'lancer', 'harcher', 'elephant', 'banner', 'surgeon'];
 const CMDS = ['leon', 'ren', 'kaze', 'haru'];
 
 const SKILL = {
@@ -396,9 +461,9 @@ const ORDERS = {
   reserve: { name: 'Reserve', tip: 'Wait for your signal. During the battle, tap the squad to send it in.' },
   lead:    { name: 'Stay close', tip: 'Walk just behind your front line and fight only who comes near.' }
 };
-U.leon.order = U.ren.order = U.kaze.order = U.haru.order = U.banner.order = 'lead';
+U.leon.order = U.ren.order = U.kaze.order = U.haru.order = U.banner.order = U.surgeon.order = 'lead'; U.wagon.order = 'hold';
 
-const ordersFor = t => U[t].cmd || t === 'banner' ? ['lead', 'advance', 'hold'] : U[t].siege ? ['advance', 'hold'] : ['advance', 'hold', 'flank', 'reserve'];
+const ordersFor = t => U[t].fort ? ['hold'] : U[t].cmd || U[t].order === 'lead' ? ['lead', 'advance', 'hold'] : U[t].siege ? ['advance', 'hold'] : ['advance', 'hold', 'flank', 'reserve'];
 </script>
 <script>
 /* ================= BATTLE RULES =================
@@ -416,9 +481,9 @@ const HC = 4, HW = 18, HH = 28;
 
 class Battle {
   constructor({ armies, land = {}, seed = 1, auto = [false, true] }) {
-    this.R = rng(seed); this.t = 0; this.tick = 0; this.sq = []; this.men = []; this.pr = []; this.ev = []; this.rains = []; this.q = [];
+    this.R = rng(seed); this.t = 0; this.tick = 0; this.sq = []; this.men = []; this.pr = []; this.ev = []; this.rains = []; this.q = []; this.fires = []; this.salvos = [];
     this.land = land; this.over = null; this.blood = 0;
-    this.grid = Array.from({ length: HW * HH }, () => []);
+    this.gs = new Int32Array(HW * HH + 2); this.gm = []; this.gc = new Int32Array(0); // the field cut into squares: who stands where
     this.side = [0, 1].map(i => ({ cmd: null, skill: null, cd: 9, uses: 0, auto: auto[i], cost: 0 }));
     armies.forEach((a, sd) => { for (const q of a.squads) this.add(sd, q); });
     for (const s of this.sq) this.passives(s);
@@ -431,8 +496,8 @@ class Battle {
       id: this.sq.length, nr: this.sq.filter(q => q.side === sd).length, side: sd, t, u, c, r, o: o || u.order || 'advance', o0: o || u.order || 'advance', state: 'ok',
       ax: x, az: z, x0: x, z0: z, yaw, fwd: sd ? 1 : -1, cx: x, cz: z, vx: 0, vz: 0, men: [], n: u.men, n0: u.men, eng: 0,
       cour: u.cour, tgt: null, goal: null, wp: null, shoot: false, ammo: u.ammo || 0, near: null, nd: 99, inAura: false, wall: 0, gal: 0, range: u.range || 0,
-      spd: 1, routT: 0, rallied: 0, fall: false, mess: 0, thr: false, mad: 0, fear: 0, blockT: 0, flankT: 0, buffC: 0,
-      st: { dealt: 0, kills: 0, lost: 0, took: {}, from: {}, rear: 0, side: 0, charge: 0, braced: 0, horseKills: 0, stone: 0, stopped: 0, first: 0, routAt: 0, blind: 0, flanks: 0 }
+      spd: 1, routT: 0, rallied: 0, fall: false, mess: 0, thr: false, mad: 0, fear: 0, jump: 0, back: 0, blockT: 0, flankT: 0, buffC: 0,
+      st: { dealt: 0, kills: 0, lost: 0, took: {}, from: {}, rear: 0, side: 0, charge: 0, braced: 0, horseKills: 0, stone: 0, stopped: 0, first: 0, routAt: 0, blind: 0, flanks: 0, healed: 0, saved: 0, burnt: 0, own: 0, pinned: 0, over: 0, spoiled: 0, rkt: 0, shy: 0 }
     };
     const n = u.men, sl = u.slots;
     for (let i = 0; i < n; i++) {
@@ -447,10 +512,11 @@ class Battle {
       const m = {
         id: this.men.length, s, u: mu, side: sd, a, b, x: x + fz * a + fx * b, z: z - fx * a + fz * b, vx: 0, vz: 0, yaw,
         hp: mu.hp, hp0: mu.hp, cd: this.R() * 1.2 + .2, atk: 0, sk: null, foe: null, stun: 0, kx: 0, kz: 0, run: 0, plough: 0, hit: null,
-        dead: false, out: false, dt: 0, still: 1, mel: 0, mv: 0, ph: this.R() * 6, fl: 0, guardT: 0, seed: Math.abs(Math.sin(((uid === undefined ? c * 7 + r * 31 + sd * 97 : uid) + 1) * 12.9898 + i * 78.233) * 43758.5453) % 1
+        dead: false, out: false, fled: false, pin: 0, burn: -1, hl: 0, hc: 0, nx: 0.5, nz: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, fx: 0, fz: 0, hx: 0.5, hz: 0.5, hy: 0.5, wa: 0.5, aim: 0.5, pan: 0.5, ch: 0, dt: 0, still: 1, mel: 0, mv: 0, ph: this.R() * 6, fl: 0, guardT: 0, seed: Math.abs(Math.sin(((uid === undefined ? c * 7 + r * 31 + sd * 97 : uid) + 1) * 12.9898 + i * 78.233) * 43758.5453) % 1
       };
-      s.men.push(m); this.men.push(m);
+      m.px = x; m.pz = z; m.pyaw = yaw; m.wa = m.aim = m.pan = 0; m.hl = 1 + m.seed * 2; s.men.push(m); this.men.push(m);
     }
+    if (u.fort) { this.forts = this.forts || []; for (const m of s.men) { m.hx = m.x; m.hz = m.z; m.hy = m.yaw; this.forts.push(m); } }
     s.lead = s.men[0]; s.spd = 1 + (this.R() - .5) * .04; s.off = this.R() * 8 | 0;
     this.sq.push(s);
     this.side[sd].cost += u.cost;
@@ -476,8 +542,7 @@ class Battle {
 
   step(dt = 1 / 30) {
     this.t += dt; this.tick++;
-    for (const g of this.grid) g.length = 0;
-    for (const m of this.men) if (!m.dead && !m.out) this.grid[this.gi(m.x, m.z)].push(m);
+    this.sort();
     for (const s of this.sq) if (s.n) this.census(s, dt);
     const Q = this.tick & 1 ? this.sq : this.rq || (this.rq = this.sq.slice().reverse());
     for (const s of Q) if (s.n && ((this.tick + s.off) % 8 === 0 || this.tick === 1)) this.think(s);
@@ -488,15 +553,23 @@ class Battle {
     // blows land at the same moment for both sides
     const q = this.q, l = q.length; this.q = []; for (let k = 0; k < l; k += 3) { const i = this.tick & 1 ? k : l - 3 - k; q[i + 2] ? this.impact(q[i], q[i + 1]) : this.strike(q[i], q[i + 1]); }
     this.apart();
+    if (this.forts) for (const m of this.forts) if (!m.out) { m.x = m.hx; m.z = m.hz; } // chained to the ground
     this.fly(dt);
+    if (this.fires.length) this.burn(dt);
+    if (this.salvos.length) this.barrage();
     this.skills(dt);
     if (this.tick % 10 === 0) this.check();
+  }
+  sort() { // all men in the order of their squares, so that a whole row of squares can be read in one go
+    const M = this.men, L = M.length, S = this.gs, G = this.gm; if (this.gc.length < L) this.gc = new Int32Array(L); const C = this.gc; S.fill(0); let n = 0;
+    for (let i = 0; i < L; i++) { const m = M[i]; if (m.dead || m.out) { C[i] = -1; continue; } const c = this.gi(m.x, m.z); C[i] = c; S[c + 2]++; n++; }
+    for (let c = 2; c < S.length; c++) S[c] += S[c - 1]; G.length = n; for (let i = 0; i < L; i++) if (C[i] >= 0) G[S[C[i] + 1]++] = M[i];
   }
   gi(x, z) { return clamp((x + 36) / HC | 0, 0, HW - 1) + HW * clamp((z + 56) / HC | 0, 0, HH - 1); }
   /* calls f(man) for everyone within r */
   around(x, z, r, f) {
     const x0 = clamp((x - r + 36) / HC | 0, 0, HW - 1), x1 = clamp((x + r + 36) / HC | 0, 0, HW - 1), z0 = clamp((z - r + 56) / HC | 0, 0, HH - 1), z1 = clamp((z + r + 56) / HC | 0, 0, HH - 1);
-    for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const g = this.grid[i + j * HW]; for (let k = 0; k < g.length; k++) { const m = g[k], dx = m.x - x, dz = m.z - z; if (dx * dx + dz * dz < r * r && !m.dead) f(m, dx, dz); } }
+    const S = this.gs, G = this.gm, r2 = r * r; for (let j = z0; j <= z1; j++) for (let k = S[x0 + j * HW], e = S[x1 + 1 + j * HW]; k < e; k++) { const m = G[k], dx = m.x - x, dz = m.z - z; if (dx * dx + dz * dz < r2 && !m.dead) f(m, dx, dz); }
   }
 
   census(s, dt) {
@@ -505,7 +578,7 @@ class Battle {
     s.n = n; if (!n) { if (s.state !== 'rout') s.state = 'dead'; return; }
     x /= n; z /= n; s.vx += ((x - s.cx) / dt - s.vx) * .1; s.vz += ((z - s.cz) / dt - s.vz) * .1; s.cx = x; s.cz = z; s.eng = e / n;
     if (s.wall > 0) s.wall -= dt; if (s.gal > 0) s.gal -= dt; if (s.mess > 0) s.mess -= dt;
-    s.buffC -= dt;
+    s.buffC -= dt; if (s.jump > 0) s.jump -= dt; if (s.u.heal && s.state !== 'rout') this.mend(s, dt);
   }
 
   /* ---------- what a squad decides, about 4 times a second ---------- */
@@ -525,6 +598,7 @@ class Battle {
       if (bl) q += 12;
       else if ((s.u.hunt || s.flanked) && (e.u.soft || e.u.cmd && s.flanked)) q *= .55;
       if (s.u.horse && e.u.beast) q += 14;
+      if (e.u.stink && s.u.horse && !s.u.camel) q += 9; if (e.u.fort && !s.u.breaks) q += s.u.horse ? 12 : 4;
       let crowd = 0; for (const f of this.sq) if (f !== s && f.side === s.side && f.tgt === e && f.n && !f.u.range) crowd++;
       q += crowd * 3.2;
       if (q < bq) { bq = q; best = e; }
@@ -547,6 +621,8 @@ class Battle {
     // horses fear elephants
     s.fear = 0;
     if (u.horse) for (const e of this.sq) if (e.u.beast && e.n && e.side !== s.side && hyp(e.cx - s.cx, e.cz - s.cz) < 9) { s.fear = 1; this.scare(s, 1.6); }
+    if (u.horse && !u.camel) for (const e of this.sq) if (e.u.stink && e.n && e.side !== s.side && hyp(e.cx - s.cx, e.cz - s.cz) < e.u.stink) { s.fear = 1; e.st.spoiled++; for (const m of s.men) m.run = 0; this.scare(s, .9); if (e.st.spoiled === 4) this.emit('stink', { s }); }
+    if (s.jump > 0) s.fear = 1;
     if (!near) { s.goal = null; s.shoot = false; return; }
     if (s.blockT > 0) s.blockT--;
     let o = s.o;
@@ -556,6 +632,8 @@ class Battle {
     }
     // computer only: stand until a neighbour is attacked, then help him
     if (o === 'guard') { if (nd < 9 || pals.some(p => p.eng > .25 && hyp(p.cx - s.cx, p.cz - s.cz) < 9.5)) o = s.o = 'advance'; else o = 'hold'; }
+    if (u.fort) { s.goal = null; s.shoot = s.ammo > 0 && this.aim(s, foes, pals); return; }
+    if (u.salvo) { s.shoot = s.ammo > 0 && this.aimCrowd(s, foes); s.goal = !s.shoot && o !== 'hold' && s.ammo > 0 && nd > s.range - 6 ? { x: s.cx, z: near.cz } : null; return; }
     if (u.siege) { s.goal = null; s.shoot = this.aimStone(s, foes, pals); if (!s.shoot && o !== 'hold' && nd > s.range - 4) s.goal = { x: s.cx, z: near.cz }; return; }
     if (o === 'flank') {
       if (!s.wp) {
@@ -597,12 +675,18 @@ class Battle {
       s.tgt = near; s.goal = null; s.idle = nd > 13 && pals.some(p => p.eng > .25 && p.o !== 'flank' && !p.flanked) ? (s.idle || 0) + 1 : 0; if (s.idle > 15) { s.o = 'advance'; this.emit('go', { s }); } return;
     }
     s.tgt = this.pick(s, foes); if (s.tgt) s.goal = { x: s.tgt.cx, z: s.tgt.cz };
+    if (this.forts && s.goal && !u.beast) this.detour(s);
+  }
+  /* a friendly wagon in the way: walk around it */
+  detour(s) {
+    const dx = s.goal.x - s.cx, dz = s.goal.z - s.cz, d = hyp(dx, dz) || 1;
+    for (const f of this.sq) { if (!f.u.fort || !f.n || f.side !== s.side) continue; const ax = f.cx - s.cx, az = f.cz - s.cz, al = (ax * dx + az * dz) / d; if (al < -1 || al > 8 || al > d || Math.abs(ax * dz - az * dx) / d > 4.6) continue; const w = s.cx >= f.cx ? 1 : -1; s.goal = { x: clamp(f.cx + w * 5.6, -27, 27), z: f.cz + s.fwd * (Math.abs(s.cx - f.cx) > 4.4 ? 5 : -1.5) }; return; }
   }
   /* a friendly squad right in front of me: I have to wait behind it */
   queue(s, pals) {
     if (!s.goal || s.o === 'flank' || s.fall || s.u.kite) return null;
     const dx = s.goal.x - s.cx, dz = s.goal.z - s.cz, d = hyp(dx, dz); if (d < 4) return null;
-    for (const p of pals) { const ax = p.cx - s.cx, az = p.cz - s.cz, al = (ax * dx + az * dz) / d; if (al > 1.2 && al < (s.u.horse ? 7.5 : 6) && al < d && Math.abs(ax * dz - az * dx) / d < 3.6 && (p.vx * dx + p.vz * dz) / d < s.u.speed * .9) return p; }
+    for (const p of pals) { if (p.u.fort) continue; const ax = p.cx - s.cx, az = p.cz - s.cz, al = (ax * dx + az * dz) / d; if (al > 1.2 && al < (s.u.horse ? 7.5 : s.u.pike ? 3.7 : 6) && al < d && Math.abs(ax * dz - az * dx) / d < 3.6 && (p.vx * dx + p.vz * dz) / d < s.u.speed * .9) return p; }
     return null;
   }
   /* a point behind the friendly line, near my own column */
@@ -619,6 +703,7 @@ class Battle {
       const d = hyp(e.cx - s.cx, e.cz - s.cz); if (d > R) continue;
       let q = d + (e.eng > .2 ? 7 : 0);
       if (s.u.sk === 'arrow') q += (e.u.arm === 'heavy' ? 12 : 0) + (e.t === 'shield' ? 9 : 0) - (e.u.arm === 'none' ? 4 : 0); else q -= e.u.arm === 'heavy' ? 6 : 0;
+      if (s.u.sk === 'jav' && e.t === 'shield') q -= 5; if (s.u.sk === 'pot' && e.u.beast) q -= 6; if (e.u.fort) q += s.u.sk === 'pot' ? -5 : 9; if (e.u.heal) q += 7;
       if (e.u.cmd) q += 5;
       if (e === s.tgt) q -= 3;
       if (s.u.direct && d > 4 && this.between(s, e, pals, 2.7, 1)) { blind = true; continue; }
@@ -633,7 +718,7 @@ class Battle {
     let best = null, bq = -1e9;
     for (const e of foes) {
       const d = hyp(e.cx - s.cx, e.cz - s.cz); if (d > s.range || d < s.u.minr) continue;
-      let q = 0; this.around(e.cx, e.cz, 4.4, m => { q += m.side === s.side ? -2.2 : m.u.beast ? 4 : m.u.horse ? 1.7 : 1; });
+      let q = 0; this.around(e.cx, e.cz, 4.4, m => { q += m.side === s.side ? -2.2 : m.u.beast ? 4 : m.u.horse ? 1.7 : m.u.fort ? 4 : 1; });
       q -= hyp(e.vx, e.vz) * .7; if (e === s.tgt) q += 1.5;
       if (q > bq) { bq = q; best = e; }
     }
@@ -687,7 +772,7 @@ class Battle {
       if (d > 1.5) want = Math.atan2(dx, dz);
       if (s.fall && !u.horse) want = s.yaw;
     } else if (s.tgt && s.tgt.n && s.nd < 16 || s.shoot && s.tgt) want = Math.atan2(s.tgt.cx - s.cx, s.tgt.cz - s.cz);
-    const t = wrapA(want - s.yaw), k = (u.horse ? 2.6 : 1.6) * dt; s.yaw = wrapA(s.yaw + clamp(t, -k, k));
+    const t = wrapA(want - s.yaw), k = (u.horse ? 2.6 : u.pike ? (s.eng > .15 ? .1 : .4) : 1.6) * dt; s.yaw = wrapA(s.yaw + clamp(t, -k, k));
     s.ax = clamp(s.ax, -28.5, 28.5); s.az = clamp(s.az, -44, 44);
   }
   /* foot soldiers of one line wait for the slowest squad beside them, until the enemy is near */
@@ -701,12 +786,13 @@ class Battle {
   /* ---------- one man ---------- */
   seek(m, rad, cone) {
     let b = null, bq = rad; const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
-    this.around(m.x, m.z, rad, (e, dx, dz) => {
-      if (e.side === m.side) return; const d = hyp(dx, dz) || .01; let q = d - e.u.r * .6;
+    const x = m.x, z = m.z, S = this.gs, G = this.gm, r2 = rad * rad, side = m.side, x0 = clamp((x - rad + 36) / HC | 0, 0, HW - 1), x1 = clamp((x + rad + 36) / HC | 0, 0, HW - 1), z0 = clamp((z - rad + 56) / HC | 0, 0, HH - 1), z1 = clamp((z + rad + 56) / HC | 0, 0, HH - 1);
+    for (let j = z0; j <= z1; j++) for (let k = S[x0 + j * HW], w = S[x1 + 1 + j * HW]; k < w; k++) {
+      const e = G[k]; if (e.side === side || e.dead) continue; const dx = e.x - x, dz = e.z - z, d2 = dx * dx + dz * dz; if (!(d2 < r2)) continue; const d = Math.sqrt(d2) || .01; let q = d - e.u.r * .6;
       if (e === m.foe) q -= .5; if (e.s.state === 'rout') q += 2;
-      const c = (dx * fx + dz * fz) / d; if (cone && c < .35 && d > 2.4) return; if (c < 0) q += 1;
+      const c = (dx * fx + dz * fz) / d; if (cone && c < .35 && d > 2.4) continue; if (c < 0) q += 1;
       if (q < bq) { bq = q; b = e; }
-    });
+    }
     return b;
   }
   man(m, dt) {
@@ -730,15 +816,18 @@ class Battle {
     } else {
       const shooter = u.range && s.ammo > 0, hold = s.o === 'hold' || s.o === 'reserve' || s.o === 'guard', transit = s.o === 'flank' || s.o === 'lead';
       let rad = shooter ? 2.4 : hold ? u.reach + 3.1 : transit ? (u.horse ? 3.4 : 3.8) : u.beast ? 6 : 5.2;
-      if (s.fall) rad = u.horse ? 0 : 1.9;
+      if (s.fall) rad = u.horse ? 0 : 1.9; else if (u.pike) rad = Math.max(rad, u.reach + 1.1); if (u.fort) rad = 0;
       if ((this.tick + m.id) % 4 === 0 || m.foe && (m.foe.dead || m.foe.out)) m.foe = rad ? this.seek(m, rad, u.horse && s.eng < .5) : null;
       let e = m.foe; if (e && (e.dead || e.out || e.side === m.side)) e = m.foe = null;
       const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), sx = s.ax + fz * m.a + fx * m.b, sz = s.az - fx * m.a + fz * m.b;
-      if (e && hold && hyp(e.x - sx, e.z - sz) > 5) e = null;
+      if (e && hold && hyp(e.x - sx, e.z - sz) > (u.pike ? u.reach + .8 : 5)) e = null;
       if (e) {
         const dx = e.x - m.x, dz = e.z - m.z, d = hyp(dx, dz) || .01, rch = u.reach + Math.max(0, u.r - .95) + e.u.r; face = Math.atan2(dx, dz);
         if (u.charge && m.run > 6 && d < rch + .5) this.q.push(m, e, 1);
-        if (d <= rch) { m.mel = .9; if (!m.sk && m.cd <= 0) { m.cd = u.every * (.88 + this.R() * .24); m.atk = .5; m.sk = { e, t: .18 }; } if (d < rch * .62 && u.reach > 2) { gx = m.x - dx / d; gz = m.z - dz / d; go = true; sp *= .4; } }
+        if (u.pike) { // stays in its rank, and only fights what is straight ahead
+          if (d <= rch && Math.sin(m.yaw) * dx + Math.cos(m.yaw) * dz > d * .8) { m.mel = .9; if (!m.sk && m.cd <= 0) { m.cd = u.every * (.88 + this.R() * .24); m.atk = .5; m.sk = { e, t: .18 }; } }
+          gx = sx; gz = sz; go = hyp(gx - m.x, gz - m.z) > .2; if (go) sp = Math.min(sp, hyp(gx - m.x, gz - m.z) * 3);
+        } else if (d <= rch) { m.mel = .9; if (!m.sk && m.cd <= 0) { m.cd = u.every * (.88 + this.R() * .24); m.atk = .5; m.sk = { e, t: .18 }; } if (d < rch * .62 && u.reach > 2) { gx = m.x - dx / d; gz = m.z - dz / d; go = true; sp *= .4; } }
         else { gx = e.x - dx / d * rch * .8; gz = e.z - dz / d * rch * .8; go = true; }
         if (m.plough > 0) { gx = m.x + m.vx; gz = m.z + m.vz; go = true; }
       } else if (shooter && s.shoot && s.tgt && s.tgt.n) {
@@ -756,20 +845,22 @@ class Battle {
     if (m.mv < .5) m.still += dt; else m.still = 0;
     if (u.charge) { if (m.mv > u.speed * .55 && m.mel <= 0 && dr > .7 && !s.fear) m.run += m.mv * dt; else if (m.mv < u.speed * .3) m.run = 0; }
     if (face === null && m.mv > .4) face = Math.atan2(m.vx, m.vz);
-    if (face !== null) { const t = wrapA(face - m.yaw), k = (u.horse ? 5 : u.beast ? 2 : 8) * dt; m.yaw = wrapA(m.yaw + clamp(t, -k, k)); }
+    if (u.pike && face !== null && s.state !== 'rout') face = s.yaw + clamp(wrapA(face - s.yaw), -.4, .4); // the whole block has to turn
+    if (face !== null && !u.fort) { const t = wrapA(face - m.yaw), k = (u.horse ? 5 : u.beast ? 2 : u.pike ? 1.7 : 8) * dt; m.yaw = wrapA(m.yaw + clamp(t, -k, k)); }
     m.nx = clamp(m.nx, -F.hw + .5, F.hw - .5); if (s.state !== 'rout') m.nz = clamp(m.nz, -F.hl + 2, F.hl - 2);
   }
 
   apart() {
-    const M = this.men, L = M.length;
+    const M = this.men, L = M.length, S = this.gs, G = this.gm;
     for (let i = 0; i < L; i++) {
       const m = M[this.tick & 1 ? i : L - 1 - i]; if (m.dead || m.out) continue;
-      this.around(m.x, m.z, m.u.r + 2.2, (e, dx, dz) => {
-        if (e.id <= m.id) return; const min = m.u.r + e.u.r, d = hyp(dx, dz); if (d >= min) return;
+      const x = m.x, z = m.z, r = m.u.r + 2.2, r2 = r * r, x0 = clamp((x - r + 36) / HC | 0, 0, HW - 1), x1 = clamp((x + r + 36) / HC | 0, 0, HW - 1), z0 = clamp((z - r + 56) / HC | 0, 0, HH - 1), z1 = clamp((z + r + 56) / HC | 0, 0, HH - 1);
+      for (let j = z0; j <= z1; j++) for (let k = S[x0 + j * HW], w = S[x1 + 1 + j * HW]; k < w; k++) {
+        const e = G[k]; if (e.id <= m.id || e.dead) continue; const dx = e.x - x, dz = e.z - z, d2 = dx * dx + dz * dz; if (!(d2 < r2)) continue; const min = m.u.r + e.u.r, d = Math.sqrt(d2); if (d >= min) continue;
         const same = e.side === m.side, run = m.s.state === 'rout' || e.s.state === 'rout' || m.s.fall || e.s.fall;
-        let k = (min - d) * (same ? (run ? .1 : .32) : run ? .3 : .85); const ma = m.u.mass * (m.plough > 0 ? 4 : 1), mb = e.u.mass * (e.plough > 0 ? 4 : 1), w = mb / (ma + mb);
-        const ux = d > .01 ? dx / d : .7, uz = d > .01 ? dz / d : .7; m.x -= ux * k * w; m.z -= uz * k * w; e.x += ux * k * (1 - w); e.z += uz * k * (1 - w);
-      });
+        const f = (min - d) * (same ? (run ? .1 : .32) : run ? .3 : .85), ma = m.u.mass * (m.plough > 0 ? 4 : 1), mb = e.u.mass * (e.plough > 0 ? 4 : 1), t = mb / (ma + mb);
+        const ux = d > .01 ? dx / d : .7, uz = d > .01 ? dz / d : .7; m.x -= ux * f * t; m.z -= uz * f * t; e.x += ux * f * (1 - t); e.z += uz * f * (1 - t);
+      }
     }
   }
 
@@ -783,14 +874,16 @@ class Battle {
       this.emit('stomp', { x, z }); return;
     }
     if (!e || e.dead || e.out || hyp(e.x - m.x, e.z - m.z) > (u.reach + Math.max(0, u.r - .95) + e.u.r) * 1.4) return;
+    if (u.pike) { const far = hyp(e.x - m.x, e.z - m.z), v = this.hit(m, e, u.dmg * (far < 2.3 ? .45 : 1), u.kind, { knock: far < 2.3 ? 0 : 4.5 }); if (far > 3.8) m.s.st.over += v; return; }
     this.hit(m, e, u.dmg, u.kind, { knock: u.cmd ? 4 : 0 });
   }
   impact(m, e) {
     const u = m.u, eu = e.u, f = this.facing(e, m.x, m.z), ready = e.s.o === 'hold' || e.still > .45;
-    if (eu.brace && f > .45 && e.stun <= 0) { // ridden into spears
+    if (eu.brace && f > (eu.pike ? .82 : .45) && e.stun <= 0) { // ridden into spears
       m.run = 0; m.plough = 0; m.vx *= .1; m.vz *= .1; m.stun = .55; m.kx = -Math.sin(m.yaw) * 4; m.kz = -Math.cos(m.yaw) * 4;
       m.s.st.braced++; this.hit(e, m, eu.brace * (ready ? 1 : .5), 'spike', {}); this.scare(m.s, 5); this.emit('brace', { x: e.x, z: e.z, s: e.s, v: m.s }); e.atk = .5; return;
     }
+    if (eu.fort) { m.run = 0; m.plough = 0; m.vx *= .1; m.vz *= .1; m.stun = .5; this.scare(m.s, 3); this.emit('crash', { x: e.x, z: e.z }); return; }
     if (eu.beast) { m.run = 0; m.vx *= .2; m.vz *= .2; return; }
     const k = clamp(m.run / 13, .5, 1) * (m.s.gal > 0 ? 1.5 : 1) * (m.s.chg || 1) * (this.h(m.x, m.z) - this.h(e.x, e.z) > .8 ? 1.2 : 1);
     m.atk = .5; if (m.plough <= 0) { m.plough = .5; this.emit('charge', { x: e.x, z: e.z, s: m.s, v: e.s }); this.scare(e.s, u.charge / 130 * 3.2); }
@@ -800,41 +893,43 @@ class Battle {
   hit(a, d, base, kind, o) {
     if (d.dead || d.out) return 0;
     const s = d.s, u = d.u, fx = o.fx === undefined ? a.x : o.fx, fz = o.fz === undefined ? a.z : o.fz, c = this.facing(d, fx, fz);
-    const pos = c > .25 ? 0 : c > -.5 ? 1 : 2, shot = kind === 'arrow' || kind === 'bolt', st = s.st;
+    const pos = c > .25 ? 0 : c > -.5 ? 1 : 2, shot = kind === 'arrow' || kind === 'bolt' || kind === 'jav' || kind === 'ball' || kind === 'rkt', area = kind === 'stone' || kind === 'fire', st = s.st;
     let v = base * (.86 + this.R() * .28) * (kind === 'spike' ? 1 : ARM[kind][u.arm]);
     if (a && !o.wild && !o.charge && kind !== 'spike' && a.u.vs) for (const k in a.u.vs) if (u.id === k || u[k]) v *= a.u.vs[k];
-    if (!shot && kind !== 'stone') v *= pos === 2 ? 1.65 : pos === 1 ? 1.25 : 1;
+    if (!shot && !area) v *= (pos === 2 ? 1.65 : pos === 1 ? 1.25 : 1) * (u.pike && pos ? 1.3 : 1);
     if (a && !shot) { const dh = this.h(a.x, a.z) - this.h(d.x, d.z); if (dh > .5) v *= 1.2; else if (dh < -.5) v *= .85; }
     if (a && a.s.inAura && !o.wild) v *= 1.1;
     if (u.foot) { if (s.wall > 0) v *= .45; else if (s.o === 'hold') v *= .8; }
-    if (u.soft && !u.siege && !shot && kind !== 'stone') v *= 2; // a bow is no use in a hand fight
+    if (u.fort) v *= kind === 'cut' || kind === 'pierce' ? .6 : kind === 'stone' ? 2 : 1; // planks
+    if (d.pin && !shot && !area) v *= 1.3; // a shield with a javelin in it only gets in the way
+    if (u.soft && !u.siege && !shot && !area) v *= 2; // a bow is no use in a hand fight
     if (s.state === 'rout') v *= 1.2;
-    let blk = shot ? u.block[1] : kind === 'stone' || kind === 'spike' ? 0 : u.block[0];
-    if (pos === 1) blk *= .45; else if (pos === 2) blk = 0; if (o.charge) blk *= .5; if (a && a.u.breaks) blk *= .35; if (kind === 'bolt') blk *= .82; if (d.stun > 0) blk = 0;
-    let stop = this.R() < blk;
+    let blk = shot ? u.block[1] : area || kind === 'spike' ? 0 : u.block[0];
+    if (pos === 1) blk *= .45; else if (pos === 2) blk = 0; if (o.charge) blk *= .5; if (a && a.u.breaks) blk *= .35; if (kind === 'bolt') blk *= .82; else if (kind === 'ball') blk *= .12; if (d.stun > 0 || d.pin) blk = 0;
+    let stop = this.R() < blk; if (stop && kind === 'jav') { d.pin = 1; s.pins = (s.pins || 0) + 1; if (a) a.s.st.pinned++; this.emit('pin', { x: d.x, z: d.z, s }); }
     if (shot && !stop) { // behind a wall of big shields, or under trees
-      if (s.t !== 'shield' && this.cover(d, fx, fz) && this.R() < .65) { stop = true; }
+      if (s.t !== 'shield' && kind !== 'ball' && this.cover(d, fx, fz) && this.R() < .65) { stop = true; }
       else if (inSpot(this.land.wood, d.x, d.z) && this.R() < .55) stop = true;
       if (stop) v = 0;
     } else if (stop) v *= shot ? .06 : .14;
     if (stop) { d.guardT = .35; st.stopped += base; if (this.R() < .4) this.emit('block', { x: d.x, z: d.z, y: 1.2 * u.size }); }
     if (v < .5) return 0;
-    if (o.knock && !u.beast && s.wall <= 0) { const dx = d.x - fx, dz = d.z - fz, l = hyp(dx, dz) || 1, k = o.knock / Math.sqrt(u.mass); if (!stop || o.charge) { d.kx += dx / l * k; d.kz += dz / l * k; d.stun = Math.max(d.stun, o.knock > 6 ? .55 : .25); } }
-    v = Math.min(v, d.hp + 20); d.hp -= v; d.fl = 1; this.blood = this.t;
+    if (o.knock && !u.beast && !u.fort && s.wall <= 0) { const dx = d.x - fx, dz = d.z - fz, l = hyp(dx, dz) || 1, k = o.knock / Math.sqrt(u.mass); if (!stop || o.charge) { d.kx += dx / l * k; d.kz += dz / l * k; d.stun = Math.max(d.stun, o.knock > 6 ? .55 : .25); } }
+    v = Math.min(v, d.hp + 20); d.hp -= v; d.fl = kind === 'fire' ? Math.max(d.fl, .35) : 1; this.blood = this.t;
     st.took[kind] = (st.took[kind] || 0) + v; if (!st.first) st.first = this.t;
-    if (pos === 2 && !shot) st.rear += v; else if (pos === 1 && !shot) st.side += v;
-    if (a) { a.s.st.dealt += v; st.from[a.s.id] = (st.from[a.s.id] || 0) + v; }
-    if (!stop) this.emit('hit', { x: d.x, z: d.z, y: (u.horse ? 2 : u.beast ? 2.6 : 1.3) * u.size, kind, big: v > 60, pos, side: d.side });
+    if (kind !== 'fire') { if (pos === 2 && !shot) st.rear += v; else if (pos === 1 && !shot) st.side += v; }
+    if (a) { if (kind !== 'fire' || a.side !== d.side) a.s.st.dealt += v; st.from[a.s.id] = (st.from[a.s.id] || 0) + v; }
+    if (!stop && kind !== 'fire') this.emit('hit', { x: d.x, z: d.z, y: (u.horse ? 2 : u.beast ? 2.6 : 1.3) * u.size, kind, big: v > 60, pos, side: d.side });
     let fear = v / (s.n0 * (s.u.mate ? U[s.u.mate].hp : s.u.hp)) * 100;
-    if (!shot && kind !== 'stone' && !o.charge) { fear *= pos === 2 ? 2 : pos === 1 ? 1.3 : 1; if (pos === 2 && s.state !== 'rout') { st.flanks++; if (st.flanks === 5) this.emit('flanked', { s }); } }
-    if (kind === 'stone') fear *= 1.4;
+    if (!shot && !area && !o.charge) { fear *= pos === 2 ? 2 : pos === 1 ? 1.3 : 1; if (pos === 2 && s.state !== 'rout') { st.flanks++; if (st.flanks === 5) this.emit('flanked', { s }); } }
+    if (kind === 'stone') fear *= 1.4; else if (kind === 'ball') fear *= 1.35; else if (kind === 'rkt' || kind === 'fire') fear *= 1.5;
     if (d.hp <= 0) this.kill(d, a, kind);
     this.scare(s, fear);
     return v;
   }
   cover(d, fx, fz) {
     const dx = fx - d.x, dz = fz - d.z, l = hyp(dx, dz) || 1;
-    for (const f of this.sq) { if (f.t !== 'shield' || f.side !== d.side || f.n < 3 || f.state === 'rout') continue; const ax = f.cx - d.x, az = f.cz - d.z, al = (ax * dx + az * dz) / l; if (al > .5 && al < 8.5 && Math.abs(ax * dz - az * dx) / l < 3.6) return true; }
+    for (const f of this.sq) { if (f.t !== 'shield' && !f.u.fort || f.side !== d.side || f.n < (f.u.fort ? 1 : 3) || f.state === 'rout' || f.pins > f.n * .6) continue; const ax = f.cx - d.x, az = f.cz - d.z, al = (ax * dx + az * dz) / l; if (al > .5 && al < 8.5 && Math.abs(ax * dz - az * dx) / l < 3.6) return true; }
     return false;
   }
   kill(d, a, kind) {
@@ -851,12 +946,14 @@ class Battle {
 
   /* ---------- arrows, bolts, stones ---------- */
   fire(m, s) {
-    const u = m.u, tg = s.tgt; let e = null; for (let i = 0; i < 4 && !e; i++) { const q = tg.men[this.R() * tg.men.length | 0]; if (!q.dead && !q.out) e = q; } if (!e) return;
+    const u = m.u, tg = s.tgt; let e = null; if (u.salvo) { m.cd = u.load; m.atk = .5; s.ammo--; this.salvos.push({ a: m, side: m.side, x: tg.cx + tg.vx * 1.1, z: tg.cz + tg.vz * 1.1, t: 0, n: 0 }); this.emit('salvo', { x: m.x, z: m.z, s }); this.startle(tg.cx, tg.cz, m.side, 13, 5); return; } for (let i = 0; i < 4 && !e; i++) { const q = tg.men[this.R() * tg.men.length | 0]; if (!q.dead && !q.out) e = q; } if (!e) return;
     m.cd = u.load * (.9 + this.R() * .2) * (s.thr ? 1.6 : 1); m.atk = .5; s.ammo -= 1 / s.n0;
     const d = hyp(e.x - m.x, e.z - m.z), T = d / u.pv, g = () => (this.R() + this.R() + this.R() - 1.5) * 1.15, sc = u.acc * (.45 + d * .045) * (s.thr ? 1.7 : 1);
-    const x1 = e.x + e.vx * T * .85 + g() * sc, z1 = e.z + e.vz * T * .85 + g() * sc, y0 = this.h(m.x, m.z) + (u.horse ? 2.6 : u.siege ? 4 : 1.5 * u.size);
-    this.pr.push({ k: u.sk, side: m.side, a: m, x0: m.x, z0: m.z, y0, x1, z1, y1: this.h(x1, z1) + (u.siege ? .2 : .9), t: 0, T, arc: d * u.arc, dmg: u.shot, sp: u.splash || 0 });
-    this.emit('shoot', { x: m.x, z: m.z, y: y0, kind: u.sk });
+    let x1 = e.x + e.vx * T * .85 + g() * sc, z1 = e.z + e.vz * T * .85 + g() * sc; const y0 = this.h(m.x, m.z) + (u.horse ? 2.6 : u.fort ? 2.3 : u.siege ? 4 : 1.5 * u.size);
+    if (u.sk === 'pot') { x1 += (e.x - m.x) / d * 1.1; z1 += (e.z - m.z) / d * 1.1; } // a little behind their first rank, to spare your own men
+    if (u.bang) { m.cd = u.load * (.985 + this.R() * .04); this.startle(tg.cx, tg.cz, m.side, 10, .18); }
+    this.pr.push({ k: u.sk, side: m.side, a: m, x0: m.x, z0: m.z, y0, x1, z1, y1: this.h(x1, z1) + (u.siege && !u.fort || u.sk === 'pot' ? .2 : .9), t: 0, T, arc: d * u.arc, dmg: u.shot, sp: u.splash || 0 });
+    this.emit('shoot', { x: m.x, z: m.z, y: y0, kind: u.sk, yaw: m.yaw });
   }
   fly(dt) {
     for (let i = this.pr.length - 1; i >= 0; i--) {
@@ -865,9 +962,51 @@ class Battle {
         let n = 0; this.around(p.x1, p.z1, p.sp, (e, dx, dz) => { const d = hyp(dx, dz); n++; if (e.side !== p.side) e.s.st.stone++; this.hit(p.a, e, p.dmg * (1 - d / p.sp * .55), 'stone', { fx: p.x1, fz: p.z1, knock: 8, wild: 1 }); });
         this.emit('boom', { x: p.x1, z: p.z1, n }); continue;
       }
+      if (p.k === 'pot') {
+        this.around(p.x1, p.z1, 1.8, e => { const v = this.hit(p.a, e, p.dmg, 'fire', { fx: p.x1, fz: p.z1, wild: 1 }); p.a.s.st[e.side === p.side ? 'own' : 'burnt'] += v; });
+        this.fires.push({ x: p.x1, z: p.z1, t: 0, T: 6.5, r: 1.9, side: p.side, a: p.a }); this.emit('flames', { x: p.x1, z: p.z1 }); continue;
+      }
       let b = null, bq = 9; this.around(p.x1, p.z1, 2.6, (e, dx, dz) => { if (e.side === p.side) return; const q = hyp(dx, dz) - e.u.r; if (q < .42 && q < bq) { bq = q; b = e; } });
-      if (b) this.hit(p.a, b, p.dmg, p.k, { fx: p.x0, fz: p.z0 }); else this.emit('stick', { x: p.x1, z: p.z1, dx: p.x1 - p.x0, dz: p.z1 - p.z0, k: p.k });
+      if (p.k === 'rkt') this.emit('pop', { x: p.x1, z: p.z1 });
+      if (b) { const v = this.hit(p.a, b, p.dmg, p.k, { fx: p.x0, fz: p.z0 }); if (p.k === 'rkt') p.a.s.st.rkt += v; } else if (p.k === 'ball' || p.k === 'rkt') continue; else this.emit('stick', { x: p.x1, z: p.z1, dx: p.x1 - p.x0, dz: p.z1 - p.z0, id: p.k });
     }
+  }
+
+  /* ---------- noise, fire, rockets and bandages ---------- */
+  /* a loud bang near (x, z): men lose heart, animals jump */
+  startle(x, z, side, r, v) {
+    for (const e of this.sq) if (e.side !== side && e.n && e.state !== 'rout' && !e.u.fort && hyp(e.cx - x, e.cz - z) < r) { if (e.u.horse || e.u.beast) { if (e.jump <= 0) { this.emit('jump', { s: e }); this.sq.find(s => s.side === side && s.u.bang).st.shy++; } e.jump = 1.6; for (const m of e.men) m.run = 0; this.scare(e, v * (e.u.beast ? 2.2 : 1.5)); } else this.scare(e, v); }
+  }
+  burn(dt) {
+    for (const f of this.fires) f.t += dt; this.fires = this.fires.filter(f => f.t < f.T); if (this.tick % 6) return;
+    for (const f of this.fires) this.around(f.x, f.z, f.r + .3, e => { if (e.burn === this.tick) return; e.burn = this.tick; const v = this.hit(f.a, e, 3.2, 'fire', { fx: f.x, fz: f.z, wild: 1 }); f.a.s.st[e.side === f.side ? 'own' : 'burnt'] += v; });
+    for (const s of this.sq) if (s.n && (s.u.horse || s.u.beast) && s.state !== 'rout') for (const f of this.fires) if (hyp(s.cx - f.x, s.cz - f.z) < 7) { if (s.jump <= 0) this.emit('jump', { s }); s.jump = Math.max(s.jump, .5); this.scare(s, s.u.beast ? 2.3 : .6); break; }
+  }
+  barrage() {
+    for (const b of this.salvos) {
+      const u = b.a.u; b.t += 1 / 30; while (b.n < u.salvo && b.n < b.t * 42) { b.n++; const a = this.R() * 6.283, w = Math.sqrt(this.R()) * u.wide, x1 = b.x + Math.cos(a) * w, z1 = b.z + Math.sin(a) * w, d = hyp(x1 - b.a.x, z1 - b.a.z); this.pr.push({ k: 'rkt', side: b.side, a: b.a, x0: b.a.x + (this.R() - .5) * 1.6, z0: b.a.z, y0: this.h(b.a.x, b.a.z) + 2.6, x1, z1, y1: this.h(x1, z1) + .6, t: 0, T: d / u.pv * (.9 + this.R() * .25), arc: d * u.arc, dmg: u.shot, sp: 0 }); }
+    }
+    this.salvos = this.salvos.filter(b => b.n < b.a.u.salvo && !b.a.dead);
+  }
+  /* waits for a crowd, and gets less picky as time goes by */
+  aimCrowd(s, foes) {
+    let best = null, bq = 0; const need = Math.max(7, 17 - this.t * .25);
+    for (const e of foes) { const d = hyp(e.cx - s.cx, e.cz - s.cz); if (d > s.range || d < s.u.minr) continue; let q = d > 30 ? -3 : 0; this.around(e.cx, e.cz, s.u.wide, m => { if (m.side !== s.side && m.s.state !== 'rout') q += m.u.arm === 'heavy' ? .4 : m.s.t === 'shield' ? .5 : 1; }); if (q > bq) { bq = q; best = e; } }
+    if (best && bq >= need) { s.tgt = best; return true; } return false;
+  }
+  mend(s, dt) {
+    const R = s.u.heal; for (const m of s.men) {
+      if (m.dead || m.out || m.mel > 0) continue; m.hl -= dt; if (m.hl > 0) continue; m.hl = .6; m.hc++;
+      if (m.hc % 2 === 0 && this.lift(s, m, R)) { m.hl = 2.4; m.atk = .5; continue; }
+      let b = null, bq = .82; this.around(m.x, m.z, R, e => { if (e.side !== m.side || e === m || e.u.siege || e.u.beast || e.s.state === 'rout') return; const q = e.hp / e.hp0; if (q < bq) { bq = q; b = e; } });
+      if (b) { const v = Math.min(Math.max(24, b.hp0 * .16), b.hp0 - b.hp); b.hp += v; s.st.healed += v; m.hl = 1.7; m.atk = .5; this.emit('heal', { x: b.x, z: b.z }); } else if (this.lift(s, m, R)) { m.hl = 2.4; m.atk = .5; }
+    }
+  }
+  lift(s, m, R) { // one of the fallen stands up again
+    if (s.back >= 12) return false; let w = null, wq = 1;
+    for (const f of this.sq) if (f.side === s.side && f !== s && f.n > 0 && f.n < f.n0 && f.state === 'ok' && !f.u.siege && !f.u.beast && f.u.cmd === U[f.t].cmd && hyp(f.cx - m.x, f.cz - m.z) < R + 2) { const q = f.n / f.n0; if (q < wq) { wq = q; w = f; } }
+    const d = w && w.men.find(q => q.dead && q.out && !q.fled && q !== w.lead || q.dead && q.out && !q.fled && w.t === 'banner'); if (!d) return false;
+    d.dead = d.out = false; d.dt = 0; d.hp = d.hp0 * .5; d.x = d.px = d.nx = w.cx * .6 + m.x * .4; d.z = d.pz = d.nz = w.cz * .6 + m.z * .4; d.vx = d.vz = d.kx = d.kz = d.run = d.mel = d.plough = 0; d.stun = .7; d.foe = d.sk = null; d.yaw = d.pyaw = w.yaw; w.st.lost--; w.n++; w.cour = Math.min(w.cour0, w.cour + 3); s.back++; s.st.saved++; this.emit('stand', { x: d.x, z: d.z }); return true;
   }
 
   /* ---------- commander's order ---------- */
@@ -921,7 +1060,7 @@ class Battle {
 /* ================= CAMPAIGN =================
    red: rows from the red side's own view, front line first. Letters below.
    ord: an order for every squad with that letter ("p") or for one square ("2,0" = column 2, line 0). */
-const LET = { l: 'levy', s: 'sword', p: 'spear', h: 'shield', x: 'axe', k: 'knight', a: 'archer', c: 'crossbow', t: 'catapult', r: 'scout', L: 'lancer', q: 'harcher', e: 'elephant', b: 'banner', 1: 'leon', 2: 'ren', 3: 'kaze', 4: 'haru' };
+const LET = { l: 'levy', s: 'sword', p: 'spear', h: 'shield', x: 'axe', k: 'knight', a: 'archer', c: 'crossbow', t: 'catapult', r: 'scout', L: 'lancer', q: 'harcher', e: 'elephant', b: 'banner', j: 'javelin', i: 'pike', m: 'camel', g: 'gunner', w: 'wagon', f: 'fire', u: 'surgeon', o: 'rocket', 1: 'leon', 2: 'ren', 3: 'kaze', 4: 'haru' };
 const readArmy = (rows, ord = {}) => { const squads = []; rows.forEach((row, r) => [...row].forEach((ch, c) => { if (LET[ch]) squads.push({ t: LET[ch], c, r, o: ord[c + ',' + r] || ord[ch] }); })); return { squads }; };
 const armyCost = a => a.squads.reduce((n, s) => n + U[s.t].cost, 0);
 
@@ -1009,6 +1148,62 @@ const LEVELS = [
     lesson: 'The red army is much bigger than yours, and its middle is made of iron. Let it come. A middle that gives way slowly, strong wings that do not, and riders who close the door behind them.',
     fact: 'Cannae, 216 BC. Hannibal let his centre bend until the Roman army stood in a bag. Then his wings and his riders closed it. Officers still study that day.',
     st: [.25, .5], hint: 'Shield-bearers in the middle on Hold, spearmen on the far wings, axemen and crossbows in line 2, lancers around the back.'
+  },
+  {
+    name: 'The smell of fear', gold: 1250, look: 'steppe', give: ['camel'],
+    red: ['L.LpL.L', '.rspsr.', '..a3a..'],
+    lesson: 'Four squads of lancers, and you cannot put spears everywhere. But horses cannot stand camels: near them they slow down, lose their courage and never charge. One squad of camels protects everyone around it. Just keep them away from spears.',
+    fact: 'Thymbra, 547 BC. Cyrus of Persia put the camels that carried his baggage in front of his army. The famous horses of Lydia smelled them and turned around.',
+    st: [.35, .62], hint: 'Shield-bearers in the middle of line 1 with camels on both sides of them, spearmen on the far wings, on Hold. Three squads of archers in line 2.'
+  },
+  {
+    name: 'Pinned', gold: 1300, look: 'meadow', give: ['javelin'],
+    red: ['hhhhhhh', '..e.e..', '..s2s..'],
+    lesson: 'A wall of shields from side to side. Arrows are useless against it, javelins are not: one that hits a shield stays in it, and that shield is worth nothing any more. Throw first, then finish it with axes. Elephants hate javelins too.',
+    fact: 'Bibracte, 58 BC. Roman javelins nailed the shields of the Helvetii together, and their iron points bent so that nobody could pull them out. Many threw their shields away and fought without.',
+    st: [.2, .42], hint: 'Javelin men across the middle of line 1 and axemen right behind them. They throw first, then the axes break through. Archers in line 3.'
+  },
+  {
+    name: 'Over the shoulder', gold: 1350, look: 'autumn', give: ['pike'],
+    red: ['.iiiii.', 's.....s', '..a1a..', 'L.....L'],
+    lesson: 'Nothing gets through their pikes from the front. But pikemen turn slowly, and from the side they are helpless. You have them now too. Put them right behind your first line: they fight over the shoulders of their friends.',
+    fact: 'Pydna, 168 BC. The Roman general said he had never seen anything more frightening than that wall of pikes. Then the ground became uneven, the wall opened, and his men went in through the gaps.',
+    st: [.35, .65], hint: 'Shield-bearers in line 1, pikemen behind them, and two catapults in line 3. Pikemen stand close together and walk slowly: that is what stones like.'
+  },
+  {
+    name: 'When beasts turn round', gold: 1400, look: 'steppe', give: ['fire'],
+    red: ['e.sks.e', '.s.e.s.', '.aa1aa.'],
+    lesson: 'Elephants on both wings and one in the middle. No animal wants to go near fire, and an elephant that panics runs over its own army. Fire throwers stand in line 2 and throw over your men. Careful: burning ground burns everybody.',
+    fact: 'Delhi, 1398. Timur had to face the war elephants of the sultan. The story goes that he loaded camels with straw, set it on fire and drove them forward. The elephants turned round and trampled their own side.',
+    st: [.28, .55], hint: 'Shield-bearers and swordsmen in line 1, two squads of fire throwers in line 2, two catapults in line 3. With Ren, call Shield wall when the elephants arrive.'
+  },
+  {
+    name: 'Thunder without rain', gold: 1500, look: 'dusk', give: ['gunner', 'wagon'],
+    red: ['e.eee.e', 'L.sss.L', 'q.x3x.q'],
+    lesson: 'Five elephants, lancers and horse archers: far more than you can pay for. So you choose the place. War wagons never move, and riders cannot break them. Handgunners stand between them. They load slowly, but their thunder makes animals panic.',
+    fact: 'Panipat, 1526. Babur tied 700 carts together with ropes and put men with guns between them. The army against him was many times bigger. The noise drove its elephants back into their own ranks.',
+    st: [.35, .65], hint: 'Wagons near both ends of line 1, spearmen on Hold outside them, handgunners on the inside. Shield-bearers in line 2, archers in line 3.'
+  },
+  {
+    name: 'A long day', gold: 1500, look: 'autumn', give: ['surgeon'],
+    red: ['.sxsxs.', '.ppppp.', '..kkk..', '..a2a..'],
+    lesson: 'Four lines, one behind the other. When you have beaten the first, the second is fresh and you are not. So make your best men last: surgeons bandage everyone around them, and some of the fallen get up again.',
+    fact: 'In the twelfth century a Seljuk sultan took a whole hospital with him when he went to war. It needed forty camels.',
+    st: [.28, .55], hint: 'Knights in the middle of line 1, shield-bearers beside them, surgeons and archers right behind. Two catapults in the last line. With Ren, call Shield wall when the lines meet.'
+  },
+  {
+    name: 'One deep breath', gold: 1500, look: 'dusk', give: ['rocket'], land: { hill: [{ x: 0, z: 22, r: 19, h: 4.2 }] },
+    red: ['lllllll', 'lsssssl', 'lxxkxxl', '.aa1aa.'],
+    lesson: 'You hold the hill, and more than two hundred men are coming up. A rocket cart waits until they stand close together, then fires eighty rockets in one breath. After that it loads for a very long time. So hold the line and let them crowd.',
+    fact: 'Haengju, 1593. Gwon Yul held a hill with about three thousand men against thirty thousand. His carts shot whole clouds of rocket arrows into the packed attackers, and in the end they had to leave.',
+    st: [.32, .6], hint: 'Shield-bearers in line 1, a rocket cart on each side in line 2, and two squads of lancers who go around while the crowd is stuck.'
+  },
+  {
+    name: 'Everything you have', gold: 1900, look: 'dusk', give: [], land: { hill: [{ x: -18, z: 15, r: 11, h: 3.4 }, { x: 18, z: 15, r: 11, h: 3.4 }] },
+    red: ['q.LkL.q', 'mssfssm', 'L.a3a.L', '..tuo..'],
+    lesson: 'This army has beaten everyone it met, and it took something from each of them. One good idea will not be enough. Use the hills on both sides, hold the middle, and keep something back for the moment when their riders are tired.',
+    fact: 'Ain Jalut, 1260. The Mongols had taken Baghdad and Damascus, and nobody had stopped them. Baibars rode at them, then pretended to run. They followed him between the hills, and there Sultan Qutuz was waiting with the rest of his army.',
+    st: [.22, .45], hint: 'Two strong groups in line 1 with a gap in the middle, spearmen and archers behind them. Knights and Leon close the gap, axemen wait in reserve, two catapults stand in the last line.'
   }
 ];
 LEVELS.forEach((l, i) => { l.n = i + 1; });
@@ -1024,6 +1219,9 @@ const TEASE = {
   crossbow: 'Iron is no protection any more.', axe: 'They do not knock on the door. They go through it.', scout: 'By the time you hear them, they are behind you.',
   banner: 'Nobody runs while this one is standing.', lancer: 'First the ground drums. Then your line is gone.', knight: 'Swords break on them.',
   catapult: 'Look up.', harcher: 'You run after them. That is your mistake.', elephant: 'Even the horses refuse to go near.',
+  camel: 'No horse will go near them. It is not because of their looks.', javelin: 'Two throws each. After the first, your shield is only heavy.', pike: 'You are still fighting the first line. The second one is already hitting you.',
+  fire: 'Even the biggest turn round when the ground lights up.', gunner: 'Thunder, and not a cloud in the sky.', wagon: 'A wall that was not there yesterday.',
+  surgeon: 'You beat him an hour ago. Why is he standing again?', rocket: 'Quiet. Quiet. Quiet. Then everything at once.',
   ren: 'He has never taken a step back.', haru: 'His battles are over before the lines meet.', kaze: 'Feel the wind? He is already behind you.'
 };
 </script>
@@ -1047,6 +1245,8 @@ const Save = (() => {
     const s = fresh(); if (!x || typeof x !== 'object') return s;
     const num = (v, a, b, d) => typeof v === 'number' && isFinite(v) ? clamp(Math.round(v), a, b) : d, has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
     for (const l of LEVELS) { const v = num(x.stars && x.stars[l.n], 0, 3, 0); if (v) s.stars[l.n] = v; }
+    // battles that only a newer version of the game knows: an old page that is still open carries them along and never throws them away
+    for (const from of [x.stars, x.more]) for (const k of Object.keys(from || {})) { const n = +k, v = /^[1-9]\d?$/.test(k) ? num(from[k], 0, 3, 0) : 0; if (!v) continue; if (n <= LEVELS.length) s.stars[n] = Math.max(s.stars[n] || 0, v); else (s.more = s.more || {})[n] = Math.max(s.more[n] || 0, v); }
     for (const k of Object.keys(x.forms || {})) {
       if (!/^q?\d{1,4}$/.test(k) || !Array.isArray(x.forms[k])) continue; const used = new Set(), f = [];
       for (const q of x.forms[k].slice(0, 28)) { if (!q || !has(U, q.t) || U[q.t].hidden) continue; const c = num(q.c, 0, 6, -1), r = num(q.r, 0, 3, -1), at = c + ',' + r; if (c < 0 || r < 0 || used.has(at)) continue; used.add(at); f.push({ t: q.t, c, r, o: ordersFor(q.t).includes(q.o) ? q.o : U[q.t].order || 'advance' }); }
@@ -1063,15 +1263,17 @@ const Save = (() => {
   const join = (a, b) => {
     const rest = x => text([x.cmd, x.snd, x.quick, x.duel]), tie = a.at === b.at, n = (tie ? rest(b) > rest(a) : b.at > a.at) ? b : a, o = n === a ? b : a, s = clean(n);
     for (const l of LEVELS) { const v = Math.max(a.stars[l.n] || 0, b.stars[l.n] || 0); if (v) s.stars[l.n] = v; }
+    for (const k of Object.keys(o.more || {})) (s.more = s.more || {})[k] = Math.max(s.more[k] || 0, o.more[k]);
     s.forms = Object.assign({}, o.forms, n.forms); if (tie) for (const k of Object.keys(o.forms)) if (n.forms[k] && text(o.forms[k]) > text(n.forms[k])) s.forms[k] = o.forms[k];
     s.forms = JSON.parse(JSON.stringify(s.forms)); s.seen = Math.max(a.seen, b.seen); return s;
   };
 
   /* the whole save as a short text, for a link or a note: only letters, digits, - and _ , with a check at the end */
-  const ORD = ['advance', 'hold', 'flank', 'reserve', 'lead'], QG = [800, 1200, 1600, 2000], SLOT = [...LEVELS.map(l => '' + l.n), ...QG.map(g => 'q' + g)], LT = Object.fromEntries(Object.entries(LET).map(([l, t]) => [t, l]));
+  const ORD = ['advance', 'hold', 'flank', 'reserve', 'lead'], QG = [800, 1200, 1600, 2000], SLOT = [...LEVELS.slice(0, 12).map(l => '' + l.n), ...QG.map(g => 'q' + g), ...LEVELS.slice(12).map(l => '' + l.n)], // never change this order, or old codes put a formation in the wrong battle
+    LT = Object.fromEntries(Object.entries(LET).map(([l, t]) => [t, l]));
   const check = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h.toString(36); };
   const write = d => {
-    const b = ['BL1', LEVELS.map(l => d.stars[l.n] || 0).join(''), [0, d.snd, CMDS.indexOf(d.cmd), QG.indexOf(d.quick.gold), d.quick.foe, d.quick.land, d.quick.see, QG.indexOf(d.duel.gold), d.duel.land].join(''), d.at.toString(36),
+    const all = Object.assign({}, d.stars, d.more), top = Math.max(LEVELS.length, ...Object.keys(all).map(Number)), b = ['BL1', Array.from({ length: top }, (_, i) => all[i + 1] || 0).join(''), [0, d.snd, CMDS.indexOf(d.cmd), QG.indexOf(d.quick.gold), d.quick.foe, d.quick.land, d.quick.see, QG.indexOf(d.duel.gold), d.duel.land].join(''), d.at.toString(36),
       SLOT.map((k, i) => d.forms[k] ? String.fromCharCode(97 + i) + d.forms[k].map(q => LT[q.t] + (q.r * 7 + q.c).toString(36) + Math.max(0, ORD.indexOf(q.o))).join('') : '').filter(Boolean).join('_')].join('-'); return b + '-' + check(b);
   };
   const read = t => {
@@ -1082,7 +1284,7 @@ const Save = (() => {
 
   const here = () => { try { return clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return fresh(); } };
   const copy = () => { try { localStorage.setItem(KEY, JSON.stringify(api.data)); } catch { } };
-  const take = s => { const d = api.data; for (const k of ['stars', 'forms']) { for (const n of Object.keys(d[k])) delete d[k][n]; Object.assign(d[k], s[k]); } Object.assign(d.quick, s.quick); Object.assign(d.duel, s.duel); d.snd = s.snd; d.cmd = s.cmd; d.seen = s.seen; d.at = s.at; };
+  const take = s => { const d = api.data; for (const k of ['stars', 'forms']) { for (const n of Object.keys(d[k])) delete d[k][n]; Object.assign(d[k], s[k]); } Object.assign(d.quick, s.quick); Object.assign(d.duel, s.duel); d.snd = s.snd; d.cmd = s.cmd; d.seen = s.seen; d.at = s.at; if (s.more) d.more = s.more; else delete d.more; };
 
   /* state: load (asking), ok (stored), busy (storing), slow (no answer, still trying), off (no account storage in this view) */
   const wait = ms => new Promise(r => setTimeout(r, ms)), limit = (p, ms) => Promise.race([p, wait(ms).then(() => { throw { code: 'unavailable' }; })]), DEAD = ['invalid_argument', 'quota_exceeded', 'not_granted', 'capability_disabled', 'capability_removed', 'revoked', 'transform_error'];
@@ -1166,41 +1368,58 @@ const PLANS = [
   { rows: ['.h.h.h.', '.x.x.x.', '.sa1as.', 'r.....r'], ord: { r: 'flank' }, more: 'xhsa' },
   { rows: ['.hshsh.', '..a.a..', 'p.t2t.p'], ord: { p: 'hold' }, more: 'hsab' },
   { rows: ['hc.s.ch', '.x.s.x.', '..a4a..'], more: 'shap' },
-  { rows: ['.shhhs.', '..aaa..', '.p.4.p.', '..L.L..'], ord: { L: 'flank', p: 'hold' }, more: 'sahb' }
+  { rows: ['.shhhs.', '..aaa..', '.p.4.p.', '..L.L..'], ord: { L: 'flank', p: 'hold' }, more: 'sahb' },
+  // need: only for players who have all of these
+  { need: 'm', rows: ['m.shs.m', '..aaa..', '.p.1.p.'], ord: { p: 'hold' }, more: 'psah' },
+  { need: 'j', rows: ['.jjsjj.', '..a.a..', '.h.1.h.', '...b...'], more: 'jsah' },
+  { need: 'i', rows: ['.sshss.', '.ii.ii.', 'p..2..p', '..a.a..'], ord: { p: 'hold' }, more: 'isa' },
+  { need: 'f', rows: ['.hshsh.', '..f.f..', 'p..2..p', '..a.a..'], ord: { p: 'hold' }, more: 'sfha' },
+  { need: 'g', rows: ['.hgsgh.', '..a.a..', 'p..4..p'], ord: { p: 'hold' }, more: 'sahp' },
+  { need: 'w', rows: ['.swhws.', '..a.a..', 'p..4..p'], ord: { p: 'hold' }, more: 'sahp' },
+  { need: 'u', rows: ['.skkks.', '..aua..', 'p..2..p'], ord: { p: 'hold' }, more: 'shax' },
+  { need: 'o', rows: ['.hshsh.', '..a.a..', 'p..2..p', '...o...'], ord: { p: 'hold' }, more: 'sahp' }
 ];
 /* bred in about twenty thousand test battles. Nobody told them to put archers behind the line: they all did */
 const CHAMPS = {
   800: [
     { rows: ['...k...','..kpk..','.s.2.s.','.......'] },
-    { rows: ['hpp.pph','.a.x.a.','...2...','.......'] }
+    { rows: ['hpp.pph','.a.x.a.','...2...','.......'] },
+    { need: 'i', rows: ['s.hkh.s','..i.i..','...2...','.......'] }
   ],
   1200: [
     { rows: ['..hkh..','...a...','s.k2k.s','...t...'] },
     { rows: ['sss.sss','paalaap','..s2s..','.......'], ord: { '2,1': 'reserve', '4,1': 'reserve' } },
     { rows: ['hp.h.ph','saa.aas','s..1..s','...p...'], ord: { '1,0': 'hold', '5,0': 'hold' } },
-    { rows: ['sshhhss','t.a2a.t','.......','.......'] }
+    { rows: ['sshhhss','t.a2a.t','.......','.......'] },
+    { need: 'u', rows: ['.skkks.','..aua..','p..2..p','.......'], ord: { p: 'hold' } },
+    { need: 'u', rows: ['.hhkhh.','..tut..','p..2..p','.......'], ord: { p: 'hold' } }
   ],
   1600: [
     { rows: ['.kk.kk.','kaa.aak','p..2..p','.......'], ord: { '0,2': 'hold', '6,2': 'hold' } },
     { rows: ['ssx.xss','.xabax.','.p...p.','..L2L..'], ord: { '1,2': 'hold', '5,2': 'hold', '2,3': 'flank', '4,3': 'flank' } },
-    { rows: ['.phthp.','qssassq','..hbh..','...2...'], ord: { '1,0': 'hold', '5,0': 'hold' } }
+    { rows: ['.phthp.','qssassq','..hbh..','...2...'], ord: { '1,0': 'hold', '5,0': 'hold' } },
+    { need: 'wu', rows: ['ws.s.sw','.sa2as.','p.tut.p','.......'], ord: { p: 'hold' } },
+    { need: 'u', rows: ['.kkhkk.','.aauaa.','p..2..p','.......'], ord: { p: 'hold' } },
+    { need: 'fu', rows: ['.hhkhh.','.f.u.f.','.at2ta.','.......'] }
   ],
   2000: [
     { rows: ['.sk.ks.','xaa2aax','kpa.apk','...t...'], ord: { '1,2': 'hold', '5,2': 'hold' } },
-    { rows: ['shh.hhs','xaa2aax','.ph.hp.','..L.L..'], ord: { '1,2': 'hold', '5,2': 'hold', '2,3': 'flank', '4,3': 'flank' } }
+    { rows: ['shh.hhs','xaa2aax','.ph.hp.','..L.L..'], ord: { '1,2': 'hold', '5,2': 'hold', '2,3': 'flank', '4,3': 'flank' } },
+    { need: 'u', rows: ['shkkkhs','.aauaa.','p.t2t.p','.......'], ord: { p: 'hold' } },
+    { need: 'wu', rows: ['ws.k.sw','.aauaa.','pht2thp','.......'], ord: { p: 'hold' } }
   ]
 };
 /* a troop that the player does not have yet is replaced by the closest one that he has */
-const LIKE = { levy: 'sword', spear: 'sword', shield: 'sword', axe: 'sword', crossbow: 'archer', scout: 'spear', banner: 'sword', lancer: 'scout', knight: 'axe', catapult: 'crossbow', harcher: 'archer', elephant: 'knight' };
+const LIKE = { levy: 'sword', spear: 'sword', shield: 'sword', axe: 'sword', crossbow: 'archer', scout: 'spear', banner: 'sword', lancer: 'scout', knight: 'axe', catapult: 'crossbow', harcher: 'archer', elephant: 'knight', javelin: 'sword', pike: 'spear', camel: 'scout', gunner: 'crossbow', wagon: 'shield', fire: 'archer', surgeon: 'banner', rocket: 'catapult' };
 const like = (t, can) => { while (!can.includes(t)) t = LIKE[t]; return t; };
 const tame = (a, can, cmds) => ({ squads: a.squads.map(q => Object.assign({}, q, { t: !U[q.t].cmd ? like(q.t, can) : cmds.includes(q.t) ? q.t : 'leon' })) });
 const foeArmy = (gold, level, r, can = SHOP, cmds = CMDS) => {
-  const pickOf = a => a[r() * a.length | 0], lists = level === 2 && CHAMPS[gold] ? CHAMPS[gold] : null, P = lists ? pickOf(lists) : pickOf(PLANS), out = []; let g = level === 0 ? gold * .78 : gold;
+  const has = p => !p.need || [...p.need].every(ch => can.includes(LET[ch])), pickOf = a => a[r() * a.length | 0], lists = level === 2 && CHAMPS[gold] ? CHAMPS[gold].filter(has) : null, P = lists ? pickOf(lists) : pickOf(PLANS.filter(has)), out = []; let g = level === 0 ? gold * .78 : gold;
   const A0 = readArmy(P.rows, P.ord), A = tame(A0, can, cmds).squads, full = lists && A.every((q, i) => q.t === A0.squads[i].t), more = [...(P.more || 'sahpa')].map(ch => like(LET[ch], can)), flip = r() < .5, cm = A.find(q => U[q.t].cmd) || { t: 'leon', c: 3, r: 2 }; out.push({ t: cm.t, c: cm.c, r: cm.r, o: cm.o });
   const mid = A.filter(q => !U[q.t].cmd).sort((a, b) => (a.r * 2 + Math.abs(a.c - 3) * .6 + (U[a.t].soft ? -1 : 0)) - (b.r * 2 + Math.abs(b.c - 3) * .6 + (U[b.t].soft ? -1 : 0)));
   const pair = []; for (const q of mid) if (!pair.some(p => p.includes(q))) pair.push(mid.filter(w => w.t === q.t && w.r === q.r && Math.abs(w.c - 3) === Math.abs(q.c - 3))); // wings are bought in pairs
   for (const p of pair) { const c = p.reduce((n, q) => n + U[q.t].cost, 0); if (c <= g) { out.push(...p); g -= c; } else if (p.length > 1 && U[p[0].t].cost <= g && r() < .5) { out.push(p[0]); g -= U[p[0].t].cost; } }
-  const free = t => { const u = U[t], rows = u.soft ? [1, 2] : t === 'banner' ? [1, 2] : [0, 1, 2], cols = u.horse ? [0, 6, 1, 5] : [3, 2, 4, 1, 5, 0, 6]; for (const y of rows) for (const c of cols) if (!out.some(q => q.c === c && q.r === y) && (!u.soft || out.some(q => q.r < y && Math.abs(q.c - c) <= 1 && !U[q.t].soft))) return { c, r: y }; return null; };
+  const free = t => { const u = U[t], rows = u.fort ? [0] : u.soft || t === 'banner' || t === 'pike' ? [1, 2] : [0, 1, 2], cols = u.horse ? [0, 6, 1, 5] : [3, 2, 4, 1, 5, 0, 6]; for (const y of rows) for (const c of cols) if (!out.some(q => q.c === c && q.r === y) && (!u.soft || out.some(q => q.r < y && Math.abs(q.c - c) <= 1 && !U[q.t].soft))) return { c, r: y }; return null; };
   for (let i = 0; i < 24 && !full; i++) { const t = more[i % more.length]; if (U[t].cost > g || t === 'banner' && out.some(q => q.t === t)) { if (g < 80) break; continue; } const f = free(t); if (f) { out.push({ t, o: undefined, ...f }); g -= U[t].cost; } }
   if (level === 0) for (let i = 0; i < 3; i++) { const a = pickOf(out.filter(q => !U[q.t].cmd)), b = pickOf(out.filter(q => !U[q.t].cmd)); if (a && b) { [a.r, b.r] = [b.r, a.r];[a.c, b.c] = [b.c, a.c]; a.o = b.o = undefined; } } // a beginner mixes things up
   return { squads: out.map(q => ({ t: q.t, c: flip ? 6 - q.c : q.c, r: q.r, o: q.o })) };
@@ -1269,7 +1488,7 @@ class Mesh {
 }
 
 /* ---------- shaders ---------- */
-const NC = 26; // colours per side
+const NC = 30; // colours per side
 const TOON_VS = `#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aO; layout(location=3) in vec2 aC; layout(location=4) in vec3 aV;
@@ -1295,11 +1514,12 @@ void main(){
       else if(uAct==2)a=(-1.7*wu+3.2*st)*rc;
       else if(uAct==3){a=-1.45*aim;mv.z=-.26*aim*(1.-st*rc);ay=.5*aim;}
       else if(uAct==4)a=-1.5*aim+(-.25*st*rc);
+      else if(uAct==9){a=1.5*aim+.06*(1.-aim)-.3*st*rc;mv.y=.2*aim;mv.z=(-.12-.22*st*rc)*aim;}
       else if(uAct==8)a=(-.4*wu+.9*st)*rc;
-      a+=sin(ph)*.3*wa*(uAct==1||uAct==5?.15:1.)*(1.-aim);
+      a+=sin(ph)*.3*wa*(uAct==1||uAct==5||uAct==9?.15:1.)*(1.-aim);
     }
     else if(q==4){
-      if(uAct==3){a=-1.5*aim;} else if(uAct==4){a=-1.35*aim;} else {a=-sin(ph)*.22*wa;mv.z=.22*gd;mv.y=.16*gd;}
+      if(uAct==3){a=-1.5*aim;} else if(uAct==4){a=-1.35*aim;} else if(uAct==9){a=-1.15*aim;ay=-.3*aim;} else {a=-sin(ph)*.22*wa;mv.z=.22*gd;mv.y=.16*gd;}
     }
     else if(q==5){az=sin(ph)*.05*wa;a=.05*sin(uT*1.7+sd*20.)+(-.16*gd);ay=.18*sin(uT*.6+sd*40.)*(1.-wa);}
     else if(q==6){a=.12+wa*.55+sin(uT*5.+sd*9.)*.07*(1.+wa);}
@@ -1311,7 +1531,7 @@ void main(){
     else if(b==22)a=.18*sin(uT*1.6+sd*9.)+(uAct==6?(1.1*wu-1.5*st)*rc:0.);
     else if(b==23)ay=.22*sin(uT*2.2+sd*9.); else if(b==24)ay=-.22*sin(uT*2.2+sd*9.);
     else if(b==26){az=.035*sin(uT*1.1+sd*20.);a=.03*sin(uT*.9+sd*11.);}
-    if(q==3||q==4){float up=max(pan*(1.+.12*sin(uT*22.+sd*9.)),0.);a=mix(a,(uAct==1||uAct==5)&&q==3?.5*sin(uT*14.+sd*9.):-2.7,up);if(q==3&&uAct!=1&&uAct!=5)a-=2.3*ch;if((uAct==1||uAct==5)&&q==3)mv.y+=.5*ch;}
+    if(q==3||q==4){float up=max(pan*(1.+.12*sin(uT*22.+sd*9.)),0.);a=mix(a,(uAct==1||uAct==5||uAct==9)&&q==3?.5*sin(uT*14.+sd*9.):-2.7,up);if(q==3&&uAct!=1&&uAct!=5&&uAct!=9)a-=2.3*ch;if((uAct==1||uAct==5||uAct==9)&&q==3)mv.y+=.5*ch;}
     if(b==19){float w=p.x;p.z+=sin(w*2.6-uT*7.+sd*9.)*.16*min(w,1.4);p.y+=sin(w*1.9-uT*6.+sd*9.)*.07*w;n=normalize(n+vec3(-.45*cos(w*2.6-uT*7.+sd*9.),0.,0.));}
     if(a!=0.){rx(p,a);rx(n,a);rx(o,a);} if(ay!=0.){ry(p,ay);ry(n,ay);ry(o,ay);} if(az!=0.){rz(p,az);rz(n,az);rz(o,az);}
     p+=pv+mv;
@@ -1336,7 +1556,7 @@ void main(){
   else if(k==6)col=pick4(fract(sd*3.7),vec3(.16,.13,.22),vec3(.37,.22,.14),vec3(.72,.46,.2),vec3(.13,.2,.36));
   else if(k==12)col=pick4(fract(sd*5.1),vec3(.58,.36,.22),vec3(.36,.22,.17),vec3(.82,.72,.6),vec3(.25,.21,.26));
   vC=uPass==1?mix(col*.16,tm==0?vec3(.05,.07,.2):vec3(.2,.04,.07),.65):col;
-  vM=(k==3||k==4||k==10)?1.:(k==11)?2.:0.;
+  vM=(k==3||k==4||k==10||k==28)?1.:(k==11||k==26)?2.:0.;
 }`;
 const TOON_FS = `#version 300 es
 precision highp float; precision highp int;
@@ -1408,6 +1628,7 @@ void main(){
     else if(k==3){float e=smoothstep(t,t-.08,r)*smoothstep(t-.34*(1.-t)-.02,t-.02,r);a=e*vC.a*(1.-t*t);}                           // shock wave
     else if(k==4){float n=ns(u*6.+vB.x*9.);a=smoothstep(.85,.75,r+n*.4)*vC.a;}                                                     // scorch
     else if(k==5){float e=smoothstep(.06+w,.06,abs(r-.92)),x=min(abs(u.x),abs(u.y));e=max(e,step(x,.035)*step(.55,r)*step(r,1.));float p=fract(uT*1.4);e=max(e,smoothstep(.05,.0,abs(r-.9*(1.-p)))*p);a=e*vC.a+smoothstep(.92,.9,r)*.16;} // aim mark
+    else if(k==6){float n=ns(u*3.2+vec2(vB.x*7.,uT*.8)),q=ns(u*6.5-vec2(uT*.5,uT*1.4)+vB.x*3.),R=1.-.26*n;a=smoothstep(R,R-.07,r)*vC.a;c=mix(vec3(.24,.12,.1),vec3(1.,.4,.06),smoothstep(.3,.4,q+.45*(1.-r)));c=mix(c,vec3(1.,.82,.22),smoothstep(.62,.7,q+.32*(1.-r)));} // burning ground
   }else{
     if(k==0){float n=.12*ns(u*3.+vB.x*5.);float R=.95*(1.-t*t);a=smoothstep(R,R-.05,r+n);c=mix(c*.8,c,step(-.15,u.y-u.x*.4));a*=vC.a;}        // dust puff
     else if(k==1){vec2 q=abs(u);float s=q.x*q.y*14.+max(q.x,q.y)*.9;float R=1.-t*.6;a=smoothstep(R,R-.1,s);c=mix(c,vec3(1.),smoothstep(R*.55,R*.45,s));a*=1.-t*t*t;} // spark
@@ -1416,6 +1637,8 @@ void main(){
     else if(k==4){a=smoothstep(1.,.9,r)*vC.a*(1.-t);}                                                                          // dot
     else if(k==5){float e=smoothstep(.1,.0,abs(r-t))*(1.-t);a=e*vC.a;}                                                          // ring in the air
     else if(k==6){vec2 q=abs(u);a=step(q.x+q.y*.5,.8)*vC.a*(1.-smoothstep(.85,1.,t));}                                         // leaf, petal, snow
+    else if(k==7){float f=vC.a*40.;vec2 q=u;q.x+=.2*sin(q.y*3.6-uT*9.+f)*(q.y*.5+.5);float W=.66*sqrt(max(0.,1.-q.y*q.y))*(1.-.5*(q.y*.5+.5))*(1.-t*.55),e=abs(q.x);a=smoothstep(W,W-.07,e);c=mix(vec3(1.,.4,.06),vec3(1.,.78,.16),smoothstep(W*.74,W*.62,e+.1*(q.y+.2)));c=mix(c,vec3(1.,.97,.76),smoothstep(W*.42,W*.3,e+.16*(q.y+.35)));a*=1.-t*t;} // flame
+    else if(k==8){vec2 q=abs(u);float d=min(max(q.x-.3,q.y-.9),max(q.y-.3,q.x-.9));a=smoothstep(.03,-.03,d)*(1.-t*t*t);c=mix(vec3(1.),c,smoothstep(-.1,-.15,d));} // plus
   }
   if(a<.01)discard; O=vec4(c,a);
 }`;
@@ -1482,12 +1705,12 @@ const hex = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) /
    Everything is built from balls, tubes, boxes and sheets. A man looks towards +z, his right hand is at -x.
    Bones: 0 body 1,2 legs 3 weapon 4 shield arm 5 head 6 cape | 7 horse 8-11 its legs 12 its head 13 its tail | 14-18 rider (body, weapon, shield arm, head, cape)
    19 flag 20 throwing arm 21 wheel 22 trunk 23,24 ears 25 never moves 26 sways in the wind */
-const C = { P: 0, PD: 1, PL: 2, ST: 3, SD: 4, SK: 5, HA: 6, LE: 7, WO: 8, CL: 9, GO: 10, IN: 11, HO: 12, MA: 13, EL: 14, ED: 15, WH: 16, G1: 17, G2: 18, RO: 19, SW: 20, TR: 21, BO: 22, AC: 23, H2: 24, GL: 25 };
+const C = { P: 0, PD: 1, PL: 2, ST: 3, SD: 4, SK: 5, HA: 6, LE: 7, WO: 8, CL: 9, GO: 10, IN: 11, HO: 12, MA: 13, EL: 14, ED: 15, WH: 16, G1: 17, G2: 18, RO: 19, SW: 20, TR: 21, BO: 22, AC: 23, H2: 24, GL: 25, FI: 26, CA: 27, BR: 28, PO: 29 };
 const PALETTE = [
-  ['#2f6bff', '#1b3fb5', '#9cc6ff', '#cfd9e6', '#8391a8', '#ffdcba', '#2b2233', '#8a5a36', '#b98350', '#f7f3ea', '#ffc933', '#191528', '#94603c', '#2e2433', '#a3a8bd', '#7d8299', '#ffffff', '#58b84f', '#2f8f52', '#aeb2bf', '#ecd48f', '#7a5238', '#4a3528', '#ffffff', '#ffd34d', '#eef4ff'],
-  ['#ee2f38', '#a81424', '#ffab9d', '#dcd5d8', '#93878f', '#ffdcba', '#2b2233', '#8a5a36', '#b98350', '#f7f3ea', '#ffc933', '#191528', '#94603c', '#2e2433', '#a3a8bd', '#7d8299', '#ffffff', '#e8963a', '#cf6a2c', '#aeb2bf', '#ecd48f', '#7a5238', '#4a3528', '#ffe9a8', '#e9e4ee', '#fff0ee']
+  ['#2f6bff', '#1b3fb5', '#9cc6ff', '#cfd9e6', '#8391a8', '#ffdcba', '#2b2233', '#8a5a36', '#b98350', '#f7f3ea', '#ffc933', '#191528', '#94603c', '#2e2433', '#a3a8bd', '#7d8299', '#ffffff', '#58b84f', '#2f8f52', '#aeb2bf', '#ecd48f', '#7a5238', '#4a3528', '#ffffff', '#ffd34d', '#eef4ff', '#ff8420', '#dfae6c', '#e0a040', '#a9502f'],
+  ['#ee2f38', '#a81424', '#ffab9d', '#dcd5d8', '#93878f', '#ffdcba', '#2b2233', '#8a5a36', '#b98350', '#f7f3ea', '#ffc933', '#191528', '#94603c', '#2e2433', '#a3a8bd', '#7d8299', '#ffffff', '#e8963a', '#cf6a2c', '#aeb2bf', '#ecd48f', '#7a5238', '#4a3528', '#ffe9a8', '#e9e4ee', '#fff0ee', '#ff8420', '#dfae6c', '#e0a040', '#a9502f']
 ];
-const ACT = { slash: 0, thrust: 1, over: 2, bow: 3, xbow: 4, lance: 5, stomp: 6, siege: 7, flag: 8 };
+const ACT = { slash: 0, thrust: 1, over: 2, bow: 3, xbow: 4, lance: 5, stomp: 6, siege: 7, flag: 8, gun: 9 };
 
 function buildModels(R) {
   const eyes = (M, y, z, s = 1, col) => { const k = M.ink; M.ink = 0; for (const x of [-.21, .21]) { if (col !== undefined) { M.ball(x * s, y, z - .035, .135 * s, .18 * s, .05, C.WH, { seg: 8, ring: 5 }); M.ball(x * s * .93, y - .01, z, .095 * s, .145 * s, .045, col, { seg: 8, ring: 5 }); M.ball(x * s * .93, y - .02, z + .025, .05 * s, .085 * s, .03, C.IN, { seg: 6, ring: 4 }); M.ball(x * s * .93 + .04, y + .06, z + .045, .03 * s, .04 * s, .02, C.WH, { seg: 5, ring: 3 }); M.box(x * s, y + .19 * s, z - .01, .3 * s, .055, .09, C.IN, { rot: [0, 0, x < 0 ? -.2 : .2] }); } else { M.ball(x * s, y, z, .088 * s, .155 * s, .055, C.IN, { seg: 6, ring: 4 }); M.ball(x * s + .03, y + .06, z + .045, .028, .036, .02, C.WH, { seg: 5, ring: 3 }); } } M.ink = k; };
@@ -1503,7 +1726,7 @@ function buildModels(R) {
     // arms. the right one belongs to the weapon bone unless the weapon turns around the hand
     const AR = o.arms || 'slash', sh = [-.4, 1.1, 0], sh2 = [.4, 1.1, 0];
     if (AR === 'pole') { M.on(B[0]).tube(sh, [-.58, .86, .3], .125, .11, sl, { seg: 6 }).ball(-.58, .86, .32, .13, .13, .13, gl, { seg: 6, ring: 4 }); }
-    else { const h = AR === 'aim' ? [-.42, .5, .06] : [-.6, .78, .3]; M.on(B[1], sh).tube(sh, h, .125, .11, sl, { seg: 6 }).ball(h[0], h[1], h[2], .135, .135, .135, gl, { seg: 6, ring: 4 }); }
+    else { const h = AR === 'aim' ? [-.42, .5, .06] : AR === 'throw' ? [-.7, 1.46, -.06] : [-.6, .78, .3]; M.on(B[1], sh).tube(sh, h, .125, .11, sl, { seg: 6 }).ball(h[0], h[1], h[2], .135, .135, .135, gl, { seg: 6, ring: 4 }); }
     { const h = AR === 'aim' ? [.46, .5, .06] : AR === 'two' ? [-.1, .72, .46] : [.52, .78, .28]; M.on(AR === 'two' ? B[1] : B[2], AR === 'two' ? sh : sh2).tube(sh2, h, .125, .11, sl, { seg: 6 }).ball(h[0], h[1], h[2], .135, .135, .135, gl, { seg: 6, ring: 4 }); }
     // head
     M.on(B[3], [0, 1.24, 0]); if (!o.nohead) { M.ball(0, 1.74, 0, .56, .52, .54, C.SK, { seg: 12, ring: 8 }); eyes(M, 1.69, .49, 1, o.iris); }
@@ -1565,7 +1788,7 @@ function buildModels(R) {
     M.on(20, [0, 1.0, .15]).tube([0, 1.0, .15], [0, 1.5, -2.5], .15, .11, C.WO, { seg: 6 }).tube([0, 1.36, -2.62], [0, 1.66, -2.56], .26, .42, C.LE, { seg: 9 }).ball(0, 1.78, -2.55, .34, .32, .34, C.RO, { seg: 7, ring: 5 });
     for (const [x, z, y] of [[-1.9, .5, .5], [1.95, -.7, -.6]]) M.put([x, 0, z], [0, y, 0], () => { const k = M.on; const m = new Mesh(); M.on = (b, p) => k.call(M, 25, p); person(M, { t: C.CL, sl: C.SK, belt: C.P, leg: C.LE }); under(M, C.HA); M.tube([0, 1.96, -.02], [0, 2.1, -.03], .62, .6, C.P, { seg: 10 }); M.on = k; });
   });
-  const rider = (M, o, fn) => M.put([0, 1.2, -.08], [0, 0, 0], () => { const B = person(M, Object.assign({ ride: 1 }, o)); fn(B); }, .94);
+  const rider = (M, o, fn, at = [0, 1.2, -.08]) => M.put(at, [0, 0, 0], () => { const B = person(M, Object.assign({ ride: 1 }, o)); fn(B); }, .94);
   mk('scout', 'slash', M => { horse(M, { sock: 1 }); rider(M, { sl: C.CL, leg: C.LE }, B => { under(M, C.HA); M.on(17, [0, 1.24, 0]).ball(0, 1.92, -.03, .62, .42, .6, C.LE, { seg: 12, ring: 4, a1: .52 }).tube([0, 1.88, 0], [0, 1.96, 0], .68, .64, C.P, { seg: 12 }).tube([.45, 2.0, -.1], [.62, 2.75, -.45], .09, .02, C.CL, { seg: 5, fl: .4 }); cape(M, B, C.P, .95, .72); sword(M, B, 1.2, .16); M.on(16, [.4, 1.1, 0]).tube([.5, .85, .32], [.54, .85, .4], .34, .34, C.P, { seg: 10 }).ball(.55, .85, .4, .1, .1, .08, C.GO, { seg: 6, ring: 4 }); }); });
   mk('rider', 'slash', M => { horse(M, { sock: 1, saddle: C.PD }); rider(M, { sl: C.SD, leg: C.SD, plate: C.ST }, B => { under(M, C.HA); nasal(M, B, C.P); cape(M, B, C.P, .95, .72); sword(M, B, 1.3, .16, 1); round(M, B, .42); }); });
   mk('lancer', 'lance', M => { horse(M); caparison(M); rider(M, { nohead: 1, sl: C.ST, gl: C.ST, leg: C.ST, pads: C.ST, belt: C.GO, arms: 'pole' }, B => { greathelm(M, B, C.P); M.on(16, [.4, 1.1, 0]).tube([.52, .95, .36], [.58, .95, .44], .42, .42, C.CL, { seg: 10 }).box(.59, .95, .46, .12, .7, .05, C.P, { rot: [0, .5, 0] }); M.on(15, [-.62, .86, .3]).tube([-.62, -.35, .3], [-.62, 2.2, .3], .1, .07, C.CL, { seg: 7 }).tube([-.62, 2.2, .3], [-.62, 3.5, .3], .07, .045, C.P, { seg: 7 }).tube([-.62, 3.45, .3], [-.62, 3.95, .3], .12, .01, C.ST, { seg: 5 }).tube([-.62, .28, .3], [-.62, .56, .3], .28, .1, C.ST, { seg: 9 }); }); });
@@ -1582,6 +1805,68 @@ function buildModels(R) {
     M.on(7).ball(0, 2.62, -.2, 1.42, 1.18, 1.3, C.P, { seg: 14, ring: 5, a1: .5 }).tube([0, 2.5, -.2], [0, 2.66, -.2], 1.47, 1.45, C.GO, { seg: 16, fl: .92, open: 1 });
     M.box(0, 4.35, -.2, 1.7, 1, 1.7, C.WO, { tx: 1.12, tz: 1.12 }).box(0, 4.86, -.2, 2.05, .16, 2.05, C.GO).box(0, 4.35, .72, 1.1, .5, .1, C.P).box(.93, 4.35, -.2, .1, .5, 1.1, C.P).box(-.93, 4.35, -.2, .1, .5, 1.1, C.P);
     for (const [x, z, y] of [[-.4, .1, .2], [.42, -.4, -.3]]) M.put([x, 4.1, z], [0, y, 0], () => { M.tube([0, .4, 0], [0, 1.2, 0], .4, .3, C.P, { seg: 8 }).ball(0, 1.7, 0, .52, .48, .5, C.SK, { seg: 10, ring: 7 }); eyes(M, 1.66, .45, .9); M.ball(0, 1.86, -.03, .58, .42, .56, C.ST, { seg: 10, ring: 4, a1: .52 }).tube([0, 1.84, -.03], [0, 1.9, -.03], .72, .58, C.ST, { seg: 12 }).tube([-.45, .8, .25], [-.45, 2.9, .5], .05, .04, C.WO, { seg: 5 }).tube([-.45, 2.9, .5], [-.45, 3.25, .54], .1, .01, C.ST, { seg: 4 }); }, .92);
+  });
+  const flame = (M, x, y, z, s = 1) => { const q = M.ink; M.ink = 0; M.tube([x, y, z], [x, y + .16 * s, z], .07 * s, .13 * s, C.FI, { seg: 7 }).tube([x, y + .16 * s, z], [x + .03 * s, y + .52 * s, z], .13 * s, .01, C.FI, { seg: 7 }).tube([x, y + .02, z + .07 * s], [x, y + .3 * s, z + .09 * s], .07 * s, .01, C.GO, { seg: 5 }); M.ink = q; };
+  const pot = (M, x, y, z, r = .22) => { M.ball(x, y, z, r, r * .95, r, C.PO, { seg: 9, ring: 6 }).tube([x, y + r * .75, z], [x, y + r * 1.25, z], r * .5, r * .62, C.PO, { seg: 8 }); };
+  mk('javelin', 'slash', M => { // a wolf's skin over the head, one javelin ready, two behind the shield
+    const B = person(M, { sl: C.SK, leg: C.SK, boot: C.LE, arms: 'throw' }); under(M, C.HA); const f = C.TR;
+    M.on(5, [0, 1.24, 0]).ball(0, 1.82, -.07, .65, .58, .62, f, { seg: 12, ring: 6, a1: .54, rot: [-.3, 0, 0] }).ball(0, 2.18, .34, .27, .19, .36, f, { seg: 9, ring: 5 }).ball(0, 2.2, .7, .09, .08, .07, C.IN, { seg: 6, ring: 4 }); for (const s of [-1, 1]) M.tube([.3 * s, 2.26, -.02], [.42 * s, 2.72, -.1], .17, .02, f, { seg: 6, fl: .6 }).ball(.15 * s, 2.3, .47, .05, .06, .04, C.CL, { seg: 5, ring: 3 });
+    M.on(0).ball(0, 1.2, -.06, .56, .2, .48, f, { seg: 10, ring: 4 }); for (const s of [-1, 1]) M.tube([.2 * s, 1.24, .36], [.12 * s, .84, .42], .1, .06, f, { seg: 5 });
+    M.on(4, [.4, 1.1, 0]).tube([.44, .9, .42], [.44, .9, .5], .42, .42, C.CL, { seg: 14, fl: 1.4 }).tube([.44, .9, .46], [.44, .9, .54], .35, .33, C.P, { seg: 14, fl: 1.4 }).ball(.44, .9, .56, .13, .16, .1, C.BR, { seg: 8, ring: 4 }); for (const [x, r] of [[.2, -.1], [.62, .12]]) M.tube([x, .1, .34], [x + r, 2.3, .18], .035, .035, C.WO, { seg: 4 }).tube([x + r, 2.28, .18], [x + r * 1.18, 2.62, .155], .07, .01, C.ST, { seg: 4 });
+    M.on(3, [-.4, 1.1, 0]).tube([-.7, 1.42, -1.15], [-.7, 1.62, 1.05], .045, .045, C.WO, { seg: 5 }).tube([-.7, 1.61, 1.0], [-.7, 1.66, 1.55], .1, .01, C.ST, { seg: 5 }).box(-.7, 1.51, -.12, .12, .13, .3, C.P);
+  });
+  mk('pike', 'thrust', M => { // linen armour, bronze helmet, and a pike six steps long
+    const B = person(M, { t: C.CL, sl: C.CL, leg: C.SK, boot: C.LE, belt: C.P, arms: 'pole' }); under(M, C.HA);
+    M.on(0).tube([0, .4, 0], [0, .74, 0], .57, .44, C.P, { fl: .85, seg: 10 }).tube([0, .36, 0], [0, .43, 0], .585, .58, C.BR, { fl: .85, seg: 10 }); for (const s of [-1, 1]) M.box(.26 * s, 1.18, .08, .2, .12, .56, C.P); diamond(M, 0, .98, .4, .22, .22, C.BR, .06);
+    M.on(5, [0, 1.24, 0]).ball(0, 1.84, -.02, .62, .52, .6, C.BR, { seg: 12, ring: 5, a1: .52 }).tube([0, 1.82, -.02], [0, 1.9, -.02], .68, .63, C.BR, { seg: 14 }).tube([0, 2.2, -.08], [0, 2.62, -.02], .4, .25, C.BR, { seg: 9 }).tube([0, 2.6, -.04], [0, 2.7, .34], .25, .1, C.BR, { seg: 8 }).ball(0, 2.7, .36, .12, .12, .12, C.BR, { seg: 7, ring: 4 }); for (const s of [-1, 1]) M.box(.53 * s, 1.58, .16, .08, .4, .3, C.BR, { tz: 1.2 });
+    M.on(4, [.4, 1.1, 0]).tube([.46, .95, .36], [.48, .95, .44], .43, .43, C.BR, { seg: 14 }).tube([.47, .95, .4], [.49, .95, .48], .37, .35, C.P, { seg: 14 }); diamond(M, .49, .95, .5, .3, .3, C.CL, .04); M.box(.49, .95, .5, .32, .32, .05, C.CL).ball(.49, .95, .53, .1, .1, .07, C.BR, { seg: 7, ring: 4 });
+    M.on(3, [-.58, .9, .34]).tube([-.58, -.35, .34], [-.58, 6.7, .34], .055, .042, C.WO, { seg: 5 }).tube([-.58, 6.62, .34], [-.58, 7.25, .34], .14, .01, C.ST, { seg: 4, fl: .45 }).tube([-.58, 6.4, .34], [-.58, 6.58, .34], .1, .07, C.P, { seg: 6 }).tube([-.58, -.62, .34], [-.58, -.32, .34], .015, .09, C.BR, { seg: 5 });
+  });
+  mk('camel', 'lance', M => {
+    const c = C.CA, d = C.TR; M.on(7).ball(0, 1.74, -.04, .52, .55, 1.06, c, { seg: 10, ring: 7 }).ball(0, 1.8, .64, .42, .46, .46, c, { seg: 9, ring: 6 }).ball(0, 1.8, -.74, .44, .48, .46, c, { seg: 9, ring: 6 }).ball(0, 2.34, -.66, .34, .44, .4, c, { seg: 9, ring: 6 }).ball(0, 2.68, -.7, .2, .14, .22, d, { seg: 7, ring: 4 });
+    [[8, .25, .68], [9, -.25, .68], [10, .27, -.78], [11, -.27, -.78]].forEach(([b, x, z]) => M.on(b, [x, 1.55, z]).tube([x, 1.64, z], [x, .84, z + .03], .18, .1, c, { seg: 7 }).ball(x, .82, z + .03, .125, .13, .125, c, { seg: 6, ring: 4 }).tube([x, .84, z + .03], [x, .14, z], .1, .085, c, { seg: 6 }).ball(x, .08, z + .06, .18, .1, .22, d, { seg: 7, ring: 4 }));
+    M.on(12, [0, 1.8, .86]).tube([0, 1.78, .8], [0, 1.56, 1.36], .36, .25, c, { seg: 8 }).ball(0, 1.56, 1.36, .25, .25, .25, c, { seg: 8, ring: 5 }).tube([0, 1.52, 1.4], [0, 2.78, 1.66], .24, .16, c, { seg: 8 }).ball(0, 2.92, 1.82, .22, .21, .3, c, { seg: 9, ring: 6 }).ball(0, 2.84, 2.12, .17, .15, .22, c, { seg: 8, ring: 5 }).ball(0, 2.77, 2.27, .14, .1, .11, d, { seg: 7, ring: 4 }).ball(0, 3.1, 1.72, .15, .1, .17, d, { seg: 7, ring: 4 }); for (let i = 0; i < 4; i++) M.tube([0, 1.5 + i * .22, 1.6 + i * .03], [0, 1.28 + i * .24, 1.7 + i * .03], .12, .02, d, { seg: 5, fl: .6 });
+    for (const s of [-1, 1]) { M.tube([.16 * s, 3.02, 1.66], [.27 * s, 3.17, 1.56], .07, .02, c, { seg: 5 }); const q = M.ink; M.ink = 0; M.ball(.19 * s, 2.97, 1.95, .05, .07, .07, C.IN, { seg: 6, ring: 4 }).box(.2 * s, 3.05, 1.96, .05, .04, .16, d); M.ink = q; } M.tube([0, 2.72, 2.08], [0, 3.0, 2.06], .2, .2, C.P, { seg: 9, open: 1 }).tube([0, 2.3, 1.56], [0, 2.42, 1.585], .215, .21, C.P, { seg: 9 }).ball(0, 2.26, 1.78, .07, .13, .07, C.GO, { seg: 6, ring: 4 });
+    M.on(13, [0, 1.95, -1.16]).tube([0, 1.98, -1.12], [0, 1.2, -1.34], .06, .04, c, { seg: 5 }).ball(0, 1.12, -1.35, .09, .17, .09, d, { seg: 6, ring: 4 });
+    M.on(7); for (const s of [-1, 1]) M.box(.5 * s, 1.92, -.02, .1, .8, .92, C.P, { rot: [0, 0, .12 * s] }).box(.56 * s, 1.5, -.02, .1, .1, .96, C.GO); M.box(0, 2.26, -.02, .86, .16, .9, C.P).tube([0, 1.14, .36], [0, 2.3, .36], .56, .5, C.LE, { seg: 12, fl: .1, open: 1 });
+    rider(M, { t: C.CL, sl: C.CL, leg: C.CL, belt: C.P, arms: 'pole' }, B => {
+      under(M, C.HA); M.on(17, [0, 1.24, 0]).ball(0, 1.83, -.05, .65, .56, .62, C.CL, { seg: 12, ring: 6, a1: .55 }).tube([0, 1.98, -.04], [0, 2.1, -.05], .635, .6, C.P, { seg: 12 }).ball(0, 1.52, -.2, .6, .46, .44, C.CL, { seg: 10, ring: 6 }).tube([0, 1.6, -.4], [0, .85, -.62], .5, .42, C.CL, { seg: 8, fl: .35 }); cape(M, B, C.P, .9, .7);
+      M.on(16, [.4, 1.1, 0]).tube([.5, .88, .34], [.54, .88, .42], .36, .36, C.P, { seg: 12 }).ball(.55, .88, .42, .12, .12, .08, C.GO, { seg: 7, ring: 4 }); M.on(15, [-.62, .86, .3]).tube([-.62, -.5, .3], [-.62, 2.5, .3], .05, .045, C.WO, { seg: 5 }).tube([-.62, 2.46, .3], [-.62, 3.05, .3], .13, .01, C.ST, { seg: 4, fl: .45 }).tube([-.62, 2.3, .3], [-.62, 2.44, .3], .1, .07, C.P, { seg: 6 });
+    }, [0, 1.72, .04]);
+  });
+  mk('gunner', 'gun', M => { // long coat, tall felt cap, a row of powder flasks
+    const B = person(M, { gl: C.SK, leg: C.CL, boot: C.LE, belt: C.CL, arms: 'pole' }); under(M, C.HA);
+    M.on(0).tube([0, .34, 0], [0, .74, 0], .6, .45, C.P, { fl: .86, seg: 10 }).box(0, .56, .5, .12, .42, .06, C.GO).tube([0, 1.12, 0], [0, 1.26, 0], .4, .33, C.CL, { seg: 9 }).put([0, .96, 0], [0, 0, .62], () => { M.tube([0, -.06, 0], [0, .07, 0], .47, .47, C.LE, { seg: 12, fl: .82 }); }); for (let i = 0; i < 4; i++) M.tube([.24 - i * .15, 1.08 - i * .13, .37 + (i % 3 ? .03 : 0)], [.24 - i * .15, .86 - i * .13, .42 + (i % 3 ? .03 : 0)], .055, .065, C.WO, { seg: 6 });
+    M.on(5, [0, 1.24, 0]).tube([0, 1.86, -.02], [0, 2.04, -.02], .65, .63, C.GO, { seg: 14 }).tube([0, 2.02, -.02], [0, 2.74, .04], .58, .5, C.CL, { seg: 12 }).ball(0, 2.74, .02, .5, .16, .49, C.CL, { seg: 12, ring: 4 }).tube([0, 2.74, -.18], [0, 2.18, -.78], .5, .44, C.CL, { seg: 9, fl: .34 }).tube([0, 2.18, -.78], [0, 1.5, -.84], .44, .4, C.CL, { seg: 9, fl: .22 }).tube([0, 2.0, .6], [0, 2.62, .56], .07, .05, C.P, { seg: 5 });
+    M.on(3, [-.58, .9, .34]).box(-.58, .64, .3, .13, .62, .24, C.WO, { tz: .6 }).box(-.58, 1.45, .3, .1, 1.3, .12, C.WO).tube([-.58, .92, .38], [-.58, 2.72, .38], .075, .07, C.SD, { seg: 7 }).tube([-.58, 2.64, .38], [-.58, 2.78, .38], .1, .1, C.BR, { seg: 8 }).tube([-.58, 1.6, .36], [-.58, 1.68, .36], .105, .105, C.BR, { seg: 7 }).box(-.49, 1.0, .4, .08, .16, .14, C.BR); flame(M, -.46, 1.08, .42, .28);
+  });
+  mk('wagon', 'siege', M => { // its long side towards the enemy
+    M.on(25).box(0, .74, 0, 1.96, .16, 1.5, C.TR); for (const z of [.72, -.72]) for (const x of [-.56, .56]) { const e = Math.sign(z); M.tube([x, .5, z], [x, .5, z + .14 * e], .5, .5, C.WO, { seg: 12 }).tube([x, .5, z], [x, .5, z + .2 * e], .15, .13, C.SD, { seg: 8 }); for (const a of [0, 1.05, 2.1]) M.box(x, .5, z + .14 * e, .1, .9, .05, C.TR, { rot: [0, 0, a] }); }
+    for (let i = 0; i < 4; i++) M.box(0, 1.0 + i * .3, .66, 1.94, .27, .12, i % 2 ? C.TR : C.WO); for (const x of [-.55, .05, .6]) M.box(x, 1.75, .715, .24, .13, .06, C.IN); for (const s of [-1, 1]) M.box(.9 * s, 1.42, .68, .15, 1.45, .2, C.TR).box(.92 * s, 1.05, -.02, .1, .5, 1.3, C.WO); M.box(0, 2.1, .66, 1.96, .1, .2, C.SD);
+    for (const s of [-1, 1]) M.tube([.46 * s, 1.16, .72], [.46 * s, 1.16, .8], .34, .34, C.GO, { seg: 12 }).tube([.46 * s, 1.16, .76], [.46 * s, 1.16, .84], .28, .26, C.P, { seg: 12 }).ball(.46 * s, 1.16, .86, .1, .1, .07, C.CL, { seg: 7, ring: 4 });
+    for (let i = 0; i <= 10; i++) M.ball(-1 + i * .2, .62 - Math.sin(i / 10 * 3.14) * .16, .98, .085, .06, .06, C.SD, { seg: 6, ring: 4 });
+    for (const [x, y] of [[-.46, .1], [.44, -.12]]) M.put([x, .78, -.08], [0, y, 0], () => { M.tube([0, .35, 0], [0, 1.1, 0], .4, .3, C.P, { seg: 8 }).ball(0, 1.58, 0, .5, .46, .48, C.SK, { seg: 10, ring: 7 }); eyes(M, 1.54, .43, .88); M.ball(0, 1.72, -.03, .56, .4, .54, C.ST, { seg: 10, ring: 4, a1: .52 }).tube([0, 1.7, -.03], [0, 1.76, -.03], .72, .56, C.ST, { seg: 12 }).ball(0, 2.1, -.03, .09, .08, .09, C.GO, { seg: 6, ring: 3 }).box(-.24, 1.16, .62, .13, .15, 1.1, C.WO); for (const s of [-1, 1]) M.tube([-.24, 1.18, 1.1], [-.24 + s * .46, 1.18, .88], .05, .03, C.SD, { seg: 5 }); }, .9);
+    M.tube([.9, 1.9, .5], [.9, 3.5, .5], .05, .045, C.WO, { seg: 5 }).ball(.9, 3.54, .5, .09, .1, .09, C.GO, { seg: 6, ring: 4 }); M.on(19, [.9, 3.45, .5]).sheet(6, 2, (u, v) => [.9 + u * 1.15, 3.45 - v * .62 * (1 - u * .8) - u * .2, .5], C.P, .05);
+  });
+  mk('fire', 'over', M => { // leather apron, cloth over the mouth, a basket of pots
+    const B = person(M, { t: C.P, sl: C.P, gl: C.LE, leg: C.LE, belt: C.LE }); under(M, C.HA);
+    M.on(0).sheet(4, 2, (u, v) => [(u - .5) * .78, 1.12 - v * .88, .42 + v * .12 - (u - .5) ** 2 * .6], C.TR, .07); M.box(0, .86, .5, .42, .05, .06, C.SW); for (const s of [-1, 1]) M.tube([.26 * s, 1.1, .34], [.2 * s, 1.26, .0], .05, .05, C.LE, { seg: 5 });
+    M.on(5, [0, 1.24, 0]).ball(0, 1.82, -.05, .64, .58, .61, C.LE, { seg: 12, ring: 6, a1: .52, rot: [-.22, 0, 0] }).tube([0, 2.0, -.04], [0, 2.1, -.05], .62, .6, C.P, { seg: 12 }).ball(0, 1.46, .1, .5, .21, .47, C.P, { seg: 11, ring: 5 }).tube([.1, 1.44, -.42], [.42, 1.2, -.72], .12, .03, C.P, { seg: 5, fl: .5 }).ball(0, 1.68, -.16, .6, .5, .5, C.LE, { seg: 10, ring: 6 });
+    M.on(0).tube([0, .55, -.6], [0, 1.22, -.64], .34, .43, C.SW, { seg: 10 }).tube([0, 1.18, -.64], [0, 1.28, -.64], .46, .46, C.WO, { seg: 10 }); for (const [x, z] of [[-.17, -.56], [.2, -.6], [0, -.86]]) pot(M, x, 1.34, z, .19);
+    M.on(3, [-.4, 1.1, 0]); pot(M, -.62, 1.02, .42, .25); flame(M, -.62, 1.3, .42, .95); M.on(4, [.4, 1.1, 0]); pot(M, .54, .96, .4, .2);
+  });
+  mk('surgeon', 'slash', M => { // long robe, turban, a chest full of bandages on the back
+    const B = person(M, { t: C.CL, sl: C.CL, leg: C.CL, boot: C.LE, belt: C.P }); M.on(5, [0, 1.24, 0]).ball(0, 1.4, .34, .3, .27, .2, C.EL, { seg: 8, ring: 5 }).tube([0, 1.34, .42], [0, 1.02, .46], .17, .03, C.EL, { seg: 6 }).box(-.2, 1.94, .5, .22, .06, .08, C.EL, { rot: [0, 0, .12] }).box(.2, 1.94, .5, .22, .06, .08, C.EL, { rot: [0, 0, -.12] });
+    M.ball(0, 1.96, -.05, .64, .36, .6, C.WH, { seg: 12, ring: 6 }).ball(0, 2.2, -.06, .47, .3, .45, C.WH, { seg: 10, ring: 5 }).tube([-.5, 1.96, .28], [.42, 2.3, .24], .12, .12, C.P, { seg: 6 }).ball(0, 2.48, -.05, .12, .1, .12, C.P, { seg: 7, ring: 4 }).ball(0, 1.68, -.16, .58, .46, .46, C.EL, { seg: 10, ring: 6 });
+    M.on(0).tube([0, .18, 0], [0, .78, 0], .6, .45, C.CL, { fl: .88, seg: 10 }).tube([0, .14, 0], [0, .26, 0], .615, .6, C.P, { fl: .88, seg: 10 }).ball(0, 1.18, 0, .5, .16, .42, C.P, { seg: 10, ring: 4 }); for (const s of [-1, 1]) M.tube([.25 * s, 1.24, .22], [.24 * s, .72, .42], .06, .06, C.LE, { seg: 5 });
+    M.box(0, .98, -.66, .92, .82, .46, C.WO).box(0, 1.0, -.9, .96, .12, .04, C.LE).box(0, 1.42, -.66, .98, .1, .52, C.TR).box(0, .98, -.91, .26, .22, .05, C.GO); M.tube([-.52, 1.63, -.64], [.52, 1.63, -.64], .19, .19, C.WH, { seg: 9 }).tube([-.54, 1.63, -.64], [.54, 1.63, -.64], .07, .07, C.P, { seg: 6 }).tube([.6, .5, -.6], [.6, .86, -.6], .11, .07, C.G2, { seg: 7 }).tube([-.6, .46, -.6], [-.6, .86, -.6], .13, .13, C.PO, { seg: 7 });
+    M.on(3, [-.4, 1.1, 0]).tube([-.76, .92, .36], [-.44, .92, .42], .13, .13, C.WH, { seg: 8 }).sheet(1, 4, (u, v) => [-.7 + u * .22, .9 - v * .66, .5 + Math.sin(v * 5) * .06], C.WH, .03); M.on(4, [.4, 1.1, 0]).ball(.54, 1.0, .4, .15, .15, .15, C.G2, { seg: 8, ring: 5 }).tube([.54, 1.12, .4], [.54, 1.3, .4], .06, .075, C.WO, { seg: 6 });
+  });
+  mk('rocket', 'siege', M => { // a box full of rocket arrows on two wheels
+    for (const s of [-1, 1]) { M.on(21, [1.12 * s, .66, 0]).tube([1.06 * s, .66, 0], [1.26 * s, .66, 0], .66, .66, C.WO, { seg: 14 }).tube([1.04 * s, .66, 0], [1.32 * s, .66, 0], .2, .17, C.SD, { seg: 8 }); for (const a of [0, 1.05, 2.1]) M.box(1.27 * s, .66, 0, .05, 1.16, .13, C.TR, { rot: [a, 0, 0] }); }
+    M.on(25).tube([-1.1, .66, 0], [1.1, .66, 0], .1, .1, C.SD, { seg: 6 }); for (const s of [-1, 1]) M.tube([.62 * s, .74, .7], [.62 * s, .42, -2.1], .1, .08, C.WO, { seg: 6 }).tube([.62 * s, .7, .3], [.62 * s, 1.5, .3], .09, .09, C.WO, { seg: 6 }).tube([.62 * s, .66, -.6], [.62 * s, 1.1, -.5], .09, .09, C.WO, { seg: 6 }); M.box(0, .44, -2.02, 1.5, .12, .14, C.TR).box(0, .0, -1.9, .1, .9, .1, C.WO);
+    M.put([0, 1.62, .1], [-.5, 0, 0], () => { M.box(0, 0, 0, 1.9, 1.12, 1.3, C.TR, { cols: { 2: C.IN } }); for (const y of [-.58, .58]) M.box(0, y, 0, 2.04, .1, 1.42, C.P); for (const x of [-.97, .97]) M.box(x, 0, 0, .1, 1.2, 1.42, C.P); for (const x of [-.97, .97]) for (const y of [-.58, .58]) M.box(x, y, .68, .18, .18, .1, C.GO); for (let j = 0; j < 5; j++) for (let i = 0; i < 8; i++) { const x = -.77 + i * .22, y = -.42 + j * .21, k = .86 + ((i * 7 + j * 5) % 4) * .05, q = M.ink; M.ink = .6; M.tube([x, y, .6], [x, y, k], .032, .032, C.SW, { seg: 4 }).tube([x, y, k], [x, y, k + .22], .062, .01, C.ST, { seg: 4 }); M.ink = q; } });
+    M.put([1.95, 0, -.75], [0, -.35, 0], () => { const k = M.on; M.on = (b, p) => k.call(M, 25, p); person(M, { t: C.P, sl: C.CL, belt: C.CL, leg: C.CL }); under(M, C.HA); M.ball(0, 1.92, -.03, .62, .42, .6, C.IN, { seg: 11, ring: 4, a1: .5 }).tube([0, 1.9, -.03], [0, 1.96, -.03], .86, .8, C.IN, { seg: 14 }).tube([-.62, .55, .34], [-.62, 1.55, .42], .05, .06, C.WO, { seg: 5 }); flame(M, -.62, 1.55, .42, .9); M.on = k; });
   });
   mk('guard', 'slash', M => { const B = person(M, { plate: C.ST, sl: C.SD, gl: C.SD, leg: C.SD, belt: C.GO, pads: C.ST }); under(M, C.HA); nasal(M, B, C.CL, C.PD); cape(M, B, C.PD, .9, .66); round(M, B, .5, C.GO); sword(M, B, 1.3, .16, 1); });
   mk('banner', 'flag', M => { const B = person(M, { plate: C.ST, sl: C.SD, gl: C.SD, leg: C.SD, belt: C.GO, pads: C.ST, arms: 'pole' }); under(M, C.HA); nasal(M, B, C.GO, C.PD); cape(M, B, C.P, .95, .7); M.on(0).tube([-.58, .1, .34], [-.58, 5.0, .34], .07, .06, C.WO, { seg: 6 }).ball(-.58, 5.08, .34, .16, .2, .16, C.GO, { seg: 7, ring: 5 }).tube([-.58, 4.85, .34], [1.3, 4.85, .34], .045, .045, C.GO, { seg: 5 }); M.on(19, [-.55, 4.8, .34]).sheet(8, 3, (u, v) => [-.55 + u * 2.05, 4.8 - v * 1.55 * (1 - .0 * u), .34], C.P, .05).sheet(8, 1, (u, v) => [-.55 + u * 2.05, 3.42 - v * .16, .34], C.GO, .08); M.sheet(3, 2, (u, v) => [.1 + u * .9, 4.5 - v * .9, .34], C.CL, .09); M.sheet(2, 1, (u, v) => [.32 + u * .46, 4.28 - v * .46, .34], C.GO, .12); });
@@ -1610,6 +1895,10 @@ function buildModels(R) {
   const fly = (id, fn) => mk(id, 100, fn);
   fly('arrow', M => { M.tube([0, 0, -.75], [0, 0, .7], .04, .04, C.WO, { seg: 4 }).tube([0, 0, .66], [0, 0, 1.0], .1, .01, C.ST, { seg: 4 }).box(0, 0, -.66, .24, .04, .28, C.WH).box(0, 0, -.66, .04, .24, .28, C.WH); });
   fly('bolt', M => { M.tube([0, 0, -.5], [0, 0, .45], .055, .055, C.WO, { seg: 4 }).tube([0, 0, .42], [0, 0, .8], .12, .01, C.SD, { seg: 4 }).box(0, 0, -.42, .22, .04, .22, C.P); });
+  fly('jav', M => { M.tube([0, 0, -1.1], [0, 0, .85], .05, .05, C.WO, { seg: 5 }).tube([0, 0, .82], [0, 0, 1.4], .1, .01, C.ST, { seg: 5 }).box(0, 0, -.1, .13, .13, .3, C.P); });
+  fly('ball', M => { M.ball(0, 0, 0, .13, .13, .17, C.IN, { seg: 6, ring: 4 }); M.ink = 0; M.tube([0, 0, -1.7], [0, 0, -.12], .01, .08, C.GO, { seg: 5 }); });
+  fly('pot', M => { pot(M, 0, 0, 0, .27); flame(M, 0, .3, 0, 1.1); });
+  fly('rkt', M => { M.tube([0, 0, -.85], [0, 0, .8], .04, .04, C.SW, { seg: 4 }).tube([0, 0, .78], [0, 0, 1.12], .1, .01, C.ST, { seg: 4 }).tube([0, 0, .05], [0, 0, .6], .1, .1, C.P, { seg: 6 }); M.ink = 0; M.tube([0, 0, .05], [0, 0, -.95], .12, .01, C.FI, { seg: 6 }).tube([0, 0, .04], [0, 0, -.5], .07, .01, C.GO, { seg: 5 }); });
   fly('stone', M => { M.ball(0, 0, 0, .8, .72, .76, C.RO, { seg: 7, ring: 5 }); });
 
   /* scenery */
@@ -1700,7 +1989,7 @@ class Scene {
     for (const e of list) {
       const y = e.x === undefined ? 0 : landH(this.land, e.x, e.z);
       switch (e.k) {
-        case 'hit': { const c = e.kind === 'arrow' || e.kind === 'bolt' ? [1, 1, 1] : [1, .86, .25]; this.part(1, e.x, y + e.y, e.z, e.big ? 1.15 : .62, c, .22, { r: Math.random() * 3 }); if (e.kind === 'cut' || e.kind === 'crush') { if (Math.random() < .5) this.part(2, e.x, y + e.y + .2, e.z, e.big ? 1.9 : 1.25, [1, 1, 1], .2, { r: Math.random() * 6.28 }); } sfx(e.kind === 'arrow' || e.kind === 'bolt' ? 'tok' : e.big ? 'slam' : 'clash', e.x); break; }
+        case 'hit': { const dart = ['arrow', 'bolt', 'jav', 'ball', 'rkt'].includes(e.kind), c = dart ? [1, 1, 1] : [1, .86, .25]; this.part(1, e.x, y + e.y, e.z, e.big ? 1.15 : .62, c, .22, { r: Math.random() * 3 }); if (e.kind === 'cut' || e.kind === 'crush') { if (Math.random() < .5) this.part(2, e.x, y + e.y + .2, e.z, e.big ? 1.9 : 1.25, [1, 1, 1], .2, { r: Math.random() * 6.28 }); } sfx(dart ? 'tok' : e.big ? 'slam' : 'clash', e.x); break; }
         case 'block': this.part(1, e.x, y + e.y, e.z, .5, [.75, .9, 1], .16, { r: Math.random() * 3 }); sfx('ting', e.x); break;
         case 'dead': this.dust(e.x, e.z, 3, 1.1); break;
         case 'charge': this.part(5, e.x, y + 1.4, e.z, 4.2, [1, 1, 1], .35); this.dust(e.x, e.z, 4, 1.3); for (let i = 0; i < 4; i++) this.part(1, e.x + (Math.random() - .5) * 2, y + 1 + Math.random() * 1.6, e.z + (Math.random() - .5) * 2, .9, [1, .9, .3], .25, { r: Math.random() * 3 }); this.shake = Math.min(1, this.shake + .16); if (e.s.u.charge > 60) this.say('Charge!', e.x, y + 4, e.z, e.s.side); sfx('slam', e.x); break;
@@ -1716,8 +2005,18 @@ class Scene {
         case 'flagdown': this.say('The flag is down', e.s.cx, 5, e.s.cz, 2 + e.s.side); break;
         case 'stomp': this.ring(3, e.x, e.z, 3.6, [1, .96, .85], .4, .9); this.dust(e.x, e.z, 4, 1.2); this.shake = Math.min(1, this.shake + .12); sfx('thud', e.x); break;
         case 'boom': this.ring(3, e.x, e.z, 5.4, [1, .95, .8], .5, 1); this.ring(4, e.x, e.z, 2.8, [.25, .2, .18], 9, .5); this.dust(e.x, e.z, 11, 1.9); for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 5; this.part(4, e.x, y + .6, e.z, .18 + Math.random() * .16, [.42, .36, .34], .8, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 5 + Math.random() * 5, g: 16 }); } this.shake = Math.min(1, this.shake + .55); if (e.n > 4) this.say(e.n + ' hit!', e.x, y + 4, e.z, 4, 1); sfx('boom', e.x); break;
-        case 'stick': if (this.stuck.length > 130) this.stuck.splice(0, 20); this.stuck.push({ id: e.k2 || (e.k === 'stick' ? 'arrow' : 'bolt'), x: e.x, y: y + .35, z: e.z, yaw: Math.atan2(e.dx, e.dz), t: 0 }); break;
-        case 'shoot': sfx(e.kind === 'stone' ? 'fling' : e.kind === 'bolt' ? 'snap' : 'twang', e.x); if (e.kind === 'stone') this.dust(e.x, e.z, 4, 1.2); break;
+        case 'stick': if (this.stuck.length > 130) this.stuck.splice(0, 20); this.stuck.push({ id: e.id, x: e.x, y: y + .35, z: e.z, yaw: Math.atan2(e.dx, e.dz), t: 0 }); break;
+        case 'shoot': sfx({ stone: 'fling', bolt: 'snap', jav: 'throw', pot: 'throw', ball: 'bang' }[e.kind] || 'twang', e.x); if (e.kind === 'stone') this.dust(e.x, e.z, 4, 1.2);
+          if (e.kind === 'ball') { const a = Math.sin(e.yaw), b = Math.cos(e.yaw); this.part(1, e.x + a * 2.2, e.y, e.z + b * 2.2, .95, [1, .8, .2], .14, { r: Math.random() * 3 }); for (let i = 0; i < 3; i++) this.part(0, e.x + a * (2.2 + i * .5), e.y + .1, e.z + b * (2.2 + i * .5), .55 + Math.random() * .4, [.95, .95, .98], 1.5 + Math.random() * .8, { vx: a * 2.2 + .5, vz: b * 2.2, vy: .7 + Math.random() * .5, a: .8, gr: 1.3 }); } break;
+        case 'flames': this.ring(4, e.x, e.z, 2.3, [.2, .13, .1], 11, .55); for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2.4; this.part(7, e.x, y + .7, e.z, .7 + Math.random() * .6, [1, .5, .1], .5 + Math.random() * .3, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1.6, a: Math.random() }); } sfx('whoof', e.x); break;
+        case 'salvo': this.say('Rockets!', e.x, y + 5, e.z, e.s.side, 1); this.shake = Math.min(1, this.shake + .35); for (let i = 0; i < 12; i++) this.part(0, e.x + (Math.random() - .5) * 3, y + 1.6, e.z + (Math.random() - .5) * 3, .9 + Math.random() * .7, [.95, .94, .97], 2 + Math.random(), { vx: (Math.random() - .5) * 3, vz: (Math.random() - .5) * 3, vy: 1.2, a: .85, gr: 1.6 }); for (let i = 0; i < 4; i++) setTimeout(() => sfx('whoosh', e.x), i * 420); break;
+        case 'pop': this.part(1, e.x, y + .7, e.z, .8, [1, .75, .2], .18, { r: Math.random() * 3 }); if (Math.random() < .5) this.part(0, e.x, y + .6, e.z, .5, [.9, .88, .9], .6, { vy: 1, a: .7, gr: 1 }); sfx('pop', e.x); break;
+        case 'pin': if (e.s.pins === Math.ceil(e.s.n0 * .45)) this.say('Shields pinned!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4, e.s.cz, 1 - e.s.side); break;
+        case 'stink': this.say('That smell!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 5, e.s.cz, 2 + e.s.side); for (let i = 0; i < 5; i++) this.part(0, e.s.cx + (Math.random() - .5) * 4, 2.4, e.s.cz + (Math.random() - .5) * 4, .5, [.72, .82, .42], 1.1, { vy: 1, a: .7, gr: 1 }); sfx('neigh', e.s.cx); break;
+        case 'jump': this.say(e.s.u.beast ? 'It shies!' : 'They shy!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + (e.s.u.beast ? 6.6 : 5), e.s.cz, 2 + e.s.side); sfx(e.s.u.beast ? 'roar' : 'neigh', e.s.cx); break;
+        case 'crash': this.dust(e.x, e.z, 5, 1.3); this.part(1, e.x, y + 1.4, e.z, 1.2, [1, .9, .5], .25, { r: Math.random() * 3 }); this.shake = Math.min(1, this.shake + .1); sfx('slam', e.x); break;
+        case 'heal': this.part(8, e.x, y + 2.9, e.z, .34, [.2, .78, .36], .8, { vy: 1.1 }); break;
+        case 'stand': this.part(5, e.x, y + 1.2, e.z, 1.7, [.75, 1, .8], .5); for (let i = 0; i < 3; i++) this.part(8, e.x + (i - 1) * .7, y + 2.2 + (i % 2) * .5, e.z, .36, [.2, .78, .36], .9, { vy: 1.3 }); this.say('Back on his feet!', e.x, y + 4, e.z, e.side); break;
         case 'skill': if (e.skill === 'rain') this.ring(5, e.x, e.z, 7, [1, 1, 1], 3.4, .9); break;
       }
     }
@@ -1727,7 +2026,7 @@ class Scene {
   man(m, al, dt) {
     const u = m.u, s = m.s, R = this.R; let x = m.px + (m.x - m.px) * al, z = m.pz + (m.z - m.pz) * al, yaw = m.pyaw + wrapA(m.yaw - m.pyaw) * al; const y = landH(this.land, x, z);
     const run = clamp(m.mv / (u.speed * .9), 0, 1.25), at = m.atk > 0 ? 1 - m.atk / .5 : 0; m.wa = (m.wa || 0) + (run - (m.wa || 0)) * Math.min(1, dt * 10);
-    const want = u.range ? (s.shoot && !s.fall ? 1 : 0) : (m.mel > 0 || s.o === 'hold' && s.nd < 15 || s.nd < 11 || m.run > 5) && s.state !== 'rout' ? 1 : 0; m.aim = (m.aim || 0) + (want - (m.aim || 0)) * Math.min(1, dt * 7);
+    const want = u.range && s.ammo > 0 ? (s.shoot && !s.fall ? 1 : 0) : (m.mel > 0 || s.o === 'hold' && s.nd < 15 || s.nd < 11 || m.run > 5) && s.state !== 'rout' ? 1 : 0; m.aim = (m.aim || 0) + (want - (m.aim || 0)) * Math.min(1, dt * 7);
     const pan = s.state === 'rout' ? 1 : 0; m.pan = (m.pan || 0) + (pan - (m.pan || 0)) * Math.min(1, dt * 6);
     let d = 0; if (m.dead) { d = Math.min(1, m.dt / 1.4 + .001); const l = Math.hypot(m.fx || 0, m.fz || 0) || 1, k = Math.min(1, m.dt * 3) * (u.horse ? .4 : .9); x += (m.fx || 0) / l * k; z += (m.fz || 0) / l * k; if (!u.horse && !u.beast) yaw = Math.atan2(-(m.fx || 0), -(m.fz || 1)); }
     const pk = s.pop === undefined || s.pop >= 1 ? 1 : s.pop <= 0 ? .01 : 1 + 1.9 * Math.pow(s.pop - 1, 3) + .9 * Math.pow(s.pop - 1, 2), hop = s.pop < 1 ? (1 - s.pop) * 2.2 : 0;
@@ -1745,13 +2044,15 @@ class Scene {
     let n = 0; const F2 = this.flat, push = (x, y, z, s, r, k, t, asp, c, a) => { if (n >= 400) return; const i = n++ * 12; F2[i] = x; F2[i + 1] = y; F2[i + 2] = z; F2[i + 3] = s; F2[i + 4] = r; F2[i + 5] = k; F2[i + 6] = t; F2[i + 7] = asp; F2[i + 8] = c[0]; F2[i + 9] = c[1]; F2[i + 10] = c[2]; F2[i + 11] = a; };
     if (o.marks) for (const m of o.marks) push(m.x, landH(this.land, m.x, m.z) + .06, m.z, m.s, m.r || 0, m.k, m.t || 0, m.asp || 1, m.c, m.a);
     for (let i = this.rings.length - 1; i >= 0; i--) { const q = this.rings[i]; q.t += dt; const t = q.t / q.life; if (t >= 1) { this.rings.splice(i, 1); continue; } push(q.x, q.y, q.z, q.s, q.r, q.k, q.k === 3 ? t : 0, 1, q.c, q.k === 4 ? q.a * (1 - t) : q.k === 5 ? q.a * Math.min(1, (1 - t) * 4) : q.a); }
+    if (o.battle) for (const f of o.battle.fires) push(f.x, landH(this.land, f.x, f.z) + .1, f.z, f.r * 1.18, f.x, 6, 0, 1, [1, 1, 1], Math.min(1, (f.T - f.t) * 1.2) * .95);
     R.fxPass(C, F2, n, true);
     // models
     R.begin(); const e = C.eye, f = C.f; for (const d of this.dec) { const dx = d.x - e[0], dy = d.y - e[1], dz = d.z - e[2], al = dx * f[0] + dy * f[1] + dz * f[2]; if (al < (d.id === 'tree' || d.id === 'pine' || d.id === 'tent' || d.id === 'pole' ? 34 : 4) && !(this.low && al > 6)) continue; if (o.clear && (d.id === 'tuft' || d.id === 'flower') && Math.abs(d.x) < 22 && Math.abs(d.z) > 12 && Math.abs(d.z) < 34) continue; R.inst(d.id, d.x, d.id === 'hillfar' ? -3 : d.y, d.z, d.yaw, 0, 0, 0, 0, 0, 0, d.s, d.team, 0, d.sd, 0, 0); }
     const B = o.battle; if (B) { for (const m of B.men) if (!m.out && m.s.uid !== o.hide) this.man(m, o.al === undefined ? 1 : o.al, dt);
-      for (const p of B.pr) { const t = clamp((p.t + (o.al || 0) / 30) / p.T, 0, 1), h = q => p.y0 + (p.y1 - p.y0) * q + p.arc * 4 * q * (1 - q) * .55, x = p.x0 + (p.x1 - p.x0) * t, z = p.z0 + (p.z1 - p.z0) * t, y = h(t), y2 = h(Math.min(1, t + .02)), l = Math.hypot(p.x1 - p.x0, p.z1 - p.z0) * .02; R.inst(p.k === 'stone' ? 'stone' : p.k, x, y, z, Math.atan2(p.x1 - p.x0, p.z1 - p.z0), p.k === 'stone' ? this.t * 7 : Math.atan2(y - y2, l), 0, 0, 0, 0, 0, p.k === 'stone' ? .95 : 1.25, p.side, 0, 0, 0, 0); if (p.k === 'stone' && Math.random() < dt * 30) this.part(0, x, y, z, .4, [1, 1, 1], .35, { a: .5 }); } }
+      for (const p of B.pr) { const t = clamp((p.t + (o.al || 0) / 30) / p.T, 0, 1), h = q => p.y0 + (p.y1 - p.y0) * q + p.arc * 4 * q * (1 - q) * .55, x = p.x0 + (p.x1 - p.x0) * t, z = p.z0 + (p.z1 - p.z0) * t, y = h(t), y2 = h(Math.min(1, t + .02)), l = Math.hypot(p.x1 - p.x0, p.z1 - p.z0) * .02; const roll = p.k === 'stone' || p.k === 'pot'; R.inst(p.k, x, y, z, Math.atan2(p.x1 - p.x0, p.z1 - p.z0), roll ? this.t * 7 : Math.atan2(y - y2, l), 0, 0, 0, 0, 0, p.k === 'stone' ? .95 : 1.25, p.side, 0, 0, 0, 0); if (p.k === 'stone' && Math.random() < dt * 30) this.part(0, x, y, z, .4, [1, 1, 1], .35, { a: .5 }); if (p.k === 'pot' && Math.random() < dt * 26) this.part(7, x, y + .3, z, .4, [1, .5, .1], .35, { a: Math.random() }); if (p.k === 'rkt' && Math.random() < dt * 11) this.part(0, x, y, z, .34, [.96, .95, .98], .9, { a: .7, gr: 1.4 }); }
+      for (const f of B.fires) if (Math.random() < dt * 13) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * f.r * .9, k = Math.min(1, (f.T - f.t) * .6); this.part(7, f.x + Math.cos(a) * d, landH(this.land, f.x, f.z) + .5 + .4 * k, f.z + Math.sin(a) * d, (.5 + Math.random() * .65) * k, [1, .5, .1], .4 + Math.random() * .35, { vy: 1.5, a: Math.random() }); if (Math.random() < .12) this.part(0, f.x, landH(this.land, f.x, f.z) + 1.6, f.z, .6, [.34, .31, .36], 1.6, { vy: 2, vx: .6, a: .5, gr: 1.6 }); } }
     if (o.extra) for (const q of o.extra) R.inst(q.id, q.x, q.y === undefined ? landH(this.land, q.x, q.z) : q.y, q.z, q.yaw, q.ph || 0, q.wa || 0, q.at || 0, q.gd || 0, 0, q.fl || 0, q.s || 1, q.team, q.aim || 0, q.sd, 0, q.ch || 0);
-    for (let i = this.stuck.length - 1; i >= 0; i--) { const a = this.stuck[i]; a.t += dt; if (a.t > 9) { this.stuck.splice(i, 1); continue; } R.inst('arrow', a.x, a.y - Math.max(0, a.t - 8) * .8, a.z, a.yaw, .95, 0, 0, 0, 0, 0, 1.15, 0, 0, 0, 0, 0); }
+    for (let i = this.stuck.length - 1; i >= 0; i--) { const a = this.stuck[i]; a.t += dt; if (a.t > 9) { this.stuck.splice(i, 1); continue; } R.inst(a.id, a.x, a.y - Math.max(0, a.t - 8) * .8, a.z, a.yaw, .95, 0, 0, 0, 0, 0, 1.15, 0, 0, 0, 0, 0); }
     R.toonAll(C, this.lite);
     // particles in the air
     let k = 0; const A = this.arr; if (!STILL && (this.ln === 'autumn' || this.ln === 'snow' || this.ln === 'meadow') && Math.random() < dt * (this.ln === 'snow' ? 26 : 5)) this.part(6, (Math.random() - .5) * 70, 9 + Math.random() * 8, (Math.random() - .5) * 70, this.ln === 'snow' ? .16 : .2, this.ln === 'snow' ? [1, 1, 1] : this.ln === 'autumn' ? [.9, .5, .2] : [1, .85, .9], 6, { vx: 1.4, vy: -1.6, vz: .6, vr: 2, a: .95 });
@@ -1770,7 +2071,7 @@ class Scene {
   thumb(id, team, size = 200, o = {}) {
     const gl = this.R.gl, S = size * 2; if (!this.fb || this.fs !== S) { this.fs = S; this.fb = gl.createFramebuffer(); const t = gl.createTexture(), r = gl.createRenderbuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, S, S); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, r); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, S, S); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-    const u = U[id], K = ({ catapult: [1.25, 5.6], elephant: [2.95, 8.8], banner: [2.35, 6.2], lancer: [2.0, 6.2], scout: [1.75, 4.7], harcher: [1.85, 4.9], kaze: [2.1, 6.2], spear: [1.5, 4.2], levy: [1.35, 3.5] })[id] || (u && u.cmd ? [1.35, 3.4] : [1.28, 3.2]), yaw = o.yaw === undefined ? (team ? -.5 : .5) : o.yaw, y = K[0], h = K[1], d = h / 2 / Math.tan(.17), e = [0, y + d * .16, d], V = M4.look(e, [0, y, 0]), vp = M4.mul(M4.persp(.34, 1, 1, 100, 0, 0), V), old = this.R.env;
+    const u = U[id], K = ({ catapult: [1.25, 5.6], elephant: [2.95, 8.8], banner: [2.35, 6.2], lancer: [2.0, 6.2], scout: [1.75, 4.7], harcher: [1.85, 4.9], kaze: [2.1, 6.2], spear: [1.5, 4.2], levy: [1.35, 3.5], javelin: [1.42, 3.5], pike: [1.85, 4.5], camel: [2.15, 5.7], gunner: [1.55, 3.7], wagon: [1.75, 4.3], fire: [1.36, 3.4], surgeon: [1.36, 3.4], rocket: [1.3, 4.7] })[id] || (u && u.cmd ? [1.35, 3.4] : [1.28, 3.2]), yaw = o.yaw === undefined ? (team ? -.5 : .5) : o.yaw, y = K[0], h = K[1], d = h / 2 / Math.tan(.17), e = [0, y + d * .16, d], V = M4.look(e, [0, y, 0]), vp = M4.mul(M4.persp(.34, 1, 1, 100, 0, 0), V), old = this.R.env;
     this.R.env = Object.assign({}, old, { t: o.t || 1.3, L: V3.norm([-.45, .75, .5]), shade: [.62, .6, .84], sun: [1, 1, 1], fogD: 900 }); this.R.begin(); this.R.inst(id, 0, 0, 0, yaw, o.ph || 0, o.wa || 0, o.at || 0, 0, 0, 0, 1, team, o.aim === undefined ? (id === 'archer' || id === 'haru' || id === 'harcher' || id === 'crossbow' ? 1 : 0) : o.aim, ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[id] || o.seed || .31, 0, 0); this.R.toonAll({ vp, eye: e, right: [1, 0, 0], up: [0, 1, 0], ink: .0062 }, true); this.R.env = old;
     const b = new Uint8Array(S * S * 4); gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), im = x.createImageData(S, S); for (let j = 0; j < S; j++) im.data.set(b.subarray((S - 1 - j) * S * 4, (S - j) * S * 4), j * S * 4); x.putImageData(im, 0, 0); const q = document.createElement('canvas'); q.width = q.height = size; const z = q.getContext('2d'); z.imageSmoothingQuality = 'high'; z.drawImage(c, 0, 0, size, size); return q;
   }
@@ -1824,13 +2125,19 @@ const snd = {
   tone(f0, f1, dur, g, type = 'sine', at = 0) { const x = this.x, t = x.currentTime + at, o = x.createOscillator(), v = x.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0006, t + dur); o.connect(v); v.connect(this.out); o.start(t); o.stop(t + dur + .02); this.hold(dur + at); },
   hold(d) { this.live++; setTimeout(() => this.live--, d * 1000 + 40); },
   play(k) {
-    if (!this.on || !this.x || this.x.state !== 'running' || this.live > 26) return; const now = this.x.currentTime, gap = { clash: .055, ting: .07, tok: .05, twang: .05, slam: .09, thud: .12, boom: .12, rout: .5, snap: .06 }[k] || .03; if (now - (this.t[k] || 0) < gap) return; this.t[k] = now; const r = Math.random();
+    if (!this.on || !this.x || this.x.state !== 'running' || this.live > 26) return; const now = this.x.currentTime, gap = { clash: .055, ting: .07, tok: .05, twang: .05, slam: .09, thud: .12, boom: .12, rout: .5, snap: .06, bang: .05, pop: .045, whoof: .1, whoosh: .12, throw: .05, neigh: .5 }[k] || .03; if (now - (this.t[k] || 0) < gap) return; this.t[k] = now; const r = Math.random();
     switch (k) {
       case 'clash': this.noise(3200 + r * 2200, 2400, 1.4, .07, .1); this.tone(1700 + r * 1500, 1500 + r * 1200, .13, .03, 'triangle'); break;
       case 'ting': this.tone(2500 + r * 900, 2400 + r * 800, .16, .035); break;
       case 'tok': this.noise(700, 300, .8, .06, .13, 'lowpass'); break;
       case 'twang': this.noise(1500 + r * 600, 420, 1.1, .13, .045); break;
       case 'snap': this.noise(2600, 900, .7, .05, .09); this.tone(380, 120, .06, .07, 'triangle'); break;
+      case 'bang': this.noise(1500, 140, .5, .24, .34, 'lowpass'); this.tone(150, 40, .13, .26); this.noise(5200, 1800, .6, .04, .16); break;
+      case 'pop': this.noise(1900 + r * 1400, 380, .7, .09, .12); break;
+      case 'whoosh': this.noise(900 + r * 400, 4200, .9, .5, .13); this.noise(380, 1200, .7, .42, .1); break;
+      case 'whoof': this.noise(240, 1300, .6, .34, .2, 'lowpass'); this.noise(2600, 1200, .5, .5, .035); break;
+      case 'throw': this.noise(700 + r * 300, 1700, 1.3, .1, .05); break;
+      case 'neigh': for (let i = 0; i < 4; i++) this.tone(980 - i * 110 + r * 60, 820 - i * 110, .09, .045, 'sawtooth', i * .075); break;
       case 'fling': this.noise(260, 900, 1.2, .34, .16); this.tone(90, 60, .2, .14); break;
       case 'slam': this.tone(130, 46, .18, .26); this.noise(900, 200, .6, .13, .16, 'lowpass'); break;
       case 'thud': this.tone(74, 34, .26, .34); break;
@@ -1858,7 +2165,7 @@ const snd = {
 
   const G = { scr: 'menu', mode: 'demo', lv: 1, turn: 0, plan: [[], []], gold: 0, land: {}, look: 'meadow', roster: SHOP, cmds: CMDS, B: null, acc: 0, al: 1, speed: 1, paused: false, slow: 0, pick: null, sel: -1, foe: -1, drag: null, hov: null, aim: -1, uid: 1, notes: [], note: 0, hint: 0, t: 0, over: 0, cur: null, see: 0, seed: 1 };
   let S; try { S = new Scene($('gl'), $('ov')); } catch (e) { document.body.innerHTML = '<p style="padding:24px;background:#fff;height:100%;margin:0">This game draws its battlefield with WebGL 2, and this browser does not offer it. An up-to-date Safari, Chrome or Firefox will run it.</p>'; throw e; }
-  const name = t => U[t].name, coin = '<span class="coin"></span>';
+  const count = u => u.men + ' ' + (u.many || 'men'), name = t => U[t].name, coin = '<span class="coin"></span>';
   const landName = { hill: 'Hill', wood: 'Woods', marsh: 'Mud' };
   const LANDS = [null, { n: 'Open field', l: {}, k: 'meadow' }, { n: 'Hill in the middle', l: { hill: [{ x: 0, z: 0, r: 15, h: 3.6 }] }, k: 'meadow' }, { n: 'Woods on the wings', l: { wood: [{ x: -17, z: 0, r: 9 }, { x: 17, z: 0, r: 9 }] }, k: 'autumn' }, { n: 'Mud in the middle', l: { marsh: [{ x: 0, z: 0, r: 15, rz: 6 }] }, k: 'steppe' }, { n: 'Snow', l: {}, k: 'snow' }];
 
@@ -1891,10 +2198,10 @@ const snd = {
   const say = t => { $('say').innerHTML = `<span class="out" data-t="${t}">${t}</span>`; };
 
   /* ---------- title screen: a real battle runs behind it ---------- */
-  const DEMO = [[['.pshsp.', '..aaa..', 'L..1..L'], ['L.sks.L', '.xa.ax.', '...3...']], [['e.shs.e', '.aa.aa.', '...2...'], ['.ppppp.', '.cs.sc.', 'r..4..r']], [['.hkkkh.', '..aba..', 'r.x1x.r'], ['q.hsh.q', '.xaaax.', '...3...']]];
+  const DEMO = [[['.pshsp.', '..aaa..', 'L..1..L'], ['L.sks.L', '.xa.ax.', '...3...']], [['e.shs.e', '.aa.aa.', '...2...'], ['.ppppp.', '.cs.sc.', 'r..4..r']], [['.hkkkh.', '..aba..', 'r.x1x.r'], ['q.hsh.q', '.xaaax.', '...3...']], [['m.shs.m', '.iigii.', '..a4a..'], ['e.sjs.e', '.f.h.f.', '...2...']], [['j.w.w.j', '.sgsgs.', '..u1u..'], ['.lllll.', 'L.sks.L', '.o.3.o.']]];
   const toMenu = () => { G.scr = 'menu'; G.mode = 'demo'; show('menu'); names(); demo(); };
-  const won1 = () => Object.keys(save.stars).length > 0, names = () => { const o = nextLevel(); $('nextName').textContent = Save.state === 'load' && !won1() ? 'Looking for your progress…' : o ? `Battle ${o.n}: ${o.name}` : 'All twelve battles won'; };
-  const demo = () => { G.dn = ((G.dn === undefined ? -1 : G.dn) + 1) % 3; const a = DEMO[G.dn], lk = ['meadow', 'steppe', 'autumn'][G.dn]; G.land = {}; G.look = lk; S.look(lk, {}); const T = SHOP.filter(knows), K = CMDS.filter(knows); start([tame(readArmy(a[0]), T, K), tame(readArmy(a[1]), T, K)], [true, true]); G.speed = 1; G.demoT = 0; menuCam(0); };
+  const won1 = () => Object.keys(save.stars).length > 0, names = () => { const o = nextLevel(); $('nextName').textContent = Save.state === 'load' && !won1() ? 'Looking for your progress…' : o ? `Battle ${o.n}: ${o.name}` : `All ${LEVELS.length} battles won`; };
+  const demo = () => { const T = SHOP.filter(knows), K = CMDS.filter(knows), N = DEMO.slice(0, 3).concat(DEMO.slice(3).filter(d => d.flat(2).join('').match(/[jimgwfuo]/g).filter(c => T.includes(LET[c])).length > 2)); G.dn = ((G.dn === undefined ? -1 : G.dn) + 1) % N.length; const a = N[G.dn], lk = ['meadow', 'steppe', 'autumn', 'steppe', 'dusk'][DEMO.indexOf(a)]; G.land = {}; G.look = lk; S.look(lk, {}); start([tame(readArmy(a[0]), T, K), tame(readArmy(a[1]), T, K)], [true, true]); G.speed = 1; G.demoT = 0; menuCam(0); };
   const menuCam = sp => { const c = { T: [0, 3, 2], yaw: wide() ? .5 : .24, pitch: wide() ? .2 : .25, d: wide() ? 46 : 66, fov: .62, ox: 0, oy: wide() ? -.12 : .04 }; S.to(c, sp); };
   const nextLevel = () => LEVELS.find(l => !save.stars[l.n]);
   const wide = () => S.w > S.h * 1.1;
@@ -1913,11 +2220,11 @@ const snd = {
   };
   /* puts a player back where he was, if his progress is gone */
   const restore = () => {
-    const now = nextLevel(); sheet(`<h2>Which battle had you reached?</h2><p>The battles before it count as won with one star, and their troops join you. Only use this if you really got that far. It spoils the surprises.</p><div class="rs">${LEVELS.filter(l => l.n > now.n).map(l => `<button data-r="${l.n}">${l.n}</button>`).join('')}<button data-r="13" class="all">I had won them all</button></div>`);
+    const now = nextLevel(); sheet(`<h2>Which battle had you reached?</h2><p>The battles before it count as won with one star, and their troops join you. Only use this if you really got that far. It spoils the surprises.</p><div class="rs">${LEVELS.filter(l => l.n > now.n).map(l => `<button data-r="${l.n}">${l.n}</button>`).join('')}<button data-r="${LEVELS.length + 1}" class="all">I had won them all</button></div>`);
     for (const b of $('sheet').querySelectorAll('[data-r]')) b.onclick = () => { for (let i = 1; i < +b.dataset.r; i++) if (!save.stars[i]) save.stars[i] = 1; keep(); snd.play('place'); closeSheet(); openList(); };
   };
   const level = n => {
-    const L = LEVELS[n - 1]; Object.assign(G, { mode: 'camp', lv: n, gold: L.gold, land: L.land || {}, look: L.look, roster: troopsUpTo(n), cmds: cmdsUpTo(n), turn: 0, see: 0, hint: 0, seed: 1 + Math.random() * 1e6 | 0 });
+    const L = LEVELS[n - 1]; Object.assign(G, { mode: 'camp', lv: n, gold: L.gold, land: L.land || {}, look: L.look, roster: [...L.give, ...troopsUpTo(n).filter(t => !L.give.includes(t))], cmds: cmdsUpTo(n), turn: 0, see: 0, hint: 0, seed: 1 + Math.random() * 1e6 | 0 });
     G.plan = [fitGold(save.forms[n] || []), readArmy(L.red, L.ord).squads.map(q => Object.assign(q, { i: G.uid++ }))]; deploy(0);
     const news = n > reached() ? arrivals(n) : []; if (n > reached()) { save.seen = n; keep(); } news.length ? reveal(news, () => brief(1)) : brief();
   };
@@ -1986,7 +2293,7 @@ const snd = {
   const panel = () => { // the squad you tapped, yours or theirs
     const mine = G.sel >= 0 ? G.plan[G.turn][G.sel] : null, foe = G.foe >= 0 ? G.plan[1 - G.turn][G.foe] : null, q = mine || foe; $('cards').hidden = !!q; $('squad').hidden = !q; if (!q) { G.path = null; return; }
     const u = U[q.t], o = q.o || u.order || 'advance', sd = mine ? G.turn : 1 - G.turn;
-    html($('squad'), `<div class="sqh">${cv(q.t, sd)}<div><b>${u.name}</b><span>${mine ? (u.cmd ? u.title : `${u.men > 1 ? u.men + ' men, ' : ''}${u.cost} gold`) : u.cmd ? u.title : u.bad.some(knows) ? 'Weak against ' + u.bad.filter(knows).map(t => U[t].short.toLowerCase()).join(', ') : u.men > 1 ? u.men + ' men' : 'One of a kind'}</span></div><button class="sq" id="sqi" aria-label="About ${u.name}">${ic('info')}</button>${mine && !u.cmd ? `<button class="sq" id="sqx" aria-label="Send home">${ic('trash')}</button>` : ''}<button class="sq" id="sqc" aria-label="Close">${ic('close')}</button></div>${mine ? `<div class="ord">${ordersFor(q.t).map(k => `<button data-o="${k}" class="${k === o ? 'on' : ''}" aria-pressed="${k === o}">${ic(k)}${ORDERS[k].name}</button>`).join('')}</div><p class="ordt">${ORDERS[o].tip}${q.t === 'spear' && o === 'hold' ? ' Their spears are ready for horses.' : ''}</p>` : `<p class="ordt">${u.line} ${{ hold: 'Ordered to hold its place.', guard: 'Waits, and helps its neighbours when they are attacked.', flank: 'Ordered to go around your wing.', reserve: 'Kept in reserve.' }[o] || ''}</p>`}`);
+    html($('squad'), `<div class="sqh">${cv(q.t, sd)}<div><b>${u.name}</b><span>${mine ? (u.cmd ? u.title : `${u.men > 1 ? count(u) + ', ' : ''}${u.cost} gold`) : u.cmd ? u.title : u.bad.some(knows) ? 'Weak against ' + u.bad.filter(knows).map(t => U[t].short.toLowerCase()).join(', ') : u.men > 1 ? count(u) : 'One of a kind'}</span></div><button class="sq" id="sqi" aria-label="About ${u.name}">${ic('info')}</button>${mine && !u.cmd ? `<button class="sq" id="sqx" aria-label="Send home">${ic('trash')}</button>` : ''}<button class="sq" id="sqc" aria-label="Close">${ic('close')}</button></div>${mine && u.fort ? '<p class="ordt">They stay where you put them and shoot at whoever comes close.</p>' : mine ? `<div class="ord">${ordersFor(q.t).map(k => `<button data-o="${k}" class="${k === o ? 'on' : ''}" aria-pressed="${k === o}">${ic(k)}${ORDERS[k].name}</button>`).join('')}</div><p class="ordt">${ORDERS[o].tip}${q.t === 'spear' && o === 'hold' ? ' Their spears are ready for horses.' : ''}</p>` : `<p class="ordt">${u.line} ${{ hold: 'Ordered to hold its place.', guard: 'Waits, and helps its neighbours when they are attacked.', flank: 'Ordered to go around your wing.', reserve: 'Kept in reserve.' }[o] || ''}</p>`}`);
     $('sqc').onclick = () => { snd.play('tap'); G.sel = G.foe = -1; hudDeploy(); }; $('sqi').onclick = () => { snd.play('tap'); troop(q.t, sd); }; if ($('sqx')) $('sqx').onclick = () => drop(G.sel);
     for (const b of $('squad').querySelectorAll('[data-o]')) b.onclick = () => { q.o = b.dataset.o; snd.play('place'); refresh(); };
     preview(q, sd);
@@ -2005,18 +2312,22 @@ const snd = {
 
   /* ---------- the adviser looks for weak spots ---------- */
   const advise = () => {
-    const P = G.plan[G.turn], F = seen(1 - G.turn), A = P.filter(q => !U[q.t].cmd), N = []; const u = q => U[q.t], solid = q => !u(q).soft && !u(q).cmd && q.t !== 'banner';
+    const P = G.plan[G.turn], F = seen(1 - G.turn), A = P.filter(q => !U[q.t].cmd), N = []; const u = q => U[q.t], solid = q => !u(q).soft && !u(q).cmd && q.t !== 'banner', has = t => U[t].men === 1 ? 'has' : 'have';
     const add = (w, text, ids) => N.push({ w, text, ids: ids || [] });
     const ahead = q => P.some(p => p !== q && solid(p) && p.r < q.r && Math.abs(p.c - q.c) <= 1), col = (a, b) => a.c === 6 - b.c;
-    const horses = F.filter(q => u(q).horse && !u(q).kite), shooters = F.filter(q => u(q).range && !u(q).siege), spears = A.filter(q => q.t === 'spear');
-    const bare = A.filter(q => (q.t === 'archer' || q.t === 'catapult') && !ahead(q)); if (bare.length) add(9, `Your ${name(bare[0].t)} ${bare[0].t === 'catapult' ? 'has' : 'have'} nobody in front. They will be cut down.`, bare);
-    const blind = A.filter(q => q.t === 'crossbow' && P.some(p => p !== q && p.c === q.c && p.r < q.r && p.o !== 'flank')); if (blind.length) add(8, 'Crossbows shoot straight. A friend stands in their way.', blind);
+    const horses = F.filter(q => u(q).horse && !u(q).kite), shooters = F.filter(q => u(q).range > 15 && !u(q).siege), spears = A.filter(q => q.t === 'spear' || q.t === 'pike' || q.t === 'camel');
+    const bare = A.filter(q => ['archer', 'catapult', 'fire', 'surgeon', 'rocket'].includes(q.t) && !ahead(q)); if (bare.length) add(9, `Your ${name(bare[0].t)} ${has(bare[0].t)} nobody in front. They will be cut down.`, bare);
+    const blind = A.filter(q => u(q).direct && P.some(p => p !== q && p.c === q.c && p.r < q.r && p.o !== 'flank')); if (blind.length) add(8, `${U[blind[0].t].short} shoot straight. A friend stands in their way.`, blind);
     if (horses.length && !spears.length && G.roster.includes('spear')) add(7, 'They have heavy riders and you have no spears.', []);
-    const facing = horses.map(h => A.filter(q => Math.abs(q.c - (6 - h.c)) <= 1).sort((a, b) => a.r - b.r)[0]).filter(q => q && !['spear', 'shield', 'elephant', 'knight'].includes(q.t)); if (facing.length && spears.length) add(5, `Red riders will hit your ${name(facing[0].t)} first. Spears belong there.`, facing);
+    const facing = horses.map(h => A.filter(q => Math.abs(q.c - (6 - h.c)) <= 1).sort((a, b) => a.r - b.r)[0]).filter(q => q && !['spear', 'shield', 'elephant', 'knight', 'pike', 'camel', 'wagon'].includes(q.t)); if (facing.length && spears.length) add(5, `Red riders will hit your ${name(facing[0].t)} first. Spears belong there.`, facing);
     const stuck = A.filter(q => u(q).horse && !u(q).kite && (q.o || 'advance') === 'advance' && P.some(p => p !== q && p.c === q.c && p.r < q.r)); if (stuck.length) add(6, `Your ${name(stuck[0].t)} are stuck behind your own men. No free ground, no charge.`, stuck);
-    const late = A.filter(q => q.t === 'shield' && q.r > 0 && A.some(p => p.c === q.c && p.r < q.r && u(p).soft)); if (late.length) add(6, 'Shields protect the squad behind them, not the one in front.', late);
+    const late = A.filter(q => q.t === 'shield' && q.r > 0 && A.some(p => p.c === q.c && p.r < q.r && u(p).soft && !u(p).direct)); if (late.length) add(6, 'Shields protect the squad behind them, not the one in front.', late);
+    const park = A.filter(q => u(q).fort && P.some(p => p !== q && p.c === q.c && p.r < q.r)); if (park.length) add(7, 'Wagons never move. Behind your own men they only stand in the way.', park);
+    const lone = A.filter(q => q.t === 'pike' && q.r === 0 && ![-1, 1].every(d => A.some(p => p.c === q.c + d && p.r <= 1))); if (lone.length) add(5, 'Pikemen turn slowly. Give them a friend on both sides, or put them in line 2.', lone);
+    const shy = A.filter(q => u(q).horse && !u(q).camel && F.some(f => f.t === 'camel' && Math.abs(q.c - (6 - f.c)) <= 1 && q.o !== 'flank')); if (shy.length) add(5, `Red camels stand opposite your ${name(shy[0].t)}. Horses will not go near them.`, shy);
+    if (F.some(q => u(q).fort) && !A.some(q => ['catapult', 'axe', 'shield'].includes(q.t))) add(4, 'Their wagons never move. Break them with stones or axes, or go around them.');
     if (shooters.length > 2 && A.length > 3 && !A.some(q => q.t === 'shield') && G.roster.includes('shield')) add(4, `${shooters.length} red squads can shoot and you have no big shields.`);
-    if (F.some(q => q.t === 'catapult' || q.t === 'elephant') && A.length > 5) { let k = 0; for (const a of A) for (const b of A) if (a.i < b.i && Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1) k++; if (k > A.length * .95) add(5, `Your squads stand close together. ${F.some(q => q.t === 'catapult') ? 'One stone can hit two or three of them.' : 'That is what elephants like.'}`); }
+    if (F.some(q => ['catapult', 'elephant', 'rocket', 'fire'].includes(q.t)) && A.length > 5) { let k = 0; for (const a of A) for (const b of A) if (a.i < b.i && Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1) k++; if (k > A.length * .95) add(5, `Your squads stand close together. ${F.some(q => q.t === 'catapult') ? 'One stone can hit two or three of them.' : F.some(q => q.t === 'rocket') ? 'That is what their rockets are waiting for.' : F.some(q => q.t === 'elephant') ? 'That is what elephants like.' : 'Fire spreads from one to the next.'}`); }
     const beast = A.find(q => q.t === 'elephant' && A.some(p => p.c === q.c && p.r === q.r + 1)); if (beast) add(5, 'If the elephant panics it runs back over the men behind it.', [beast]);
     const cm = P.find(q => u(q).cmd); if (cm.r === 0 && cm.o !== 'hold' && A.length > 2) add(4, `${name(cm.t)} stands in the first line. If he falls, everyone loses courage.`, [cm]);
     if (A.length > 2 && !A.some(solid)) add(8, 'You have nobody who can hold a line.');
@@ -2123,14 +2434,14 @@ const snd = {
     const mine = B.sq.filter(s => s.side === me), foes = B.sq.filter(s => s.side !== me), won = B.over.win === me, out = [], T = o => Object.values(o).reduce((a, b) => a + b, 0), nm = s => U[s.t].name, red = me ? 'Blue' : 'Red';
     const add = (w, good, text) => out.push({ w, good, text }); const tot = mine.reduce((a, s) => a + T(s.st.took), 0) || 1, dealt = foes.reduce((a, s) => a + T(s.st.took), 0) || 1; const part = (L, f) => L.reduce((a, s) => a + f(s), 0);
     for (const s of mine) if (U[s.t].soft && !U[s.t].kite && (s.st.lost / s.n0 > .5 || s.st.routAt)) { const t = s.st.took, hand = (t.cut || 0) + (t.pierce || 0) + (t.crush || 0); if (hand / (T(t) || 1) > .55) { const by = Object.entries(s.st.from).sort((a, b) => b[1] - a[1])[0], front = mine.some(p => p !== s && !U[p.t].soft && !U[p.t].cmd && p.r < s.r && Math.abs(p.c - s.c) <= 1), who = by ? nm(B.sq[by[0]]) : 'the enemy'; add(front ? 5 : 10, 0, front ? `${who} broke through to your ${nm(s)}. The line in front was too thin, or left a gap.` : `${who} reached your ${nm(s)}, and nobody stood in front of them.`); break; } }
-    const ms = mine.find(s => s.st.messed); if (ms) add(9, 0, `Your ${nm({ t: ms.st.messed })} ran back through your ${nm(ms)} and threw them into disorder.${U[ms.st.messed].soft ? ' Shooters belong behind the line.' : ''}`);
+    const ms = mine.find(s => s.st.messed); if (ms) add(9, 0, `Your ${nm({ t: ms.st.messed })} ran back through your ${nm(ms)} and threw them into disorder.${U[ms.st.messed].direct ? ' Give them someone solid on both sides.' : U[ms.st.messed].soft ? ' Shooters belong behind the line.' : ''}`);
     const br = part(mine, s => s.st.braced); if (br >= 3) { const h = mine.filter(s => s.st.braced).sort((a, b) => b.st.braced - a.st.braced)[0]; add(8, 0, `Your ${nm(h)} rode straight into spears. Send swords at spearmen, and riders anywhere else.`); }
     const rear = part(mine, s => s.st.rear) / tot; if (rear > .2) { const h = mine.slice().sort((a, b) => b.st.rear - a.st.rear)[0]; add(6 + rear * 8, 0, `${Math.round(rear * 100)}% of the damage you took came from behind, most of it on ${U[h.t].cmd ? nm(h) : 'your ' + nm(h)}. Guard that side, or keep a reserve.`); }
     const arr = part(mine, s => (s.st.took.arrow || 0) + (s.st.took.bolt || 0)) / tot; if (arr > .34) add(4 + arr * 6, 0, `Arrows${knows('crossbow') ? ' and bolts' : ''} did ${Math.round(arr * 100)}% of the damage to you. ${G.roster.includes('shield') ? 'Shields in front, or riders at the shooters.' : 'Give them less time to shoot.'}`);
     const stone = part(mine, s => s.st.stone); if (stone > 7) add(6, 0, `Stones hit ${stone} of your men. Leave empty squares between squads.`);
     if (B.side[me].fallen) { const t = Math.round(B.side[me].fallen); add(7, 0, `${B.side[me].cmd.t in U ? name(B.side[me].cmd.t) : 'Your commander'} fell after ${t} seconds, and every squad lost courage.`); }
-    const bl = mine.find(s => s.t === 'crossbow' && s.st.blind > 25 && s.ammo > s.u.ammo * .6); if (bl) add(6, 0, 'Your Crossbowmen hardly shot: friends stood in the way.');
-    const idle = mine.filter(s => s.t !== 'banner' && !U[s.t].cmd && s.st.dealt < 60 && s.n === s.n0); if (idle.length && !won) add(4, 0, `Your ${nm(idle[0])} never really fought. Too far back, or held too long.`);
+    const bl = mine.find(s => s.u.direct && s.st.blind > 25 && s.ammo > s.u.ammo * .6); if (bl) add(6, 0, `Your ${nm(bl)} hardly shot: friends stood in the way.`);
+    const idle = mine.filter(s => s.t !== 'banner' && !U[s.t].heal && !U[s.t].cmd && s.st.dealt < 60 && s.n === s.n0); if (idle.length && !won) add(4, 0, `Your ${nm(idle[0])} never really fought. Too far back, or held too long.`);
     const armor = mine.filter(s => s.t === 'archer').reduce((a, s) => a + s.st.dealt, 0), kn = foes.filter(s => U[s.t].arm === 'heavy' && !U[s.t].cmd).length; if (kn >= 2 && mine.filter(s => s.t === 'archer').length >= 2 && armor < dealt * .16 && !won) add(5, 0, 'Arrows bounce off plate armour. Crossbows and axes open it.');
     const fb = part(foes, s => s.st.braced); if (fb >= 3) add(8, 1, `Your spears stopped ${fb} charging horses.`);
     const fr = part(foes, s => s.st.rear) / dealt; if (fr > .2) add(5 + fr * 8, 1, `${Math.round(fr * 100)}% of the damage you did came from behind. That is how battles are won.`);
@@ -2139,6 +2450,14 @@ const snd = {
     const sp = part(mine, s => s.t === 'shield' ? s.st.stopped : 0); if (sp > 1500) add(4.5, 1, 'Your shield-bearers caught most of what was thrown at them.');
     if (B.side[1 - me].fallen) add(6, 1, `${red}'s commander fell, and his army lost heart.`);
     const ch = mine.filter(s => U[s.t].charge > 60).sort((a, b) => b.st.dealt - a.st.dealt)[0]; if (ch && ch.st.dealt > dealt * .2) add(5, 1, `Your ${nm(ch)} alone did ${Math.round(ch.st.dealt / dealt * 100)}% of the damage.`);
+    const pct = v => Math.round(v * 100) + '%', sum = (L, k) => part(L, s => s.st[k] || 0), ball = part(mine, s => s.st.took.ball || 0) / tot; if (ball > .22) add(4 + ball * 8, 0, `Their guns did ${pct(ball)} of the damage to you. Reach them while they are loading.`);
+    if (sum(foes, 'pinned') >= 9) add(6, 0, `Their javelins stuck in ${sum(foes, 'pinned')} of your shields. Those shields were useless after that.`); if (sum(mine, 'pinned') >= 9) add(6, 1, `Your javelins stuck in ${sum(mine, 'pinned')} of their shields. Those men had to fight without.`);
+    if (sum(foes, 'spoiled') >= 14) add(7, 0, 'Your horses did not want to go near the red camels, so they never really charged.'); if (sum(mine, 'spoiled') >= 14) add(6.5, 1, 'Their horses smelled your camels, lost their courage and never really charged.');
+    const bn = sum(mine, 'burnt') / dealt, bf = sum(foes, 'burnt') / tot, ow = sum(mine, 'own'); if (bn > .14) add(4 + bn * 8, 1, `Fire did ${pct(bn)} of the damage to them.`); if (bf > .14) add(4 + bf * 8, 0, `Fire did ${pct(bf)} of the damage to you. Leave empty squares between squads, and do not stand still in it.`); if (ow > 330 && ow > tot * .07) add(6, 0, 'Your own fire burned your own men. It belongs behind a line that holds, not behind one that runs forward.');
+    if (sum(mine, 'shy') >= 3) add(6.5, 1, 'The noise of your guns frightened their animals.'); if (sum(foes, 'shy') >= 3) add(6, 0, 'The noise of their guns frightened your animals. Keep riders away from guns, or send them in from behind.');
+    if (sum(mine, 'saved') >= 5) add(6, 1, `Your surgeons put ${sum(mine, 'saved')} fallen men back on their feet.`); if (sum(foes, 'saved') >= 7) add(4.5, 0, `Their surgeons put ${sum(foes, 'saved')} fallen men back on their feet. Riders can reach them.`);
+    if (sum(mine, 'over') > dealt * .16) add(6, 1, 'Your pikemen fought over the shoulders of the men in front of them.'); if (sum(foes, 'over') > tot * .2) add(6, 0, 'Their pikes hit your men before your men could hit back. Go at pikes from the side, or shoot them.');
+    const rk = sum(mine, 'rkt') / dealt, rf = sum(foes, 'rkt') / tot; if (rk > .14) add(5 + rk * 6, 1, `Your rockets did ${pct(rk)} of the damage in a few seconds.`); if (rf > .14) add(5 + rf * 6, 0, `Their rockets did ${pct(rf)} of the damage to you in a few seconds. Do not walk in one thick crowd.`);
     const g = out.filter(x => x.good).sort((a, b) => b.w - a.w), bad = out.filter(x => !x.good).sort((a, b) => b.w - a.w), r = won ? [...g.slice(0, 2), ...bad.slice(0, 1)] : [...bad.slice(0, 2), ...g.slice(0, 1)]; if (!r.length) r.push({ good: won, text: won ? 'A fair fight, and your men held longer.' : 'No single mistake: their mix of troops fitted yours better. Look at what each of their squads is weak against.' }); return r;
   };
   const finish = () => {
@@ -2156,8 +2475,8 @@ const snd = {
     sheet(`<div class="det"><canvas id="pv" class="sh" width="300" height="340" data-t="${t}" data-dark data-ok></canvas><div><h2>???</h2><p style="margin:8px 0 0;font-weight:700">${whenText(t)}.</p></div></div><p>${TEASE[t]}</p><div class="foot"><button class="btn y" id="tcl" data-first><b>Close</b></button></div>`); $('tcl').onclick = () => { snd.play('tap'); closeSheet(); }; G.prev = { t, sd: 0, k: 0, dark: 1 }; drawPrev(0);
   };
   const troop = (t, sd = 0) => {
-    const u = U[t], f = { none: 1, light: 1.12, medium: 1.45, heavy: 2.3, beast: 1.4, wood: 1 }[u.arm], pw = u.range ? u.shot * (u.siege ? 5 : u.men) / u.load * .55 : u.dmg * (u.area ? 4 : u.men) / u.every * (u.charge > 60 ? 1.5 : 1);
-    sheet(`<div class="det"><canvas id="pv" width="300" height="340"></canvas><div><h2>${u.name}</h2><p style="margin:4px 0 8px;font-weight:700">${u.cmd ? u.title : u.cost + ' gold' + (u.men > 1 ? ', ' + u.men + ' men' : '')}</p><div class="st">${bar('Attack', pw / 235)}${bar('Toughness', u.hp * (u.cmd ? 1 : u.men) * f * (1 + u.block[0] * .7) / 3300)}${bar('Speed', u.speed / 7.6)}${bar('Courage', Math.min(u.cour, 100) / 100)}${u.range ? bar('Reach', Math.min(1, u.range / 58)) : ''}</div></div></div><p>${u.line}</p>${u.cmd ? `<p><b>${SKILL[u.skill].name}:</b> ${SKILL[u.skill].desc}</p><p>${u.passive}</p>` : `<p><b>Where to put them:</b> ${u.place}</p><div class="vs"><div><b>Strong against</b>${u.goodT || foesText(u.good)}</div><div><b>Weak against</b>${u.badT || foesText(u.bad)}</div></div>`}<div class="foot"><button class="btn y" id="tcl" data-first><b>Close</b></button></div>`); $('tcl').onclick = () => { snd.play('tap'); closeSheet(); }; G.prev = { t, sd, k: 0 }; drawPrev(0);
+    const u = U[t], f = { none: 1, light: 1.12, medium: 1.45, heavy: 2.3, beast: 1.4, wood: 1 }[u.arm], pw = u.might ? u.might * 235 : u.range ? u.shot * (u.siege ? 5 : u.men) / u.load * .55 : u.dmg * (u.area ? 4 : u.men) / u.every * (u.charge > 60 ? 1.5 : 1);
+    sheet(`<div class="det"><canvas id="pv" width="300" height="340"></canvas><div><h2>${u.name}</h2><p style="margin:4px 0 8px;font-weight:700">${u.cmd ? u.title : u.cost + ' gold' + (u.men > 1 ? ', ' + count(u) : '')}</p><div class="st">${bar('Attack', pw / 235)}${bar('Toughness', u.hp * (u.cmd ? 1 : u.men) * f * (1 + u.block[0] * .7) / 3300)}${bar('Speed', u.speed / 7.6)}${bar('Courage', Math.min(u.cour, 100) / 100)}${u.range ? bar('Reach', Math.min(1, u.range / 58)) : ''}</div></div></div><p>${u.line}</p>${u.cmd ? `<p><b>${SKILL[u.skill].name}:</b> ${SKILL[u.skill].desc}</p><p>${u.passive}</p>` : `<p><b>Where to put them:</b> ${u.place}</p><div class="vs"><div><b>Strong against</b>${u.goodT || foesText(u.good)}</div><div><b>Weak against</b>${u.badT || foesText(u.bad)}</div></div>`}<div class="foot"><button class="btn y" id="tcl" data-first><b>Close</b></button></div>`); $('tcl').onclick = () => { snd.play('tap'); closeSheet(); }; G.prev = { t, sd, k: 0 }; drawPrev(0);
   };
   const drawPrev = dt => { const p = G.prev, c = $('pv'); if (!p || !c) return; p.k += dt; const u = U[p.t], cyc = p.k % 3.2, run = cyc < 1.5 ? 1 : 0, at = cyc > 1.9 && cyc < 2.5 ? (cyc - 1.9) / .6 : 0, x = c.getContext('2d'), z = c.width / 300; x.clearRect(0, 0, c.width, c.height); x.drawImage(S.thumb(p.t, p.sd, 160 * z, { yaw: .55 + Math.sin(p.k * .5) * .5, ph: p.k * (u.horse || u.beast ? 9 : 10), wa: STILL || u.siege ? 0 : run * .9, at: STILL ? 0 : at, aim: u.range && !u.siege ? (run ? 0 : 1) : run ? 0 : 1, t: p.k + 1 }), 0, 24 * z, 300 * z, 300 * z); if (p.dark) shade(x, c.width, c.height); };
   const B2 = (cap, good, rows) => `<figure class="${good ? 'g' : ''}"><table><tbody>${rows.map(r => `<tr>${[...r].map(ch => `<td>${LET[ch] ? cv(LET[ch], ch === ch.toUpperCase() && !'L'.includes(ch) ? 1 : 0) : ''}</td>`).join('')}</tr>`).join('')}</tbody></table><figcaption>${cap}</figcaption></figure>`;
@@ -2172,7 +2491,15 @@ const snd = {
     [5, 'Horses need free ground', 'A charge needs about two squares of free ground to reach full force. Behind your own men, in mud or in the woods there is no charge, only a big target.', () => B2('Stuck', 0, ['sss', 'r.r']) + B2('Free', 1, ['rss', '..s'])],
     [5, 'Spread out, or pack together?', () => `Close together, your squads guard each other's sides. But ${knows('elephant') ? 'catapults and elephants hit' : 'a catapult hits'} everything in a circle. Against ${knows('elephant') ? 'those' : 'that'}, leave empty squares.`, () => B2('Against stones', 0, ['sss', 'sss']) + B2('Against stones', 1, ['s.s', '.s.'])],
     [6, 'Courage runs out before men do', 'Every squad runs when it has lost too much courage. Losses, blows from behind, big charges and friends who run all cost courage. Near the commander or a banner guard it lasts longer, and squads that ran can come back.', () => B2('Alone', 0, ['lll', '...']) + B2('With a banner', 1, ['lsl', '.b.'])],
-    [8, 'Keep something back', 'A fresh squad that arrives when everyone else is tired can turn a battle. Give one or two squads the order Reserve, and tap them during the battle when you see where they are needed.', () => B2('All in', 0, ['rsr', 'sss']) + B2('With a reserve', 1, ['sss', '.r.'])]
+    [8, 'Keep something back', 'A fresh squad that arrives when everyone else is tired can turn a battle. Give one or two squads the order Reserve, and tap them during the battle when you see where they are needed.', () => B2('All in', 0, ['rsr', 'sss']) + B2('With a reserve', 1, ['sss', '.r.'])],
+    [13, 'Horses cannot stand camels', 'Within about two squares of a camel every horse slows down, loses courage and never reaches full speed. Put camels where their riders will come, and keep your own riders away from red ones.', () => B2('Alone', 0, ['s.s', '...']) + B2('Camels nearby', 1, ['sms', '...'])],
+    [14, 'A shield can be taken away', 'A javelin that hits a shield stays in it, and that shield is useless for the rest of the battle. Throw first, then attack. It also takes away the cover of everyone behind.', () => B2('Arrows at shields', 0, ['sss', 'aaa']) + B2('Javelins first', 1, ['jjj', 'sss'])],
+    [15, 'Two lines can fight at once', 'Pikes are so long that the second line fights over the shoulders of the first. But pikemen turn slowly. From the side or from behind they are helpless.', () => B2('Sides open', 0, ['.i.', '...']) + B2('Behind a line', 1, ['shs', '.i.'])],
+    [16, 'Fire has no friends', 'Burning ground hurts everyone who stands in it, also your own men. Animals lose their courage near it. Throw it behind their first line, while your own line holds.', () => B2('Too close', 0, ['fff', 'sss']) + B2('Over a line that holds', 1, ['hhh', 'f.f'])],
+    [17, 'Noise is a weapon', 'A volley of guns kills a few and frightens many. Horses and elephants near the target stop their charge. After that the guns are silent for a long time, so somebody has to protect them.', () => B2('No cover', 0, ['ggg', '...']) + B2('Covered', 1, ['hgh', '.s.'])],
+    [17, 'You decide where the fight happens', 'War wagons stand where you put them and never move. Riders cannot break them, and they stop arrows. Use them to close one part of your line, so that the enemy comes where you want him.', () => B2('Behind the line', 0, ['sss', '.w.']) + B2('Part of the line', 1, ['wsw', '.a.'])],
+    [18, 'The fallen can come back', 'Surgeons heal everyone close to them, and some of the fallen get up again. The longer a fight lasts, the more that is worth. Keep them one line behind the hardest place.', () => B2('Too far', 0, ['kkk', '...', '.u.']) + B2('Close enough', 1, ['kkk', '.u.'])],
+    [19, 'Wait for the crowd', 'A rocket cart waits until enough men stand close together, then fires everything at once. Hold the line in front of it and let them crowd. Against a thin line or heavy armour it is wasted.', () => B2('Thin line in front', 0, ['s.s', '.o.']) + B2('They pile up', 1, ['hhh', 'sss', '.o.'])]
   ];
   const openBook = tab => {
     const R = RULES.filter(r => r[0] <= reached()), more = RULES.length - R.length, card = t => { const v = look(t); return v === 'own' ? `<button class="tc" data-k="${t}">${cv(t)}${U[t].cmd ? '' : `<i>${U[t].cost}</i>`}${name(t)}</button>` : v === 'shade' ? `<button class="tc sh" data-x="${t}" aria-label="Unknown. ${whenText(t)}">${cv(t, 0, 1)}${ic('lock')}Battle ${comesAt(t)}</button>` : '<div class="tc qm" role="img" aria-label="Unknown">?</div>'; };
@@ -2194,7 +2521,7 @@ const snd = {
   };
   const openSave = note => {
     const w = Save.where, [won, st] = sumup(save), bad = Save.state === 'off' || Save.state === 'slow', warn = bad || w === 'safari', [a, b] = !bad ? KEPT[w] : [Save.state === 'slow' ? 'Not saved yet. Still trying…' : 'Progress can\'t be saved here', w === 'claude' ? 'This view has no connection to your account. Copy your save before you close the game.' : 'This browser does not let the game store anything. Copy your save before you close it.'];
-    sheet(`<h2>Your progress</h2>${note ? `<p class="fact">${note}</p>` : ''}<div class="num duo"><div><b>${won} of 12</b>battles won</div><div><b>${st} of 36</b>stars</div></div><p class="sv ${warn ? 'bad' : ''}">${ic(warn ? 'warn' : 'ok')}<span>${a}</span></p><p>${b}</p>${w === 'safari' || prompt1 ? `<button class="btn y lost" id="ins"><b>${w === 'safari' ? 'Put it on my Home Screen' : 'Install the game'}</b></button>` : ''}<div class="foot"><button class="btn" id="cps" ${won ? '' : 'disabled'}>Copy my save</button><button class="btn" id="pst">Load a save</button></div>`);
+    sheet(`<h2>Your progress</h2>${note ? `<p class="fact">${note}</p>` : ''}<div class="num duo"><div><b>${won} of ${LEVELS.length}</b>battles won</div><div><b>${st} of ${LEVELS.length * 3}</b>stars</div></div><p class="sv ${warn ? 'bad' : ''}">${ic(warn ? 'warn' : 'ok')}<span>${a}</span></p><p>${b}</p>${w === 'safari' || prompt1 ? `<button class="btn y lost" id="ins"><b>${w === 'safari' ? 'Put it on my Home Screen' : 'Install the game'}</b></button>` : ''}<div class="foot"><button class="btn" id="cps" ${won ? '' : 'disabled'}>Copy my save</button><button class="btn" id="pst">Load a save</button></div>`);
     if ($('ins')) $('ins').onclick = () => { snd.play('tap'); if (prompt1) { prompt1.prompt(); prompt1 = null; closeSheet(); } else openHome(); };
     $('cps').onclick = async () => { snd.play('tap'); const t = Save.code(), k = Save.where === 'claude' ? 'code' : 'link'; (await copyText(t)) ? openSave(`<b>Copied</b>Paste the ${k} in your notes or send it to yourself. ${k === 'link' ? 'Opened on any phone, it brings your progress back.' : '“Load a save” brings your progress back, also in the game on the web.'}`) : openLoad(t); };
     $('pst').onclick = () => { snd.play('tap'); openLoad(); };
@@ -2245,7 +2572,7 @@ const snd = {
     }
     if (G.scr !== 'battle' || G.mode === 'demo') return;
     for (const s of B.sq) {
-      if (!s.n || s.state === 'dead') continue; const h = s.u.beast ? 6.6 : s.u.horse ? 4.6 : s.t === 'banner' ? 6.4 : 3.4, p = S.px(s.cx, landH(G.land, s.cx, s.cz) + h, s.cz); if (p[2] < 1) continue; const c = s.side ? '#ee2f38' : '#2f6bff';
+      if (!s.n || s.state === 'dead') continue; const h = s.u.beast ? 6.6 : s.u.camel ? 5.6 : s.u.horse ? 4.6 : s.t === 'banner' ? 6.4 : s.u.fort ? 4.6 : 3.4, p = S.px(s.cx, landH(G.land, s.cx, s.cz) + h, s.cz); if (p[2] < 1) continue; const c = s.side ? '#ee2f38' : '#2f6bff';
       if (s.state === 'rout') { badge(cx, p[0], p[1], 'flag', '#fff', c, 10); continue; } if (s.o === 'reserve' && (s.side === 0 || G.mode === 'duel')) { const k = 1 + .12 * Math.sin(G.t * 6); badge(cx, p[0], p[1] - 4, 'reserve', '#ffd400', '#171326', 14 * k); continue; }
       let hp = 0, h0 = 0; for (const m of s.men) { h0 += m.hp0; if (!m.dead && !m.out) hp += m.hp; } const v = hp / h0, cr = s.u.cmd || s.u.siege ? 1 : clamp(s.cour / (s.cour0 || 1), 0, 1); if (v > .995 && cr > .97) continue; const w = U[s.t].cmd ? 40 : 26, x = p[0] - w / 2, y = p[1]; cx.fillStyle = '#171326'; cx.fillRect(x - 2, y - 2, w + 4, 11); cx.fillStyle = c; cx.fillRect(x, y, w * v, 4); cx.fillStyle = cr < .35 ? (G.t * 5 % 1 < .5 ? '#fff' : '#ffd400') : '#ffd400'; cx.fillRect(x, y + 5, w * cr, 2.5);
     }

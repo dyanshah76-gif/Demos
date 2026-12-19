@@ -13,9 +13,9 @@ const HC = 4, HW = 18, HH = 28;
 
 class Battle {
   constructor({ armies, land = {}, seed = 1, auto = [false, true] }) {
-    this.R = rng(seed); this.t = 0; this.tick = 0; this.sq = []; this.men = []; this.pr = []; this.ev = []; this.rains = []; this.q = [];
+    this.R = rng(seed); this.t = 0; this.tick = 0; this.sq = []; this.men = []; this.pr = []; this.ev = []; this.rains = []; this.q = []; this.fires = []; this.salvos = [];
     this.land = land; this.over = null; this.blood = 0;
-    this.grid = Array.from({ length: HW * HH }, () => []);
+    this.gs = new Int32Array(HW * HH + 2); this.gm = []; this.gc = new Int32Array(0); // the field cut into squares: who stands where
     this.side = [0, 1].map(i => ({ cmd: null, skill: null, cd: 9, uses: 0, auto: auto[i], cost: 0 }));
     armies.forEach((a, sd) => { for (const q of a.squads) this.add(sd, q); });
     for (const s of this.sq) this.passives(s);
@@ -28,8 +28,8 @@ class Battle {
       id: this.sq.length, nr: this.sq.filter(q => q.side === sd).length, side: sd, t, u, c, r, o: o || u.order || 'advance', o0: o || u.order || 'advance', state: 'ok',
       ax: x, az: z, x0: x, z0: z, yaw, fwd: sd ? 1 : -1, cx: x, cz: z, vx: 0, vz: 0, men: [], n: u.men, n0: u.men, eng: 0,
       cour: u.cour, tgt: null, goal: null, wp: null, shoot: false, ammo: u.ammo || 0, near: null, nd: 99, inAura: false, wall: 0, gal: 0, range: u.range || 0,
-      spd: 1, routT: 0, rallied: 0, fall: false, mess: 0, thr: false, mad: 0, fear: 0, blockT: 0, flankT: 0, buffC: 0,
-      st: { dealt: 0, kills: 0, lost: 0, took: {}, from: {}, rear: 0, side: 0, charge: 0, braced: 0, horseKills: 0, stone: 0, stopped: 0, first: 0, routAt: 0, blind: 0, flanks: 0 }
+      spd: 1, routT: 0, rallied: 0, fall: false, mess: 0, thr: false, mad: 0, fear: 0, jump: 0, back: 0, blockT: 0, flankT: 0, buffC: 0,
+      st: { dealt: 0, kills: 0, lost: 0, took: {}, from: {}, rear: 0, side: 0, charge: 0, braced: 0, horseKills: 0, stone: 0, stopped: 0, first: 0, routAt: 0, blind: 0, flanks: 0, healed: 0, saved: 0, burnt: 0, own: 0, pinned: 0, over: 0, spoiled: 0, rkt: 0, shy: 0 }
     };
     const n = u.men, sl = u.slots;
     for (let i = 0; i < n; i++) {
@@ -44,10 +44,11 @@ class Battle {
       const m = {
         id: this.men.length, s, u: mu, side: sd, a, b, x: x + fz * a + fx * b, z: z - fx * a + fz * b, vx: 0, vz: 0, yaw,
         hp: mu.hp, hp0: mu.hp, cd: this.R() * 1.2 + .2, atk: 0, sk: null, foe: null, stun: 0, kx: 0, kz: 0, run: 0, plough: 0, hit: null,
-        dead: false, out: false, dt: 0, still: 1, mel: 0, mv: 0, ph: this.R() * 6, fl: 0, guardT: 0, seed: Math.abs(Math.sin(((uid === undefined ? c * 7 + r * 31 + sd * 97 : uid) + 1) * 12.9898 + i * 78.233) * 43758.5453) % 1
+        dead: false, out: false, fled: false, pin: 0, burn: -1, hl: 0, hc: 0, nx: 0.5, nz: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, fx: 0, fz: 0, hx: 0.5, hz: 0.5, hy: 0.5, wa: 0.5, aim: 0.5, pan: 0.5, ch: 0, dt: 0, still: 1, mel: 0, mv: 0, ph: this.R() * 6, fl: 0, guardT: 0, seed: Math.abs(Math.sin(((uid === undefined ? c * 7 + r * 31 + sd * 97 : uid) + 1) * 12.9898 + i * 78.233) * 43758.5453) % 1
       };
-      s.men.push(m); this.men.push(m);
+      m.px = x; m.pz = z; m.pyaw = yaw; m.wa = m.aim = m.pan = 0; m.hl = 1 + m.seed * 2; s.men.push(m); this.men.push(m);
     }
+    if (u.fort) { this.forts = this.forts || []; for (const m of s.men) { m.hx = m.x; m.hz = m.z; m.hy = m.yaw; this.forts.push(m); } }
     s.lead = s.men[0]; s.spd = 1 + (this.R() - .5) * .04; s.off = this.R() * 8 | 0;
     this.sq.push(s);
     this.side[sd].cost += u.cost;
@@ -73,8 +74,7 @@ class Battle {
 
   step(dt = 1 / 30) {
     this.t += dt; this.tick++;
-    for (const g of this.grid) g.length = 0;
-    for (const m of this.men) if (!m.dead && !m.out) this.grid[this.gi(m.x, m.z)].push(m);
+    this.sort();
     for (const s of this.sq) if (s.n) this.census(s, dt);
     const Q = this.tick & 1 ? this.sq : this.rq || (this.rq = this.sq.slice().reverse());
     for (const s of Q) if (s.n && ((this.tick + s.off) % 8 === 0 || this.tick === 1)) this.think(s);
@@ -85,15 +85,23 @@ class Battle {
     // blows land at the same moment for both sides
     const q = this.q, l = q.length; this.q = []; for (let k = 0; k < l; k += 3) { const i = this.tick & 1 ? k : l - 3 - k; q[i + 2] ? this.impact(q[i], q[i + 1]) : this.strike(q[i], q[i + 1]); }
     this.apart();
+    if (this.forts) for (const m of this.forts) if (!m.out) { m.x = m.hx; m.z = m.hz; } // chained to the ground
     this.fly(dt);
+    if (this.fires.length) this.burn(dt);
+    if (this.salvos.length) this.barrage();
     this.skills(dt);
     if (this.tick % 10 === 0) this.check();
+  }
+  sort() { // all men in the order of their squares, so that a whole row of squares can be read in one go
+    const M = this.men, L = M.length, S = this.gs, G = this.gm; if (this.gc.length < L) this.gc = new Int32Array(L); const C = this.gc; S.fill(0); let n = 0;
+    for (let i = 0; i < L; i++) { const m = M[i]; if (m.dead || m.out) { C[i] = -1; continue; } const c = this.gi(m.x, m.z); C[i] = c; S[c + 2]++; n++; }
+    for (let c = 2; c < S.length; c++) S[c] += S[c - 1]; G.length = n; for (let i = 0; i < L; i++) if (C[i] >= 0) G[S[C[i] + 1]++] = M[i];
   }
   gi(x, z) { return clamp((x + 36) / HC | 0, 0, HW - 1) + HW * clamp((z + 56) / HC | 0, 0, HH - 1); }
   /* calls f(man) for everyone within r */
   around(x, z, r, f) {
     const x0 = clamp((x - r + 36) / HC | 0, 0, HW - 1), x1 = clamp((x + r + 36) / HC | 0, 0, HW - 1), z0 = clamp((z - r + 56) / HC | 0, 0, HH - 1), z1 = clamp((z + r + 56) / HC | 0, 0, HH - 1);
-    for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const g = this.grid[i + j * HW]; for (let k = 0; k < g.length; k++) { const m = g[k], dx = m.x - x, dz = m.z - z; if (dx * dx + dz * dz < r * r && !m.dead) f(m, dx, dz); } }
+    const S = this.gs, G = this.gm, r2 = r * r; for (let j = z0; j <= z1; j++) for (let k = S[x0 + j * HW], e = S[x1 + 1 + j * HW]; k < e; k++) { const m = G[k], dx = m.x - x, dz = m.z - z; if (dx * dx + dz * dz < r2 && !m.dead) f(m, dx, dz); }
   }
 
   census(s, dt) {
@@ -102,7 +110,7 @@ class Battle {
     s.n = n; if (!n) { if (s.state !== 'rout') s.state = 'dead'; return; }
     x /= n; z /= n; s.vx += ((x - s.cx) / dt - s.vx) * .1; s.vz += ((z - s.cz) / dt - s.vz) * .1; s.cx = x; s.cz = z; s.eng = e / n;
     if (s.wall > 0) s.wall -= dt; if (s.gal > 0) s.gal -= dt; if (s.mess > 0) s.mess -= dt;
-    s.buffC -= dt;
+    s.buffC -= dt; if (s.jump > 0) s.jump -= dt; if (s.u.heal && s.state !== 'rout') this.mend(s, dt);
   }
 
   /* ---------- what a squad decides, about 4 times a second ---------- */
@@ -122,6 +130,7 @@ class Battle {
       if (bl) q += 12;
       else if ((s.u.hunt || s.flanked) && (e.u.soft || e.u.cmd && s.flanked)) q *= .55;
       if (s.u.horse && e.u.beast) q += 14;
+      if (e.u.stink && s.u.horse && !s.u.camel) q += 9; if (e.u.fort && !s.u.breaks) q += s.u.horse ? 12 : 4;
       let crowd = 0; for (const f of this.sq) if (f !== s && f.side === s.side && f.tgt === e && f.n && !f.u.range) crowd++;
       q += crowd * 3.2;
       if (q < bq) { bq = q; best = e; }
@@ -144,6 +153,8 @@ class Battle {
     // horses fear elephants
     s.fear = 0;
     if (u.horse) for (const e of this.sq) if (e.u.beast && e.n && e.side !== s.side && hyp(e.cx - s.cx, e.cz - s.cz) < 9) { s.fear = 1; this.scare(s, 1.6); }
+    if (u.horse && !u.camel) for (const e of this.sq) if (e.u.stink && e.n && e.side !== s.side && hyp(e.cx - s.cx, e.cz - s.cz) < e.u.stink) { s.fear = 1; e.st.spoiled++; for (const m of s.men) m.run = 0; this.scare(s, .9); if (e.st.spoiled === 4) this.emit('stink', { s }); }
+    if (s.jump > 0) s.fear = 1;
     if (!near) { s.goal = null; s.shoot = false; return; }
     if (s.blockT > 0) s.blockT--;
     let o = s.o;
@@ -153,6 +164,8 @@ class Battle {
     }
     // computer only: stand until a neighbour is attacked, then help him
     if (o === 'guard') { if (nd < 9 || pals.some(p => p.eng > .25 && hyp(p.cx - s.cx, p.cz - s.cz) < 9.5)) o = s.o = 'advance'; else o = 'hold'; }
+    if (u.fort) { s.goal = null; s.shoot = s.ammo > 0 && this.aim(s, foes, pals); return; }
+    if (u.salvo) { s.shoot = s.ammo > 0 && this.aimCrowd(s, foes); s.goal = !s.shoot && o !== 'hold' && s.ammo > 0 && nd > s.range - 6 ? { x: s.cx, z: near.cz } : null; return; }
     if (u.siege) { s.goal = null; s.shoot = this.aimStone(s, foes, pals); if (!s.shoot && o !== 'hold' && nd > s.range - 4) s.goal = { x: s.cx, z: near.cz }; return; }
     if (o === 'flank') {
       if (!s.wp) {
@@ -194,12 +207,18 @@ class Battle {
       s.tgt = near; s.goal = null; s.idle = nd > 13 && pals.some(p => p.eng > .25 && p.o !== 'flank' && !p.flanked) ? (s.idle || 0) + 1 : 0; if (s.idle > 15) { s.o = 'advance'; this.emit('go', { s }); } return;
     }
     s.tgt = this.pick(s, foes); if (s.tgt) s.goal = { x: s.tgt.cx, z: s.tgt.cz };
+    if (this.forts && s.goal && !u.beast) this.detour(s);
+  }
+  /* a friendly wagon in the way: walk around it */
+  detour(s) {
+    const dx = s.goal.x - s.cx, dz = s.goal.z - s.cz, d = hyp(dx, dz) || 1;
+    for (const f of this.sq) { if (!f.u.fort || !f.n || f.side !== s.side) continue; const ax = f.cx - s.cx, az = f.cz - s.cz, al = (ax * dx + az * dz) / d; if (al < -1 || al > 8 || al > d || Math.abs(ax * dz - az * dx) / d > 4.6) continue; const w = s.cx >= f.cx ? 1 : -1; s.goal = { x: clamp(f.cx + w * 5.6, -27, 27), z: f.cz + s.fwd * (Math.abs(s.cx - f.cx) > 4.4 ? 5 : -1.5) }; return; }
   }
   /* a friendly squad right in front of me: I have to wait behind it */
   queue(s, pals) {
     if (!s.goal || s.o === 'flank' || s.fall || s.u.kite) return null;
     const dx = s.goal.x - s.cx, dz = s.goal.z - s.cz, d = hyp(dx, dz); if (d < 4) return null;
-    for (const p of pals) { const ax = p.cx - s.cx, az = p.cz - s.cz, al = (ax * dx + az * dz) / d; if (al > 1.2 && al < (s.u.horse ? 7.5 : 6) && al < d && Math.abs(ax * dz - az * dx) / d < 3.6 && (p.vx * dx + p.vz * dz) / d < s.u.speed * .9) return p; }
+    for (const p of pals) { if (p.u.fort) continue; const ax = p.cx - s.cx, az = p.cz - s.cz, al = (ax * dx + az * dz) / d; if (al > 1.2 && al < (s.u.horse ? 7.5 : s.u.pike ? 3.7 : 6) && al < d && Math.abs(ax * dz - az * dx) / d < 3.6 && (p.vx * dx + p.vz * dz) / d < s.u.speed * .9) return p; }
     return null;
   }
   /* a point behind the friendly line, near my own column */
@@ -216,6 +235,7 @@ class Battle {
       const d = hyp(e.cx - s.cx, e.cz - s.cz); if (d > R) continue;
       let q = d + (e.eng > .2 ? 7 : 0);
       if (s.u.sk === 'arrow') q += (e.u.arm === 'heavy' ? 12 : 0) + (e.t === 'shield' ? 9 : 0) - (e.u.arm === 'none' ? 4 : 0); else q -= e.u.arm === 'heavy' ? 6 : 0;
+      if (s.u.sk === 'jav' && e.t === 'shield') q -= 5; if (s.u.sk === 'pot' && e.u.beast) q -= 6; if (e.u.fort) q += s.u.sk === 'pot' ? -5 : 9; if (e.u.heal) q += 7;
       if (e.u.cmd) q += 5;
       if (e === s.tgt) q -= 3;
       if (s.u.direct && d > 4 && this.between(s, e, pals, 2.7, 1)) { blind = true; continue; }
@@ -230,7 +250,7 @@ class Battle {
     let best = null, bq = -1e9;
     for (const e of foes) {
       const d = hyp(e.cx - s.cx, e.cz - s.cz); if (d > s.range || d < s.u.minr) continue;
-      let q = 0; this.around(e.cx, e.cz, 4.4, m => { q += m.side === s.side ? -2.2 : m.u.beast ? 4 : m.u.horse ? 1.7 : 1; });
+      let q = 0; this.around(e.cx, e.cz, 4.4, m => { q += m.side === s.side ? -2.2 : m.u.beast ? 4 : m.u.horse ? 1.7 : m.u.fort ? 4 : 1; });
       q -= hyp(e.vx, e.vz) * .7; if (e === s.tgt) q += 1.5;
       if (q > bq) { bq = q; best = e; }
     }
@@ -284,7 +304,7 @@ class Battle {
       if (d > 1.5) want = Math.atan2(dx, dz);
       if (s.fall && !u.horse) want = s.yaw;
     } else if (s.tgt && s.tgt.n && s.nd < 16 || s.shoot && s.tgt) want = Math.atan2(s.tgt.cx - s.cx, s.tgt.cz - s.cz);
-    const t = wrapA(want - s.yaw), k = (u.horse ? 2.6 : 1.6) * dt; s.yaw = wrapA(s.yaw + clamp(t, -k, k));
+    const t = wrapA(want - s.yaw), k = (u.horse ? 2.6 : u.pike ? (s.eng > .15 ? .1 : .4) : 1.6) * dt; s.yaw = wrapA(s.yaw + clamp(t, -k, k));
     s.ax = clamp(s.ax, -28.5, 28.5); s.az = clamp(s.az, -44, 44);
   }
   /* foot soldiers of one line wait for the slowest squad beside them, until the enemy is near */
@@ -298,12 +318,13 @@ class Battle {
   /* ---------- one man ---------- */
   seek(m, rad, cone) {
     let b = null, bq = rad; const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
-    this.around(m.x, m.z, rad, (e, dx, dz) => {
-      if (e.side === m.side) return; const d = hyp(dx, dz) || .01; let q = d - e.u.r * .6;
+    const x = m.x, z = m.z, S = this.gs, G = this.gm, r2 = rad * rad, side = m.side, x0 = clamp((x - rad + 36) / HC | 0, 0, HW - 1), x1 = clamp((x + rad + 36) / HC | 0, 0, HW - 1), z0 = clamp((z - rad + 56) / HC | 0, 0, HH - 1), z1 = clamp((z + rad + 56) / HC | 0, 0, HH - 1);
+    for (let j = z0; j <= z1; j++) for (let k = S[x0 + j * HW], w = S[x1 + 1 + j * HW]; k < w; k++) {
+      const e = G[k]; if (e.side === side || e.dead) continue; const dx = e.x - x, dz = e.z - z, d2 = dx * dx + dz * dz; if (!(d2 < r2)) continue; const d = Math.sqrt(d2) || .01; let q = d - e.u.r * .6;
       if (e === m.foe) q -= .5; if (e.s.state === 'rout') q += 2;
-      const c = (dx * fx + dz * fz) / d; if (cone && c < .35 && d > 2.4) return; if (c < 0) q += 1;
+      const c = (dx * fx + dz * fz) / d; if (cone && c < .35 && d > 2.4) continue; if (c < 0) q += 1;
       if (q < bq) { bq = q; b = e; }
-    });
+    }
     return b;
   }
   man(m, dt) {
@@ -327,15 +348,18 @@ class Battle {
     } else {
       const shooter = u.range && s.ammo > 0, hold = s.o === 'hold' || s.o === 'reserve' || s.o === 'guard', transit = s.o === 'flank' || s.o === 'lead';
       let rad = shooter ? 2.4 : hold ? u.reach + 3.1 : transit ? (u.horse ? 3.4 : 3.8) : u.beast ? 6 : 5.2;
-      if (s.fall) rad = u.horse ? 0 : 1.9;
+      if (s.fall) rad = u.horse ? 0 : 1.9; else if (u.pike) rad = Math.max(rad, u.reach + 1.1); if (u.fort) rad = 0;
       if ((this.tick + m.id) % 4 === 0 || m.foe && (m.foe.dead || m.foe.out)) m.foe = rad ? this.seek(m, rad, u.horse && s.eng < .5) : null;
       let e = m.foe; if (e && (e.dead || e.out || e.side === m.side)) e = m.foe = null;
       const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), sx = s.ax + fz * m.a + fx * m.b, sz = s.az - fx * m.a + fz * m.b;
-      if (e && hold && hyp(e.x - sx, e.z - sz) > 5) e = null;
+      if (e && hold && hyp(e.x - sx, e.z - sz) > (u.pike ? u.reach + .8 : 5)) e = null;
       if (e) {
         const dx = e.x - m.x, dz = e.z - m.z, d = hyp(dx, dz) || .01, rch = u.reach + Math.max(0, u.r - .95) + e.u.r; face = Math.atan2(dx, dz);
         if (u.charge && m.run > 6 && d < rch + .5) this.q.push(m, e, 1);
-        if (d <= rch) { m.mel = .9; if (!m.sk && m.cd <= 0) { m.cd = u.every * (.88 + this.R() * .24); m.atk = .5; m.sk = { e, t: .18 }; } if (d < rch * .62 && u.reach > 2) { gx = m.x - dx / d; gz = m.z - dz / d; go = true; sp *= .4; } }
+        if (u.pike) { // stays in its rank, and only fights what is straight ahead
+          if (d <= rch && Math.sin(m.yaw) * dx + Math.cos(m.yaw) * dz > d * .8) { m.mel = .9; if (!m.sk && m.cd <= 0) { m.cd = u.every * (.88 + this.R() * .24); m.atk = .5; m.sk = { e, t: .18 }; } }
+          gx = sx; gz = sz; go = hyp(gx - m.x, gz - m.z) > .2; if (go) sp = Math.min(sp, hyp(gx - m.x, gz - m.z) * 3);
+        } else if (d <= rch) { m.mel = .9; if (!m.sk && m.cd <= 0) { m.cd = u.every * (.88 + this.R() * .24); m.atk = .5; m.sk = { e, t: .18 }; } if (d < rch * .62 && u.reach > 2) { gx = m.x - dx / d; gz = m.z - dz / d; go = true; sp *= .4; } }
         else { gx = e.x - dx / d * rch * .8; gz = e.z - dz / d * rch * .8; go = true; }
         if (m.plough > 0) { gx = m.x + m.vx; gz = m.z + m.vz; go = true; }
       } else if (shooter && s.shoot && s.tgt && s.tgt.n) {
@@ -353,20 +377,22 @@ class Battle {
     if (m.mv < .5) m.still += dt; else m.still = 0;
     if (u.charge) { if (m.mv > u.speed * .55 && m.mel <= 0 && dr > .7 && !s.fear) m.run += m.mv * dt; else if (m.mv < u.speed * .3) m.run = 0; }
     if (face === null && m.mv > .4) face = Math.atan2(m.vx, m.vz);
-    if (face !== null) { const t = wrapA(face - m.yaw), k = (u.horse ? 5 : u.beast ? 2 : 8) * dt; m.yaw = wrapA(m.yaw + clamp(t, -k, k)); }
+    if (u.pike && face !== null && s.state !== 'rout') face = s.yaw + clamp(wrapA(face - s.yaw), -.4, .4); // the whole block has to turn
+    if (face !== null && !u.fort) { const t = wrapA(face - m.yaw), k = (u.horse ? 5 : u.beast ? 2 : u.pike ? 1.7 : 8) * dt; m.yaw = wrapA(m.yaw + clamp(t, -k, k)); }
     m.nx = clamp(m.nx, -F.hw + .5, F.hw - .5); if (s.state !== 'rout') m.nz = clamp(m.nz, -F.hl + 2, F.hl - 2);
   }
 
   apart() {
-    const M = this.men, L = M.length;
+    const M = this.men, L = M.length, S = this.gs, G = this.gm;
     for (let i = 0; i < L; i++) {
       const m = M[this.tick & 1 ? i : L - 1 - i]; if (m.dead || m.out) continue;
-      this.around(m.x, m.z, m.u.r + 2.2, (e, dx, dz) => {
-        if (e.id <= m.id) return; const min = m.u.r + e.u.r, d = hyp(dx, dz); if (d >= min) return;
+      const x = m.x, z = m.z, r = m.u.r + 2.2, r2 = r * r, x0 = clamp((x - r + 36) / HC | 0, 0, HW - 1), x1 = clamp((x + r + 36) / HC | 0, 0, HW - 1), z0 = clamp((z - r + 56) / HC | 0, 0, HH - 1), z1 = clamp((z + r + 56) / HC | 0, 0, HH - 1);
+      for (let j = z0; j <= z1; j++) for (let k = S[x0 + j * HW], w = S[x1 + 1 + j * HW]; k < w; k++) {
+        const e = G[k]; if (e.id <= m.id || e.dead) continue; const dx = e.x - x, dz = e.z - z, d2 = dx * dx + dz * dz; if (!(d2 < r2)) continue; const min = m.u.r + e.u.r, d = Math.sqrt(d2); if (d >= min) continue;
         const same = e.side === m.side, run = m.s.state === 'rout' || e.s.state === 'rout' || m.s.fall || e.s.fall;
-        let k = (min - d) * (same ? (run ? .1 : .32) : run ? .3 : .85); const ma = m.u.mass * (m.plough > 0 ? 4 : 1), mb = e.u.mass * (e.plough > 0 ? 4 : 1), w = mb / (ma + mb);
-        const ux = d > .01 ? dx / d : .7, uz = d > .01 ? dz / d : .7; m.x -= ux * k * w; m.z -= uz * k * w; e.x += ux * k * (1 - w); e.z += uz * k * (1 - w);
-      });
+        const f = (min - d) * (same ? (run ? .1 : .32) : run ? .3 : .85), ma = m.u.mass * (m.plough > 0 ? 4 : 1), mb = e.u.mass * (e.plough > 0 ? 4 : 1), t = mb / (ma + mb);
+        const ux = d > .01 ? dx / d : .7, uz = d > .01 ? dz / d : .7; m.x -= ux * f * t; m.z -= uz * f * t; e.x += ux * f * (1 - t); e.z += uz * f * (1 - t);
+      }
     }
   }
 
@@ -380,14 +406,16 @@ class Battle {
       this.emit('stomp', { x, z }); return;
     }
     if (!e || e.dead || e.out || hyp(e.x - m.x, e.z - m.z) > (u.reach + Math.max(0, u.r - .95) + e.u.r) * 1.4) return;
+    if (u.pike) { const far = hyp(e.x - m.x, e.z - m.z), v = this.hit(m, e, u.dmg * (far < 2.3 ? .45 : 1), u.kind, { knock: far < 2.3 ? 0 : 4.5 }); if (far > 3.8) m.s.st.over += v; return; }
     this.hit(m, e, u.dmg, u.kind, { knock: u.cmd ? 4 : 0 });
   }
   impact(m, e) {
     const u = m.u, eu = e.u, f = this.facing(e, m.x, m.z), ready = e.s.o === 'hold' || e.still > .45;
-    if (eu.brace && f > .45 && e.stun <= 0) { // ridden into spears
+    if (eu.brace && f > (eu.pike ? .82 : .45) && e.stun <= 0) { // ridden into spears
       m.run = 0; m.plough = 0; m.vx *= .1; m.vz *= .1; m.stun = .55; m.kx = -Math.sin(m.yaw) * 4; m.kz = -Math.cos(m.yaw) * 4;
       m.s.st.braced++; this.hit(e, m, eu.brace * (ready ? 1 : .5), 'spike', {}); this.scare(m.s, 5); this.emit('brace', { x: e.x, z: e.z, s: e.s, v: m.s }); e.atk = .5; return;
     }
+    if (eu.fort) { m.run = 0; m.plough = 0; m.vx *= .1; m.vz *= .1; m.stun = .5; this.scare(m.s, 3); this.emit('crash', { x: e.x, z: e.z }); return; }
     if (eu.beast) { m.run = 0; m.vx *= .2; m.vz *= .2; return; }
     const k = clamp(m.run / 13, .5, 1) * (m.s.gal > 0 ? 1.5 : 1) * (m.s.chg || 1) * (this.h(m.x, m.z) - this.h(e.x, e.z) > .8 ? 1.2 : 1);
     m.atk = .5; if (m.plough <= 0) { m.plough = .5; this.emit('charge', { x: e.x, z: e.z, s: m.s, v: e.s }); this.scare(e.s, u.charge / 130 * 3.2); }
@@ -397,41 +425,43 @@ class Battle {
   hit(a, d, base, kind, o) {
     if (d.dead || d.out) return 0;
     const s = d.s, u = d.u, fx = o.fx === undefined ? a.x : o.fx, fz = o.fz === undefined ? a.z : o.fz, c = this.facing(d, fx, fz);
-    const pos = c > .25 ? 0 : c > -.5 ? 1 : 2, shot = kind === 'arrow' || kind === 'bolt', st = s.st;
+    const pos = c > .25 ? 0 : c > -.5 ? 1 : 2, shot = kind === 'arrow' || kind === 'bolt' || kind === 'jav' || kind === 'ball' || kind === 'rkt', area = kind === 'stone' || kind === 'fire', st = s.st;
     let v = base * (.86 + this.R() * .28) * (kind === 'spike' ? 1 : ARM[kind][u.arm]);
     if (a && !o.wild && !o.charge && kind !== 'spike' && a.u.vs) for (const k in a.u.vs) if (u.id === k || u[k]) v *= a.u.vs[k];
-    if (!shot && kind !== 'stone') v *= pos === 2 ? 1.65 : pos === 1 ? 1.25 : 1;
+    if (!shot && !area) v *= (pos === 2 ? 1.65 : pos === 1 ? 1.25 : 1) * (u.pike && pos ? 1.3 : 1);
     if (a && !shot) { const dh = this.h(a.x, a.z) - this.h(d.x, d.z); if (dh > .5) v *= 1.2; else if (dh < -.5) v *= .85; }
     if (a && a.s.inAura && !o.wild) v *= 1.1;
     if (u.foot) { if (s.wall > 0) v *= .45; else if (s.o === 'hold') v *= .8; }
-    if (u.soft && !u.siege && !shot && kind !== 'stone') v *= 2; // a bow is no use in a hand fight
+    if (u.fort) v *= kind === 'cut' || kind === 'pierce' ? .6 : kind === 'stone' ? 2 : 1; // planks
+    if (d.pin && !shot && !area) v *= 1.3; // a shield with a javelin in it only gets in the way
+    if (u.soft && !u.siege && !shot && !area) v *= 2; // a bow is no use in a hand fight
     if (s.state === 'rout') v *= 1.2;
-    let blk = shot ? u.block[1] : kind === 'stone' || kind === 'spike' ? 0 : u.block[0];
-    if (pos === 1) blk *= .45; else if (pos === 2) blk = 0; if (o.charge) blk *= .5; if (a && a.u.breaks) blk *= .35; if (kind === 'bolt') blk *= .82; if (d.stun > 0) blk = 0;
-    let stop = this.R() < blk;
+    let blk = shot ? u.block[1] : area || kind === 'spike' ? 0 : u.block[0];
+    if (pos === 1) blk *= .45; else if (pos === 2) blk = 0; if (o.charge) blk *= .5; if (a && a.u.breaks) blk *= .35; if (kind === 'bolt') blk *= .82; else if (kind === 'ball') blk *= .12; if (d.stun > 0 || d.pin) blk = 0;
+    let stop = this.R() < blk; if (stop && kind === 'jav') { d.pin = 1; s.pins = (s.pins || 0) + 1; if (a) a.s.st.pinned++; this.emit('pin', { x: d.x, z: d.z, s }); }
     if (shot && !stop) { // behind a wall of big shields, or under trees
-      if (s.t !== 'shield' && this.cover(d, fx, fz) && this.R() < .65) { stop = true; }
+      if (s.t !== 'shield' && kind !== 'ball' && this.cover(d, fx, fz) && this.R() < .65) { stop = true; }
       else if (inSpot(this.land.wood, d.x, d.z) && this.R() < .55) stop = true;
       if (stop) v = 0;
     } else if (stop) v *= shot ? .06 : .14;
     if (stop) { d.guardT = .35; st.stopped += base; if (this.R() < .4) this.emit('block', { x: d.x, z: d.z, y: 1.2 * u.size }); }
     if (v < .5) return 0;
-    if (o.knock && !u.beast && s.wall <= 0) { const dx = d.x - fx, dz = d.z - fz, l = hyp(dx, dz) || 1, k = o.knock / Math.sqrt(u.mass); if (!stop || o.charge) { d.kx += dx / l * k; d.kz += dz / l * k; d.stun = Math.max(d.stun, o.knock > 6 ? .55 : .25); } }
-    v = Math.min(v, d.hp + 20); d.hp -= v; d.fl = 1; this.blood = this.t;
+    if (o.knock && !u.beast && !u.fort && s.wall <= 0) { const dx = d.x - fx, dz = d.z - fz, l = hyp(dx, dz) || 1, k = o.knock / Math.sqrt(u.mass); if (!stop || o.charge) { d.kx += dx / l * k; d.kz += dz / l * k; d.stun = Math.max(d.stun, o.knock > 6 ? .55 : .25); } }
+    v = Math.min(v, d.hp + 20); d.hp -= v; d.fl = kind === 'fire' ? Math.max(d.fl, .35) : 1; this.blood = this.t;
     st.took[kind] = (st.took[kind] || 0) + v; if (!st.first) st.first = this.t;
-    if (pos === 2 && !shot) st.rear += v; else if (pos === 1 && !shot) st.side += v;
-    if (a) { a.s.st.dealt += v; st.from[a.s.id] = (st.from[a.s.id] || 0) + v; }
-    if (!stop) this.emit('hit', { x: d.x, z: d.z, y: (u.horse ? 2 : u.beast ? 2.6 : 1.3) * u.size, kind, big: v > 60, pos, side: d.side });
+    if (kind !== 'fire') { if (pos === 2 && !shot) st.rear += v; else if (pos === 1 && !shot) st.side += v; }
+    if (a) { if (kind !== 'fire' || a.side !== d.side) a.s.st.dealt += v; st.from[a.s.id] = (st.from[a.s.id] || 0) + v; }
+    if (!stop && kind !== 'fire') this.emit('hit', { x: d.x, z: d.z, y: (u.horse ? 2 : u.beast ? 2.6 : 1.3) * u.size, kind, big: v > 60, pos, side: d.side });
     let fear = v / (s.n0 * (s.u.mate ? U[s.u.mate].hp : s.u.hp)) * 100;
-    if (!shot && kind !== 'stone' && !o.charge) { fear *= pos === 2 ? 2 : pos === 1 ? 1.3 : 1; if (pos === 2 && s.state !== 'rout') { st.flanks++; if (st.flanks === 5) this.emit('flanked', { s }); } }
-    if (kind === 'stone') fear *= 1.4;
+    if (!shot && !area && !o.charge) { fear *= pos === 2 ? 2 : pos === 1 ? 1.3 : 1; if (pos === 2 && s.state !== 'rout') { st.flanks++; if (st.flanks === 5) this.emit('flanked', { s }); } }
+    if (kind === 'stone') fear *= 1.4; else if (kind === 'ball') fear *= 1.35; else if (kind === 'rkt' || kind === 'fire') fear *= 1.5;
     if (d.hp <= 0) this.kill(d, a, kind);
     this.scare(s, fear);
     return v;
   }
   cover(d, fx, fz) {
     const dx = fx - d.x, dz = fz - d.z, l = hyp(dx, dz) || 1;
-    for (const f of this.sq) { if (f.t !== 'shield' || f.side !== d.side || f.n < 3 || f.state === 'rout') continue; const ax = f.cx - d.x, az = f.cz - d.z, al = (ax * dx + az * dz) / l; if (al > .5 && al < 8.5 && Math.abs(ax * dz - az * dx) / l < 3.6) return true; }
+    for (const f of this.sq) { if (f.t !== 'shield' && !f.u.fort || f.side !== d.side || f.n < (f.u.fort ? 1 : 3) || f.state === 'rout' || f.pins > f.n * .6) continue; const ax = f.cx - d.x, az = f.cz - d.z, al = (ax * dx + az * dz) / l; if (al > .5 && al < 8.5 && Math.abs(ax * dz - az * dx) / l < 3.6) return true; }
     return false;
   }
   kill(d, a, kind) {
@@ -448,12 +478,14 @@ class Battle {
 
   /* ---------- arrows, bolts, stones ---------- */
   fire(m, s) {
-    const u = m.u, tg = s.tgt; let e = null; for (let i = 0; i < 4 && !e; i++) { const q = tg.men[this.R() * tg.men.length | 0]; if (!q.dead && !q.out) e = q; } if (!e) return;
+    const u = m.u, tg = s.tgt; let e = null; if (u.salvo) { m.cd = u.load; m.atk = .5; s.ammo--; this.salvos.push({ a: m, side: m.side, x: tg.cx + tg.vx * 1.1, z: tg.cz + tg.vz * 1.1, t: 0, n: 0 }); this.emit('salvo', { x: m.x, z: m.z, s }); this.startle(tg.cx, tg.cz, m.side, 13, 5); return; } for (let i = 0; i < 4 && !e; i++) { const q = tg.men[this.R() * tg.men.length | 0]; if (!q.dead && !q.out) e = q; } if (!e) return;
     m.cd = u.load * (.9 + this.R() * .2) * (s.thr ? 1.6 : 1); m.atk = .5; s.ammo -= 1 / s.n0;
     const d = hyp(e.x - m.x, e.z - m.z), T = d / u.pv, g = () => (this.R() + this.R() + this.R() - 1.5) * 1.15, sc = u.acc * (.45 + d * .045) * (s.thr ? 1.7 : 1);
-    const x1 = e.x + e.vx * T * .85 + g() * sc, z1 = e.z + e.vz * T * .85 + g() * sc, y0 = this.h(m.x, m.z) + (u.horse ? 2.6 : u.siege ? 4 : 1.5 * u.size);
-    this.pr.push({ k: u.sk, side: m.side, a: m, x0: m.x, z0: m.z, y0, x1, z1, y1: this.h(x1, z1) + (u.siege ? .2 : .9), t: 0, T, arc: d * u.arc, dmg: u.shot, sp: u.splash || 0 });
-    this.emit('shoot', { x: m.x, z: m.z, y: y0, kind: u.sk });
+    let x1 = e.x + e.vx * T * .85 + g() * sc, z1 = e.z + e.vz * T * .85 + g() * sc; const y0 = this.h(m.x, m.z) + (u.horse ? 2.6 : u.fort ? 2.3 : u.siege ? 4 : 1.5 * u.size);
+    if (u.sk === 'pot') { x1 += (e.x - m.x) / d * 1.1; z1 += (e.z - m.z) / d * 1.1; } // a little behind their first rank, to spare your own men
+    if (u.bang) { m.cd = u.load * (.985 + this.R() * .04); this.startle(tg.cx, tg.cz, m.side, 10, .18); }
+    this.pr.push({ k: u.sk, side: m.side, a: m, x0: m.x, z0: m.z, y0, x1, z1, y1: this.h(x1, z1) + (u.siege && !u.fort || u.sk === 'pot' ? .2 : .9), t: 0, T, arc: d * u.arc, dmg: u.shot, sp: u.splash || 0 });
+    this.emit('shoot', { x: m.x, z: m.z, y: y0, kind: u.sk, yaw: m.yaw });
   }
   fly(dt) {
     for (let i = this.pr.length - 1; i >= 0; i--) {
@@ -462,9 +494,51 @@ class Battle {
         let n = 0; this.around(p.x1, p.z1, p.sp, (e, dx, dz) => { const d = hyp(dx, dz); n++; if (e.side !== p.side) e.s.st.stone++; this.hit(p.a, e, p.dmg * (1 - d / p.sp * .55), 'stone', { fx: p.x1, fz: p.z1, knock: 8, wild: 1 }); });
         this.emit('boom', { x: p.x1, z: p.z1, n }); continue;
       }
+      if (p.k === 'pot') {
+        this.around(p.x1, p.z1, 1.8, e => { const v = this.hit(p.a, e, p.dmg, 'fire', { fx: p.x1, fz: p.z1, wild: 1 }); p.a.s.st[e.side === p.side ? 'own' : 'burnt'] += v; });
+        this.fires.push({ x: p.x1, z: p.z1, t: 0, T: 6.5, r: 1.9, side: p.side, a: p.a }); this.emit('flames', { x: p.x1, z: p.z1 }); continue;
+      }
       let b = null, bq = 9; this.around(p.x1, p.z1, 2.6, (e, dx, dz) => { if (e.side === p.side) return; const q = hyp(dx, dz) - e.u.r; if (q < .42 && q < bq) { bq = q; b = e; } });
-      if (b) this.hit(p.a, b, p.dmg, p.k, { fx: p.x0, fz: p.z0 }); else this.emit('stick', { x: p.x1, z: p.z1, dx: p.x1 - p.x0, dz: p.z1 - p.z0, k: p.k });
+      if (p.k === 'rkt') this.emit('pop', { x: p.x1, z: p.z1 });
+      if (b) { const v = this.hit(p.a, b, p.dmg, p.k, { fx: p.x0, fz: p.z0 }); if (p.k === 'rkt') p.a.s.st.rkt += v; } else if (p.k === 'ball' || p.k === 'rkt') continue; else this.emit('stick', { x: p.x1, z: p.z1, dx: p.x1 - p.x0, dz: p.z1 - p.z0, id: p.k });
     }
+  }
+
+  /* ---------- noise, fire, rockets and bandages ---------- */
+  /* a loud bang near (x, z): men lose heart, animals jump */
+  startle(x, z, side, r, v) {
+    for (const e of this.sq) if (e.side !== side && e.n && e.state !== 'rout' && !e.u.fort && hyp(e.cx - x, e.cz - z) < r) { if (e.u.horse || e.u.beast) { if (e.jump <= 0) { this.emit('jump', { s: e }); this.sq.find(s => s.side === side && s.u.bang).st.shy++; } e.jump = 1.6; for (const m of e.men) m.run = 0; this.scare(e, v * (e.u.beast ? 2.2 : 1.5)); } else this.scare(e, v); }
+  }
+  burn(dt) {
+    for (const f of this.fires) f.t += dt; this.fires = this.fires.filter(f => f.t < f.T); if (this.tick % 6) return;
+    for (const f of this.fires) this.around(f.x, f.z, f.r + .3, e => { if (e.burn === this.tick) return; e.burn = this.tick; const v = this.hit(f.a, e, 3.2, 'fire', { fx: f.x, fz: f.z, wild: 1 }); f.a.s.st[e.side === f.side ? 'own' : 'burnt'] += v; });
+    for (const s of this.sq) if (s.n && (s.u.horse || s.u.beast) && s.state !== 'rout') for (const f of this.fires) if (hyp(s.cx - f.x, s.cz - f.z) < 7) { if (s.jump <= 0) this.emit('jump', { s }); s.jump = Math.max(s.jump, .5); this.scare(s, s.u.beast ? 2.3 : .6); break; }
+  }
+  barrage() {
+    for (const b of this.salvos) {
+      const u = b.a.u; b.t += 1 / 30; while (b.n < u.salvo && b.n < b.t * 42) { b.n++; const a = this.R() * 6.283, w = Math.sqrt(this.R()) * u.wide, x1 = b.x + Math.cos(a) * w, z1 = b.z + Math.sin(a) * w, d = hyp(x1 - b.a.x, z1 - b.a.z); this.pr.push({ k: 'rkt', side: b.side, a: b.a, x0: b.a.x + (this.R() - .5) * 1.6, z0: b.a.z, y0: this.h(b.a.x, b.a.z) + 2.6, x1, z1, y1: this.h(x1, z1) + .6, t: 0, T: d / u.pv * (.9 + this.R() * .25), arc: d * u.arc, dmg: u.shot, sp: 0 }); }
+    }
+    this.salvos = this.salvos.filter(b => b.n < b.a.u.salvo && !b.a.dead);
+  }
+  /* waits for a crowd, and gets less picky as time goes by */
+  aimCrowd(s, foes) {
+    let best = null, bq = 0; const need = Math.max(7, 17 - this.t * .25);
+    for (const e of foes) { const d = hyp(e.cx - s.cx, e.cz - s.cz); if (d > s.range || d < s.u.minr) continue; let q = d > 30 ? -3 : 0; this.around(e.cx, e.cz, s.u.wide, m => { if (m.side !== s.side && m.s.state !== 'rout') q += m.u.arm === 'heavy' ? .4 : m.s.t === 'shield' ? .5 : 1; }); if (q > bq) { bq = q; best = e; } }
+    if (best && bq >= need) { s.tgt = best; return true; } return false;
+  }
+  mend(s, dt) {
+    const R = s.u.heal; for (const m of s.men) {
+      if (m.dead || m.out || m.mel > 0) continue; m.hl -= dt; if (m.hl > 0) continue; m.hl = .6; m.hc++;
+      if (m.hc % 2 === 0 && this.lift(s, m, R)) { m.hl = 2.4; m.atk = .5; continue; }
+      let b = null, bq = .82; this.around(m.x, m.z, R, e => { if (e.side !== m.side || e === m || e.u.siege || e.u.beast || e.s.state === 'rout') return; const q = e.hp / e.hp0; if (q < bq) { bq = q; b = e; } });
+      if (b) { const v = Math.min(Math.max(24, b.hp0 * .16), b.hp0 - b.hp); b.hp += v; s.st.healed += v; m.hl = 1.7; m.atk = .5; this.emit('heal', { x: b.x, z: b.z }); } else if (this.lift(s, m, R)) { m.hl = 2.4; m.atk = .5; }
+    }
+  }
+  lift(s, m, R) { // one of the fallen stands up again
+    if (s.back >= 12) return false; let w = null, wq = 1;
+    for (const f of this.sq) if (f.side === s.side && f !== s && f.n > 0 && f.n < f.n0 && f.state === 'ok' && !f.u.siege && !f.u.beast && f.u.cmd === U[f.t].cmd && hyp(f.cx - m.x, f.cz - m.z) < R + 2) { const q = f.n / f.n0; if (q < wq) { wq = q; w = f; } }
+    const d = w && w.men.find(q => q.dead && q.out && !q.fled && q !== w.lead || q.dead && q.out && !q.fled && w.t === 'banner'); if (!d) return false;
+    d.dead = d.out = false; d.dt = 0; d.hp = d.hp0 * .5; d.x = d.px = d.nx = w.cx * .6 + m.x * .4; d.z = d.pz = d.nz = w.cz * .6 + m.z * .4; d.vx = d.vz = d.kx = d.kz = d.run = d.mel = d.plough = 0; d.stun = .7; d.foe = d.sk = null; d.yaw = d.pyaw = w.yaw; w.st.lost--; w.n++; w.cour = Math.min(w.cour0, w.cour + 3); s.back++; s.st.saved++; this.emit('stand', { x: d.x, z: d.z }); return true;
   }
 
   /* ---------- commander's order ---------- */

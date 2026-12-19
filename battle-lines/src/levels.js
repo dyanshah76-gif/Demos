@@ -1,7 +1,7 @@
 /* ================= CAMPAIGN =================
    red: rows from the red side's own view, front line first. Letters below.
    ord: an order for every squad with that letter ("p") or for one square ("2,0" = column 2, line 0). */
-const LET = { l: 'levy', s: 'sword', p: 'spear', h: 'shield', x: 'axe', k: 'knight', a: 'archer', c: 'crossbow', t: 'catapult', r: 'scout', L: 'lancer', q: 'harcher', e: 'elephant', b: 'banner', 1: 'leon', 2: 'ren', 3: 'kaze', 4: 'haru' };
+const LET = { l: 'levy', s: 'sword', p: 'spear', h: 'shield', x: 'axe', k: 'knight', a: 'archer', c: 'crossbow', t: 'catapult', r: 'scout', L: 'lancer', q: 'harcher', e: 'elephant', b: 'banner', j: 'javelin', i: 'pike', m: 'camel', g: 'gunner', w: 'wagon', f: 'fire', u: 'surgeon', o: 'rocket', 1: 'leon', 2: 'ren', 3: 'kaze', 4: 'haru' };
 const readArmy = (rows, ord = {}) => { const squads = []; rows.forEach((row, r) => [...row].forEach((ch, c) => { if (LET[ch]) squads.push({ t: LET[ch], c, r, o: ord[c + ',' + r] || ord[ch] }); })); return { squads }; };
 const armyCost = a => a.squads.reduce((n, s) => n + U[s.t].cost, 0);
 
@@ -89,6 +89,62 @@ const LEVELS = [
     lesson: 'The red army is much bigger than yours, and its middle is made of iron. Let it come. A middle that gives way slowly, strong wings that do not, and riders who close the door behind them.',
     fact: 'Cannae, 216 BC. Hannibal let his centre bend until the Roman army stood in a bag. Then his wings and his riders closed it. Officers still study that day.',
     st: [.25, .5], hint: 'Shield-bearers in the middle on Hold, spearmen on the far wings, axemen and crossbows in line 2, lancers around the back.'
+  },
+  {
+    name: 'The smell of fear', gold: 1250, look: 'steppe', give: ['camel'],
+    red: ['L.LpL.L', '.rspsr.', '..a3a..'],
+    lesson: 'Four squads of lancers, and you cannot put spears everywhere. But horses cannot stand camels: near them they slow down, lose their courage and never charge. One squad of camels protects everyone around it. Just keep them away from spears.',
+    fact: 'Thymbra, 547 BC. Cyrus of Persia put the camels that carried his baggage in front of his army. The famous horses of Lydia smelled them and turned around.',
+    st: [.35, .62], hint: 'Shield-bearers in the middle of line 1 with camels on both sides of them, spearmen on the far wings, on Hold. Three squads of archers in line 2.'
+  },
+  {
+    name: 'Pinned', gold: 1300, look: 'meadow', give: ['javelin'],
+    red: ['hhhhhhh', '..e.e..', '..s2s..'],
+    lesson: 'A wall of shields from side to side. Arrows are useless against it, javelins are not: one that hits a shield stays in it, and that shield is worth nothing any more. Throw first, then finish it with axes. Elephants hate javelins too.',
+    fact: 'Bibracte, 58 BC. Roman javelins nailed the shields of the Helvetii together, and their iron points bent so that nobody could pull them out. Many threw their shields away and fought without.',
+    st: [.2, .42], hint: 'Javelin men across the middle of line 1 and axemen right behind them. They throw first, then the axes break through. Archers in line 3.'
+  },
+  {
+    name: 'Over the shoulder', gold: 1350, look: 'autumn', give: ['pike'],
+    red: ['.iiiii.', 's.....s', '..a1a..', 'L.....L'],
+    lesson: 'Nothing gets through their pikes from the front. But pikemen turn slowly, and from the side they are helpless. You have them now too. Put them right behind your first line: they fight over the shoulders of their friends.',
+    fact: 'Pydna, 168 BC. The Roman general said he had never seen anything more frightening than that wall of pikes. Then the ground became uneven, the wall opened, and his men went in through the gaps.',
+    st: [.35, .65], hint: 'Shield-bearers in line 1, pikemen behind them, and two catapults in line 3. Pikemen stand close together and walk slowly: that is what stones like.'
+  },
+  {
+    name: 'When beasts turn round', gold: 1400, look: 'steppe', give: ['fire'],
+    red: ['e.sks.e', '.s.e.s.', '.aa1aa.'],
+    lesson: 'Elephants on both wings and one in the middle. No animal wants to go near fire, and an elephant that panics runs over its own army. Fire throwers stand in line 2 and throw over your men. Careful: burning ground burns everybody.',
+    fact: 'Delhi, 1398. Timur had to face the war elephants of the sultan. The story goes that he loaded camels with straw, set it on fire and drove them forward. The elephants turned round and trampled their own side.',
+    st: [.28, .55], hint: 'Shield-bearers and swordsmen in line 1, two squads of fire throwers in line 2, two catapults in line 3. With Ren, call Shield wall when the elephants arrive.'
+  },
+  {
+    name: 'Thunder without rain', gold: 1500, look: 'dusk', give: ['gunner', 'wagon'],
+    red: ['e.eee.e', 'L.sss.L', 'q.x3x.q'],
+    lesson: 'Five elephants, lancers and horse archers: far more than you can pay for. So you choose the place. War wagons never move, and riders cannot break them. Handgunners stand between them. They load slowly, but their thunder makes animals panic.',
+    fact: 'Panipat, 1526. Babur tied 700 carts together with ropes and put men with guns between them. The army against him was many times bigger. The noise drove its elephants back into their own ranks.',
+    st: [.35, .65], hint: 'Wagons near both ends of line 1, spearmen on Hold outside them, handgunners on the inside. Shield-bearers in line 2, archers in line 3.'
+  },
+  {
+    name: 'A long day', gold: 1500, look: 'autumn', give: ['surgeon'],
+    red: ['.sxsxs.', '.ppppp.', '..kkk..', '..a2a..'],
+    lesson: 'Four lines, one behind the other. When you have beaten the first, the second is fresh and you are not. So make your best men last: surgeons bandage everyone around them, and some of the fallen get up again.',
+    fact: 'In the twelfth century a Seljuk sultan took a whole hospital with him when he went to war. It needed forty camels.',
+    st: [.28, .55], hint: 'Knights in the middle of line 1, shield-bearers beside them, surgeons and archers right behind. Two catapults in the last line. With Ren, call Shield wall when the lines meet.'
+  },
+  {
+    name: 'One deep breath', gold: 1500, look: 'dusk', give: ['rocket'], land: { hill: [{ x: 0, z: 22, r: 19, h: 4.2 }] },
+    red: ['lllllll', 'lsssssl', 'lxxkxxl', '.aa1aa.'],
+    lesson: 'You hold the hill, and more than two hundred men are coming up. A rocket cart waits until they stand close together, then fires eighty rockets in one breath. After that it loads for a very long time. So hold the line and let them crowd.',
+    fact: 'Haengju, 1593. Gwon Yul held a hill with about three thousand men against thirty thousand. His carts shot whole clouds of rocket arrows into the packed attackers, and in the end they had to leave.',
+    st: [.32, .6], hint: 'Shield-bearers in line 1, a rocket cart on each side in line 2, and two squads of lancers who go around while the crowd is stuck.'
+  },
+  {
+    name: 'Everything you have', gold: 1900, look: 'dusk', give: [], land: { hill: [{ x: -18, z: 15, r: 11, h: 3.4 }, { x: 18, z: 15, r: 11, h: 3.4 }] },
+    red: ['q.LkL.q', 'mssfssm', 'L.a3a.L', '..tuo..'],
+    lesson: 'This army has beaten everyone it met, and it took something from each of them. One good idea will not be enough. Use the hills on both sides, hold the middle, and keep something back for the moment when their riders are tired.',
+    fact: 'Ain Jalut, 1260. The Mongols had taken Baghdad and Damascus, and nobody had stopped them. Baibars rode at them, then pretended to run. They followed him between the hills, and there Sultan Qutuz was waiting with the rest of his army.',
+    st: [.22, .45], hint: 'Two strong groups in line 1 with a gap in the middle, spearmen and archers behind them. Knights and Leon close the gap, axemen wait in reserve, two catapults stand in the last line.'
   }
 ];
 LEVELS.forEach((l, i) => { l.n = i + 1; });
@@ -104,5 +160,8 @@ const TEASE = {
   crossbow: 'Iron is no protection any more.', axe: 'They do not knock on the door. They go through it.', scout: 'By the time you hear them, they are behind you.',
   banner: 'Nobody runs while this one is standing.', lancer: 'First the ground drums. Then your line is gone.', knight: 'Swords break on them.',
   catapult: 'Look up.', harcher: 'You run after them. That is your mistake.', elephant: 'Even the horses refuse to go near.',
+  camel: 'No horse will go near them. It is not because of their looks.', javelin: 'Two throws each. After the first, your shield is only heavy.', pike: 'You are still fighting the first line. The second one is already hitting you.',
+  fire: 'Even the biggest turn round when the ground lights up.', gunner: 'Thunder, and not a cloud in the sky.', wagon: 'A wall that was not there yesterday.',
+  surgeon: 'You beat him an hour ago. Why is he standing again?', rocket: 'Quiet. Quiet. Quiet. Then everything at once.',
   ren: 'He has never taken a step back.', haru: 'His battles are over before the lines meet.', kaze: 'Feel the wind? He is already behind you.'
 };

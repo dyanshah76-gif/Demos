@@ -11,7 +11,11 @@ const ARM = {
   arrow:  { none: 1,   light: .88,  medium: .66,  heavy: .2,  beast: .6,  wood: .1 },
   bolt:   { none: 1,   light: .95,  medium: 1,   heavy: 1.25, beast: .9, wood: .3 },
   crush:  { none: 1,   light: 1,    medium: .95, heavy: .95, beast: 1.05, wood: 1.4 },
-  stone:  { none: 1.2, light: 1.2,  medium: 1.1, heavy: 1,   beast: .8,  wood: 1.4 }
+  stone:  { none: 1.2, light: 1.2,  medium: 1.1, heavy: 1,   beast: .8,  wood: 1.4 },
+  jav:    { none: 1,   light: .95,  medium: .85, heavy: .5,  beast: 1.1, wood: .4 },
+  ball:   { none: 1,   light: 1,    medium: 1,   heavy: 1.1, beast: .9,  wood: .5 },
+  fire:   { none: 1.1, light: 1,    medium: .9,  heavy: .7,  beast: .8,  wood: 3.2 },
+  rkt:    { none: 1.1, light: 1,    medium: .8,  heavy: .3,  beast: .6,  wood: .5 }
 };
 
 const U = {
@@ -117,6 +121,67 @@ const U = {
     place: 'Right behind the middle of the line, where it reaches the most squads.',
     good: [], bad: [], goodT: 'Every squad near it fights 10% harder and runs later', badT: 'Anyone who reaches it'
   },
+  javelin: {
+    name: 'Javelin men', short: 'Javelins', cost: 100, men: 9, form: [3, 1.75, 1.6], hp: 86, arm: 'light', dmg: 14, kind: 'cut', every: 1.1,
+    reach: 1.35, speed: 3, block: [.22, .4], cour: 70, mass: 1.1, r: .58, foot: 1, act: 'slash', might: .46,
+    range: 12.5, shot: 35, sk: 'jav', pv: 26, arc: .1, acc: .5, load: 1.7, ammo: 1.99,
+    line: 'Two javelins each, then hand to hand. A javelin that hits a shield stays in it, and that shield is useless.',
+    place: 'Front line, opposite their shields. They throw just before the lines meet.',
+    good: ['shield', 'elephant', 'levy'], bad: ['knight', 'archer', 'lancer']
+  },
+  pike: {
+    name: 'Pikemen', short: 'Pikes', cost: 120, men: 12, form: [4, 1.4, 1.3], hp: 82, arm: 'light', dmg: 17, kind: 'pierce', every: 1.5,
+    reach: 6.4, speed: 1.9, block: [.1, .3], cour: 80, mass: 1.4, r: .56, foot: 1, act: 'thrust', vs: { horse: 1.9, beast: 1.4 }, brace: 120, pike: 1,
+    line: 'Pikes so long that they fight over the shoulders of the squad in front of them. Slow to turn, helpless from the side.',
+    place: 'Second line, right behind men who hold. Or in front, when both their sides are safe.',
+    good: ['lancer', 'sword', 'levy'], bad: ['archer', 'catapult', 'javelin']
+  },
+  camel: {
+    name: 'Camel riders', short: 'Camels', cost: 130, men: 5, form: [3, 2, 2.8], hp: 185, arm: 'light', dmg: 20, kind: 'pierce', every: 1.15,
+    reach: 2.1, speed: 5, block: [.15, .25], cour: 80, mass: 2.6, r: 1, horse: 1, camel: 1, act: 'slash', vs: { horse: 1.7 }, stink: 11,
+    line: 'Horses cannot stand the smell. Near a camel they slow down, lose their courage and never charge.',
+    place: 'On a wing, in front of their riders. One squad can spoil a whole attack.',
+    good: ['lancer', 'scout', 'harcher'], bad: ['spear', 'pike', 'crossbow']
+  },
+  gunner: {
+    name: 'Handgunners', short: 'Guns', cost: 140, men: 8, form: [4, 1.45, 1.5], hp: 70, arm: 'none', dmg: 7, kind: 'cut', every: 1.4,
+    reach: 1.2, speed: 2.4, block: [0, 0], cour: 62, mass: 1, r: .55, foot: 1, act: 'xbow', soft: 1,
+    range: 25, shot: 62, sk: 'ball', pv: 80, arc: .01, acc: .75, load: 7.6, ammo: 8, direct: 1, bang: 1,
+    line: 'No shield stops the ball, and the noise does the rest: men lose heart, and animals panic.',
+    place: 'Front line or a gap, with something solid on both sides. Loading takes them a very long time.',
+    good: ['knight', 'shield', 'elephant'], bad: ['axe', 'archer', 'catapult']
+  },
+  wagon: {
+    name: 'War wagons', short: 'Wagons', cost: 180, men: 3, slots: [[-2, 0], [0, 0], [2, 0]], hp: 460, arm: 'wood', dmg: 0, kind: 'cut', every: 9,
+    reach: .2, speed: 0, block: [0, 0], cour: 999, mass: 60, r: 1.3, act: 'siege', siege: 1, fort: 1, many: 'carts',
+    range: 23, shot: 44, sk: 'bolt', pv: 46, arc: .03, acc: .6, load: 2.1, ammo: 40,
+    line: 'Three carts chained together, with crossbows behind the planks. Once they stand, they never move again.',
+    place: 'Front line, exactly where the enemy wants to go. They also stop arrows for the squad behind them.',
+    good: ['lancer', 'scout', 'harcher'], bad: ['axe', 'shield', 'catapult']
+  },
+  fire: {
+    name: 'Fire throwers', short: 'Fire', cost: 140, men: 6, form: [3, 1.9, 1.7], hp: 90, arm: 'light', dmg: 8, kind: 'cut', every: 1.3,
+    reach: 1.3, speed: 2.7, block: [0, .1], cour: 62, mass: 1, r: .57, foot: 1, act: 'over', soft: 1, might: .55,
+    range: 14, shot: 18, sk: 'pot', pv: 15, arc: .42, acc: .9, load: 4.4, ammo: 4,
+    line: 'Pots of burning oil. The ground burns for a while, and no animal wants to go near it. It burns your men too.',
+    place: 'Second line, behind men who hold. They throw over their heads.',
+    good: ['shield', 'elephant', 'sword'], bad: ['archer', 'knight', 'catapult']
+  },
+  surgeon: {
+    name: 'Field surgeons', short: 'Surgeons', cost: 120, men: 4, slots: [[-1.3, -.5], [1.3, -.5], [-1.3, 1.2], [1.3, 1.2]], hp: 100, arm: 'light', dmg: 6, kind: 'cut', every: 1.4,
+    reach: 1.2, speed: 2.8, block: [0, 0], cour: 62, mass: 1, r: .56, foot: 1, act: 'slash', soft: 1, heal: 9.5,
+    line: 'They bandage the wounded, and some of the fallen stand up again.',
+    place: 'Right behind the squads that do the hardest work.',
+    good: [], bad: ['scout', 'catapult'], goodT: 'Long fights. The longer it takes, the more they are worth'
+  },
+  rocket: {
+    name: 'Rocket cart', short: 'Rockets', cost: 200, men: 1, form: [1, 1, 1], hp: 320, arm: 'wood', dmg: 4, kind: 'cut', every: 2,
+    reach: 1, speed: .9, block: [0, 0], cour: 999, mass: 8, r: 1.7, act: 'siege', soft: 1, siege: 1, might: .85,
+    range: 42, minr: 12, shot: 56, sk: 'rkt', pv: 34, arc: .3, acc: 1, load: 22, ammo: 3, salvo: 80, wide: 7.3, bang: 1,
+    line: 'Eighty rockets in one breath. Then nothing for a long time.',
+    place: 'Line 2 or 3, right behind men who hold. It waits for a crowd, so let them come close together.',
+    good: ['levy'], bad: ['knight', 'elephant', 'lancer'], goodT: 'A crowd'
+  },
 
   /* commanders: one per army, free */
   leon: {
@@ -151,7 +216,7 @@ const U = {
 };
 for (const k in U) { U[k].id = k; U[k].size = U[k].size || 1; }
 
-const SHOP = ['levy', 'sword', 'spear', 'shield', 'axe', 'knight', 'archer', 'crossbow', 'catapult', 'scout', 'lancer', 'harcher', 'elephant', 'banner'];
+const SHOP = ['levy', 'sword', 'javelin', 'spear', 'pike', 'shield', 'axe', 'knight', 'archer', 'crossbow', 'gunner', 'fire', 'catapult', 'rocket', 'wagon', 'scout', 'camel', 'lancer', 'harcher', 'elephant', 'banner', 'surgeon'];
 const CMDS = ['leon', 'ren', 'kaze', 'haru'];
 
 const SKILL = {
@@ -168,6 +233,6 @@ const ORDERS = {
   reserve: { name: 'Reserve', tip: 'Wait for your signal. During the battle, tap the squad to send it in.' },
   lead:    { name: 'Stay close', tip: 'Walk just behind your front line and fight only who comes near.' }
 };
-U.leon.order = U.ren.order = U.kaze.order = U.haru.order = U.banner.order = 'lead';
+U.leon.order = U.ren.order = U.kaze.order = U.haru.order = U.banner.order = U.surgeon.order = 'lead'; U.wagon.order = 'hold';
 
-const ordersFor = t => U[t].cmd || t === 'banner' ? ['lead', 'advance', 'hold'] : U[t].siege ? ['advance', 'hold'] : ['advance', 'hold', 'flank', 'reserve'];
+const ordersFor = t => U[t].fort ? ['hold'] : U[t].cmd || U[t].order === 'lead' ? ['lead', 'advance', 'hold'] : U[t].siege ? ['advance', 'hold'] : ['advance', 'hold', 'flank', 'reserve'];
