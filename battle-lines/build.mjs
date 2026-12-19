@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 const here = f => new URL(f, import.meta.url), r = f => fs.readFileSync(here('src/' + f), 'utf8').trim();
 const [kind = 'web', out = 'index.html'] = process.argv.slice(2), WEB = kind === 'web', SITE = 'https://dyanshah76-gif.github.io/Demos/battle-lines/';
-const about = 'A war game about where you put your troops. Protect your archers, flank with your riders, win twelve battles.';
+const about = 'A war game about where you put your troops. Protect your archers, win battles, and find out who joins your army next.';
 const claude = `<meta name="claude:search" content="Battle Lines is a strategy war game, blue against red, played in the browser. You place squads on a grid: swordsmen, spearmen, shields, knights, archers, crossbows, riders, elephants, catapults. Then the armies fight in real time with anime-style 3D soldiers. It has a twelve-battle campaign based on real battle tactics, quick battles against the computer, two players on one phone, and a troop book. Other names: formation battle game, medieval auto battler, like Art of Conquest.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">

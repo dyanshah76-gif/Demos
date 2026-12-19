@@ -93,4 +93,16 @@ const LEVELS = [
 ];
 LEVELS.forEach((l, i) => { l.n = i + 1; });
 const troopsUpTo = n => { const out = []; for (let i = 0; i < n; i++) for (const t of LEVELS[i].give) out.push(t); return SHOP.filter(t => out.includes(t)); };
-const cmdsUpTo = n => CMDS.filter(k => ({ leon: 0, ren: 3, haru: 6, kaze: 8 })[k] < n);
+const CMDAT = { leon: 1, ren: 4, haru: 7, kaze: 9 }; // the battle in which a commander joins
+const cmdsUpTo = n => CMDS.filter(k => CMDAT[k] <= n);
+/* the order in which the player gets his troops and commanders, and the battle that brings each of them */
+const QUEUE = LEVELS.flatMap(l => l.give), CQUEUE = CMDS.slice().sort((a, b) => CMDAT[a] - CMDAT[b]), comesAt = t => CMDAT[t] || LEVELS.find(l => l.give.includes(t)).n;
+const foesOf = l => [...new Set(readArmy(l.red).squads.map(s => s.t))];
+/* said about a troop while only its shadow can be seen: no names, no looks */
+const TEASE = {
+  spear: 'Stand still, they say, and let the horses come.', shield: 'Arrows fall like rain. These walk through it.', levy: 'Cheap, scared, and there are a lot of them.',
+  crossbow: 'Iron is no protection any more.', axe: 'They do not knock on the door. They go through it.', scout: 'By the time you hear them, they are behind you.',
+  banner: 'Nobody runs while this one is standing.', lancer: 'First the ground drums. Then your line is gone.', knight: 'Swords break on them.',
+  catapult: 'Look up.', harcher: 'You run after them. That is your mistake.', elephant: 'Even the horses refuse to go near.',
+  ren: 'He has never taken a step back.', haru: 'His battles are over before the lines meet.', kaze: 'Feel the wind? He is already behind you.'
+};

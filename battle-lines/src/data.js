@@ -26,7 +26,7 @@ const U = {
     name: 'Swordsmen', short: 'Swords', cost: 80, men: 9, form: [3, 1.75, 1.6], hp: 96, arm: 'medium', dmg: 17, kind: 'cut', every: 1.1,
     reach: 1.35, speed: 2.6, block: [.32, .4], cour: 75, mass: 1.2, r: .6, foot: 1, act: 'slash', vs: { spear: 1.45 },
     line: 'Sword and round shield. Good at everything, best at nothing.',
-    place: 'Front line. They slip past long spears and beat spearmen up close.',
+    place: 'Front line, in the middle. They stand between the enemy and everyone else.',
     good: ['spear', 'archer', 'scout'], bad: ['knight', 'elephant', 'axe']
   },
   spear: {
@@ -163,7 +163,7 @@ const SKILL = {
 
 const ORDERS = {
   advance: { name: 'Advance', tip: 'March and fight the squad in front. Shooters stop as soon as they are in range.' },
-  hold:    { name: 'Hold', tip: 'Stand still and let them come: 20% less damage, spears ready. If the fight passes them by, they join in.' },
+  hold:    { name: 'Hold', tip: 'Stand still and let them come: 20% less damage. If the fight passes them by, they join in.' },
   flank:   { name: 'Go around', tip: 'Swing wide around the outside edge and attack from behind.' },
   reserve: { name: 'Reserve', tip: 'Wait for your signal. During the battle, tap the squad to send it in.' },
   lead:    { name: 'Stay close', tip: 'Walk just behind your front line and fight only who comes near.' }

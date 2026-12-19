@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <title>Battle Lines</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="A war game about where you put your troops. Protect your archers, flank with your riders, win twelve battles.">
+<meta name="description" content="A war game about where you put your troops. Protect your archers, win battles, and find out who joins your army next.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Battle Lines">
-<meta property="og:description" content="A war game about where you put your troops. Protect your archers, flank with your riders, win twelve battles.">
+<meta property="og:description" content="A war game about where you put your troops. Protect your archers, win battles, and find out who joins your army next.">
 <meta property="og:url" content="https://dyanshah76-gif.github.io/Demos/battle-lines/">
 <meta property="og:image" content="https://dyanshah76-gif.github.io/Demos/battle-lines/preview.jpg">
 <meta property="og:image:width" content="1200">
@@ -65,7 +65,23 @@ h1 span:first-child{background:var(--blue);margin-right:.75em;z-index:1}h1 span:
 #cloud{position:relative;justify-self:center;display:flex;align-items:center;gap:6px;padding:5px 9px 5px 11px;background:rgba(23,19,38,.86);color:#fff;border-radius:8px;font-size:13px;font-weight:700;line-height:1.35;text-align:center}#cloud::after{content:"";position:absolute;inset:-8px -6px}#cloud .ic{width:15px;height:15px;stroke-width:3.4;color:#7dea9b}#cloud.bad .ic{color:var(--y)}#cloud .ic:last-child{width:12px;height:12px;color:#fff;margin-left:-1px}
 .sv{display:flex;align-items:center;gap:7px;margin:6px auto 0!important;font-size:14px;font-weight:700}.sv .ic{width:17px;height:17px;stroke-width:3.4;color:#14803c}.sv.bad .ic{color:var(--redd)}
 .btn.lost{width:100%;margin:0 0 12px}.num.duo{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{list-style:none;margin:14px auto;padding:0;display:grid;gap:10px}.steps li{display:flex;align-items:center;gap:12px;font-weight:600;line-height:1.35}.steps li>.ic{width:44px;height:44px;padding:8px;background:var(--mist);border:2.5px solid var(--ink);border-radius:10px;color:var(--blued)}
-#sin{display:block;width:100%;height:96px;margin:10px auto;padding:10px 12px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font:600 16px/1.35 var(--body);resize:none;-webkit-user-select:text;user-select:text;touch-action:auto;word-break:break-all}#serr{min-height:1.4em;color:var(--redd);font-weight:700}.rs{display:grid;gap:8px}.rs button{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px 4px 4px;border:2.5px solid var(--ink);border-radius:10px;background:#fff;font-weight:800;text-align:left}.rs b{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:7px;background:var(--red);color:#fff;font:400 17px/1 var(--head)}
+#sin{display:block;width:100%;height:96px;margin:10px auto;padding:10px 12px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font:600 16px/1.35 var(--body);resize:none;-webkit-user-select:text;user-select:text;touch-action:auto;word-break:break-all}#serr{min-height:1.4em;color:var(--redd);font-weight:700}.rs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px!important}.rs button{min-height:54px;border:3px solid var(--ink);border-radius:10px;background:#fff;box-shadow:0 4px 0 var(--ink);font:400 21px/1 var(--head)}.rs .all{grid-column:1/-1;margin-top:4px;font:800 16px/1.2 var(--body)}
+
+/* not unlocked yet: a shadow for the next ones, a question mark for the rest */
+.tc.sh{background:linear-gradient(#aab2da,#7680b4);color:#fff;text-shadow:0 1px 0 var(--ink);grid-auto-flow:row}.tc.sh .ic{position:absolute;right:6px;top:6px;width:26px;height:26px;padding:4px;background:var(--ink);color:var(--y);border-radius:8px}
+.tc.qm{place-items:center;align-content:center;min-height:128px;background:var(--ink);color:#5f5a8c;font:400 58px/1 var(--head)}
+.qs{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:10px;margin-bottom:14px}.qs i,i.qm{display:grid;place-items:center;height:62px;border-radius:12px;background:var(--ink);color:#5f5a8c;font:400 30px/1 var(--head)}i.qm{width:60px;height:60px;margin-left:6px}
+.new.soon{background:var(--ink);color:#fff;border-radius:12px;padding:6px 12px 6px 6px}.new.soon canvas{background:linear-gradient(#aab2da,#7680b4);border-radius:8px;margin:0;width:58px;height:58px}.wait{margin-top:16px}
+.det>canvas.sh{background:linear-gradient(#aab2da,#7680b4)}
+
+/* a new troop steps out of its shadow */
+#rev{position:absolute;z-index:8;inset:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.8vh,16px);padding:calc(16px + var(--st)) calc(20px + var(--sr)) calc(20px + var(--sb)) calc(20px + var(--sl));background:#39406e;color:#fff;text-align:center;transition:background .2s}
+#rev::before{content:"";position:absolute;left:50%;top:42%;width:240vmax;height:240vmax;margin:-120vmax;background:repeating-conic-gradient(rgba(255,255,255,.09) 0 7deg,transparent 7deg 15deg);animation:turn 70s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
+#rev.lit{background:var(--blue)}#rev.lit::before{background:repeating-conic-gradient(rgba(255,255,255,.2) 0 7deg,transparent 7deg 15deg)}
+#rev>*{position:relative}#rev .tag{background:var(--y);color:var(--ink);border:3px solid var(--ink);border-radius:8px;padding:7px 14px 8px;font:400 17px/1 var(--head);transform:rotate(-3deg)}
+#rev canvas{width:auto;height:min(46vh,86vw);aspect-ratio:300/340;filter:drop-shadow(0 10px 0 rgba(23,19,38,.28));animation:beat .8s infinite}@keyframes beat{0%,60%,100%{transform:scale(1)}14%{transform:scale(1.06)}}#rev.lit canvas{animation:pop .5s cubic-bezier(.2,1.7,.4,1)}@keyframes pop{from{transform:scale(1.4)}}
+#rev h2{margin:0;font:400 clamp(30px,9vw,58px)/1.05 var(--head);text-wrap:balance}#rev p{margin:0;max-width:32ch;min-height:4.1em;font-size:17px;line-height:1.35;font-weight:700}
+#rev .btn{min-width:min(100%,260px);color:var(--ink)}#rev:not(.lit) .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4);color:#fff;box-shadow:none}#rev .fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#rev.lit .fl{animation:fl .55s ease-out}@keyframes fl{from{opacity:1}}
 
 /* placing and fighting */
 #hud{position:absolute;inset:var(--st) var(--sr) 0 var(--sl);pointer-events:none;display:flex;flex-direction:column}
@@ -158,7 +174,7 @@ h3{font:400 17px/1.2 var(--head);margin:18px auto 8px}
 @media(max-height:600px){#cards{height:104px}.card{height:86px;width:80px;font-size:13px}.card canvas{width:64px;height:64px;margin-left:-32px}.btn.big{min-height:58px}.mb{gap:8px}#menu{padding-top:14px}h1{font-size:clamp(40px,11vh,70px)}#menu p{margin-top:14px}}
 
 /* a phone held sideways: troops on the right, field on the left */
-@media(max-height:500px) and (min-width:560px){#menu{padding-bottom:max(12px,var(--sb))}#menu p{margin-top:10px}#cloud{position:absolute;left:12px;top:12px;max-width:calc(50vw - 170px);padding:5px 10px;text-align:left}#tray{position:absolute;left:auto;right:calc(var(--sr)*-1);top:calc(var(--st)*-1);bottom:0;width:calc(316px + var(--sr));margin:0;border-top:0;border-left:4px solid var(--ink);box-shadow:none;display:flex;flex-direction:column;padding-top:8px;padding-right:var(--sr)}#cards{height:auto;flex:1;flex-wrap:wrap;justify-content:flex-start;align-content:flex-start;overflow:hidden auto;touch-action:pan-y;padding-top:10px}.card{touch-action:pan-y;height:96px;width:86px}.card canvas{width:70px;height:70px;margin-left:-35px}#squad{height:auto;flex:1;overflow-y:auto}.ord{flex-wrap:wrap}.ord button{flex:1 1 44%}#hud:has(#tray:not([hidden])) header{padding-right:328px}#tip{max-width:calc(100% - 344px)}.mb{width:min(100%,560px)}.btn.big{min-height:50px}h1{font-size:44px}#menu p{margin-top:8px}}
+@media(max-height:500px) and (min-width:560px){#rev{display:grid;grid-template-columns:auto minmax(0,360px);grid-template-rows:1fr auto auto auto 1fr;justify-content:center;align-items:center;justify-items:start;text-align:left;gap:8px 28px}#rev canvas{grid-row:1/6;height:78vh}#rev .tag,#rev h2,#rev p,#rev .btn{grid-column:2}#rev .tag{align-self:end}#rev .btn{align-self:start}#rev p{min-height:3.2em}#menu{padding-bottom:max(12px,var(--sb))}#menu p{margin-top:10px}#cloud{position:absolute;left:12px;top:12px;max-width:calc(50vw - 170px);padding:5px 10px;text-align:left}#tray{position:absolute;left:auto;right:calc(var(--sr)*-1);top:calc(var(--st)*-1);bottom:0;width:calc(316px + var(--sr));margin:0;border-top:0;border-left:4px solid var(--ink);box-shadow:none;display:flex;flex-direction:column;padding-top:8px;padding-right:var(--sr)}#cards{height:auto;flex:1;flex-wrap:wrap;justify-content:flex-start;align-content:flex-start;overflow:hidden auto;touch-action:pan-y;padding-top:10px}.card{touch-action:pan-y;height:96px;width:86px}.card canvas{width:70px;height:70px;margin-left:-35px}#squad{height:auto;flex:1;overflow-y:auto}.ord{flex-wrap:wrap}.ord button{flex:1 1 44%}#hud:has(#tray:not([hidden])) header{padding-right:328px}#tip{max-width:calc(100% - 344px)}.mb{width:min(100%,560px)}.btn.big{min-height:50px}h1{font-size:44px}#menu p{margin-top:8px}}
 </style>
 </head>
 <body>
@@ -207,6 +223,7 @@ h3{font:400 17px/1.2 var(--head);margin:18px auto 8px}
   <div id="cut" aria-hidden="true"></div>
   <div id="veil" hidden></div>
   <section id="sheet" role="dialog" aria-modal="true" hidden></section>
+  <section id="rev" role="dialog" aria-modal="true" aria-label="Something new" hidden></section>
 </div>
 <script>
 /* ================= TROOPS =================
@@ -237,7 +254,7 @@ const U = {
     name: 'Swordsmen', short: 'Swords', cost: 80, men: 9, form: [3, 1.75, 1.6], hp: 96, arm: 'medium', dmg: 17, kind: 'cut', every: 1.1,
     reach: 1.35, speed: 2.6, block: [.32, .4], cour: 75, mass: 1.2, r: .6, foot: 1, act: 'slash', vs: { spear: 1.45 },
     line: 'Sword and round shield. Good at everything, best at nothing.',
-    place: 'Front line. They slip past long spears and beat spearmen up close.',
+    place: 'Front line, in the middle. They stand between the enemy and everyone else.',
     good: ['spear', 'archer', 'scout'], bad: ['knight', 'elephant', 'axe']
   },
   spear: {
@@ -374,7 +391,7 @@ const SKILL = {
 
 const ORDERS = {
   advance: { name: 'Advance', tip: 'March and fight the squad in front. Shooters stop as soon as they are in range.' },
-  hold:    { name: 'Hold', tip: 'Stand still and let them come: 20% less damage, spears ready. If the fight passes them by, they join in.' },
+  hold:    { name: 'Hold', tip: 'Stand still and let them come: 20% less damage. If the fight passes them by, they join in.' },
   flank:   { name: 'Go around', tip: 'Swing wide around the outside edge and attack from behind.' },
   reserve: { name: 'Reserve', tip: 'Wait for your signal. During the battle, tap the squad to send it in.' },
   lead:    { name: 'Stay close', tip: 'Walk just behind your front line and fight only who comes near.' }
@@ -996,7 +1013,19 @@ const LEVELS = [
 ];
 LEVELS.forEach((l, i) => { l.n = i + 1; });
 const troopsUpTo = n => { const out = []; for (let i = 0; i < n; i++) for (const t of LEVELS[i].give) out.push(t); return SHOP.filter(t => out.includes(t)); };
-const cmdsUpTo = n => CMDS.filter(k => ({ leon: 0, ren: 3, haru: 6, kaze: 8 })[k] < n);
+const CMDAT = { leon: 1, ren: 4, haru: 7, kaze: 9 }; // the battle in which a commander joins
+const cmdsUpTo = n => CMDS.filter(k => CMDAT[k] <= n);
+/* the order in which the player gets his troops and commanders, and the battle that brings each of them */
+const QUEUE = LEVELS.flatMap(l => l.give), CQUEUE = CMDS.slice().sort((a, b) => CMDAT[a] - CMDAT[b]), comesAt = t => CMDAT[t] || LEVELS.find(l => l.give.includes(t)).n;
+const foesOf = l => [...new Set(readArmy(l.red).squads.map(s => s.t))];
+/* said about a troop while only its shadow can be seen: no names, no looks */
+const TEASE = {
+  spear: 'Stand still, they say, and let the horses come.', shield: 'Arrows fall like rain. These walk through it.', levy: 'Cheap, scared, and there are a lot of them.',
+  crossbow: 'Iron is no protection any more.', axe: 'They do not knock on the door. They go through it.', scout: 'By the time you hear them, they are behind you.',
+  banner: 'Nobody runs while this one is standing.', lancer: 'First the ground drums. Then your line is gone.', knight: 'Swords break on them.',
+  catapult: 'Look up.', harcher: 'You run after them. That is your mistake.', elephant: 'Even the horses refuse to go near.',
+  ren: 'He has never taken a step back.', haru: 'His battles are over before the lines meet.', kaze: 'Feel the wind? He is already behind you.'
+};
 </script>
 <script>
 /* ================= PROGRESS =================
@@ -1010,7 +1039,7 @@ const Save = (() => {
   const KEY = 'battle-lines-1', WEB = !!document.documentElement && document.documentElement.dataset.web !== undefined;
   const UA = typeof navigator === 'object' && navigator.userAgent || '', IOS = /iP(hone|ad|od)/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1;
   const APP = WEB && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
-  const fresh = () => ({ stars: {}, forms: {}, snd: 1, cmd: 'leon', all: 0, at: 0, quick: { gold: 1200, foe: 1, land: 0, see: 0 }, duel: { gold: 1200, land: 0 } });
+  const fresh = () => ({ stars: {}, forms: {}, snd: 1, cmd: 'leon', seen: 1, at: 0, quick: { gold: 1200, foe: 1, land: 0, see: 0 }, duel: { gold: 1200, land: 0 } });
   const text = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, n) => { o[n] = x[n]; return o; }, {}) : x);
 
   /* whatever was stored, by this version or an old one: keep what makes sense, drop the rest */
@@ -1023,7 +1052,7 @@ const Save = (() => {
       for (const q of x.forms[k].slice(0, 28)) { if (!q || !has(U, q.t) || U[q.t].hidden) continue; const c = num(q.c, 0, 6, -1), r = num(q.r, 0, 3, -1), at = c + ',' + r; if (c < 0 || r < 0 || used.has(at)) continue; used.add(at); f.push({ t: q.t, c, r, o: ordersFor(q.t).includes(q.o) ? q.o : U[q.t].order || 'advance' }); }
       if (f.length) s.forms[k] = f;
     }
-    s.snd = x.snd === 0 ? 0 : 1; if (CMDS.includes(x.cmd)) s.cmd = x.cmd; s.all = x.all ? 1 : 0; s.at = num(x.at, 0, 9e15, 0);
+    s.snd = x.snd === 0 ? 0 : 1; if (CMDS.includes(x.cmd)) s.cmd = x.cmd; s.seen = num(x.seen, 1, LEVELS.length, 1); s.at = num(x.at, 0, 9e15, 0);
     const gold = v => [800, 1200, 1600, 2000].includes(v) ? v : 1200, q = x.quick || {}, d = x.duel || {};
     s.quick = { gold: gold(q.gold), foe: num(q.foe, 0, 2, 1), land: num(q.land, 0, 5, 0), see: num(q.see, 0, 2, 0) }; s.duel = { gold: gold(d.gold), land: num(d.land, 0, 5, 0) };
     if (!s.at && (Object.keys(s.stars).length || Object.keys(s.forms).length)) s.at = 1; // saved by the first version, which kept no time
@@ -1035,25 +1064,25 @@ const Save = (() => {
     const rest = x => text([x.cmd, x.snd, x.quick, x.duel]), tie = a.at === b.at, n = (tie ? rest(b) > rest(a) : b.at > a.at) ? b : a, o = n === a ? b : a, s = clean(n);
     for (const l of LEVELS) { const v = Math.max(a.stars[l.n] || 0, b.stars[l.n] || 0); if (v) s.stars[l.n] = v; }
     s.forms = Object.assign({}, o.forms, n.forms); if (tie) for (const k of Object.keys(o.forms)) if (n.forms[k] && text(o.forms[k]) > text(n.forms[k])) s.forms[k] = o.forms[k];
-    s.forms = JSON.parse(JSON.stringify(s.forms)); s.all = a.all || b.all ? 1 : 0; return s;
+    s.forms = JSON.parse(JSON.stringify(s.forms)); s.seen = Math.max(a.seen, b.seen); return s;
   };
 
   /* the whole save as a short text, for a link or a note: only letters, digits, - and _ , with a check at the end */
   const ORD = ['advance', 'hold', 'flank', 'reserve', 'lead'], QG = [800, 1200, 1600, 2000], SLOT = [...LEVELS.map(l => '' + l.n), ...QG.map(g => 'q' + g)], LT = Object.fromEntries(Object.entries(LET).map(([l, t]) => [t, l]));
   const check = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h.toString(36); };
   const write = d => {
-    const b = ['BL1', LEVELS.map(l => d.stars[l.n] || 0).join(''), [d.all, d.snd, CMDS.indexOf(d.cmd), QG.indexOf(d.quick.gold), d.quick.foe, d.quick.land, d.quick.see, QG.indexOf(d.duel.gold), d.duel.land].join(''), d.at.toString(36),
+    const b = ['BL1', LEVELS.map(l => d.stars[l.n] || 0).join(''), [0, d.snd, CMDS.indexOf(d.cmd), QG.indexOf(d.quick.gold), d.quick.foe, d.quick.land, d.quick.see, QG.indexOf(d.duel.gold), d.duel.land].join(''), d.at.toString(36),
       SLOT.map((k, i) => d.forms[k] ? String.fromCharCode(97 + i) + d.forms[k].map(q => LT[q.t] + (q.r * 7 + q.c).toString(36) + Math.max(0, ORD.indexOf(q.o))).join('') : '').filter(Boolean).join('_')].join('-'); return b + '-' + check(b);
   };
   const read = t => {
     const m = /BL1-([0-3]+)-(\d{9})-([0-9a-z]+)-(\w*)-([0-9a-z]+)/.exec(t || ''); if (!m || check(m[0].slice(0, m[0].lastIndexOf('-'))) !== m[5]) return null;
     const o = [...m[2]].map(Number), stars = {}, forms = {}; [...m[1]].forEach((c, i) => { stars[i + 1] = +c; }); for (const f of m[4].split('_')) if (f) forms[SLOT[f.charCodeAt(0) - 97]] = (f.slice(1).match(/.{3}/g) || []).map(u => { const c = parseInt(u[1], 36); return { t: LET[u[0]], c: c % 7, r: c / 7 | 0, o: ORD[u[2]] }; });
-    return clean({ stars, forms, all: o[0], snd: o[1], cmd: CMDS[o[2]], at: parseInt(m[3], 36), quick: { gold: QG[o[3]], foe: o[4], land: o[5], see: o[6] }, duel: { gold: QG[o[7]], land: o[8] } });
+    return clean({ stars, forms, snd: o[1], cmd: CMDS[o[2]], at: parseInt(m[3], 36), quick: { gold: QG[o[3]], foe: o[4], land: o[5], see: o[6] }, duel: { gold: QG[o[7]], land: o[8] } });
   };
 
   const here = () => { try { return clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return fresh(); } };
   const copy = () => { try { localStorage.setItem(KEY, JSON.stringify(api.data)); } catch { } };
-  const take = s => { const d = api.data; for (const k of ['stars', 'forms']) { for (const n of Object.keys(d[k])) delete d[k][n]; Object.assign(d[k], s[k]); } Object.assign(d.quick, s.quick); Object.assign(d.duel, s.duel); d.snd = s.snd; d.cmd = s.cmd; d.all = s.all; d.at = s.at; };
+  const take = s => { const d = api.data; for (const k of ['stars', 'forms']) { for (const n of Object.keys(d[k])) delete d[k][n]; Object.assign(d[k], s[k]); } Object.assign(d.quick, s.quick); Object.assign(d.duel, s.duel); d.snd = s.snd; d.cmd = s.cmd; d.seen = s.seen; d.at = s.at; };
 
   /* state: load (asking), ok (stored), busy (storing), slow (no answer, still trying), off (no account storage in this view) */
   const wait = ms => new Promise(r => setTimeout(r, ms)), limit = (p, ms) => Promise.race([p, wait(ms).then(() => { throw { code: 'unavailable' }; })]), DEAD = ['invalid_argument', 'quota_exceeded', 'not_granted', 'capability_disabled', 'capability_removed', 'revoked', 'transform_error'];
@@ -1161,14 +1190,18 @@ const CHAMPS = {
     { rows: ['shh.hhs','xaa2aax','.ph.hp.','..L.L..'], ord: { '1,2': 'hold', '5,2': 'hold', '2,3': 'flank', '4,3': 'flank' } }
   ]
 };
-const foeArmy = (gold, level, r) => {
+/* a troop that the player does not have yet is replaced by the closest one that he has */
+const LIKE = { levy: 'sword', spear: 'sword', shield: 'sword', axe: 'sword', crossbow: 'archer', scout: 'spear', banner: 'sword', lancer: 'scout', knight: 'axe', catapult: 'crossbow', harcher: 'archer', elephant: 'knight' };
+const like = (t, can) => { while (!can.includes(t)) t = LIKE[t]; return t; };
+const tame = (a, can, cmds) => ({ squads: a.squads.map(q => Object.assign({}, q, { t: !U[q.t].cmd ? like(q.t, can) : cmds.includes(q.t) ? q.t : 'leon' })) });
+const foeArmy = (gold, level, r, can = SHOP, cmds = CMDS) => {
   const pickOf = a => a[r() * a.length | 0], lists = level === 2 && CHAMPS[gold] ? CHAMPS[gold] : null, P = lists ? pickOf(lists) : pickOf(PLANS), out = []; let g = level === 0 ? gold * .78 : gold;
-  const A = readArmy(P.rows, P.ord).squads, flip = r() < .5, cm = A.find(q => U[q.t].cmd) || { t: 'leon', c: 3, r: 2 }; out.push({ t: cm.t, c: cm.c, r: cm.r, o: cm.o });
+  const A0 = readArmy(P.rows, P.ord), A = tame(A0, can, cmds).squads, full = lists && A.every((q, i) => q.t === A0.squads[i].t), more = [...(P.more || 'sahpa')].map(ch => like(LET[ch], can)), flip = r() < .5, cm = A.find(q => U[q.t].cmd) || { t: 'leon', c: 3, r: 2 }; out.push({ t: cm.t, c: cm.c, r: cm.r, o: cm.o });
   const mid = A.filter(q => !U[q.t].cmd).sort((a, b) => (a.r * 2 + Math.abs(a.c - 3) * .6 + (U[a.t].soft ? -1 : 0)) - (b.r * 2 + Math.abs(b.c - 3) * .6 + (U[b.t].soft ? -1 : 0)));
   const pair = []; for (const q of mid) if (!pair.some(p => p.includes(q))) pair.push(mid.filter(w => w.t === q.t && w.r === q.r && Math.abs(w.c - 3) === Math.abs(q.c - 3))); // wings are bought in pairs
   for (const p of pair) { const c = p.reduce((n, q) => n + U[q.t].cost, 0); if (c <= g) { out.push(...p); g -= c; } else if (p.length > 1 && U[p[0].t].cost <= g && r() < .5) { out.push(p[0]); g -= U[p[0].t].cost; } }
   const free = t => { const u = U[t], rows = u.soft ? [1, 2] : t === 'banner' ? [1, 2] : [0, 1, 2], cols = u.horse ? [0, 6, 1, 5] : [3, 2, 4, 1, 5, 0, 6]; for (const y of rows) for (const c of cols) if (!out.some(q => q.c === c && q.r === y) && (!u.soft || out.some(q => q.r < y && Math.abs(q.c - c) <= 1 && !U[q.t].soft))) return { c, r: y }; return null; };
-  for (let i = 0; i < 24 && !lists; i++) { const t = LET[(P.more || 'sa')[i % (P.more || 'sa').length]]; if (U[t].cost > g || t === 'banner' && out.some(q => q.t === t)) { if (g < 80) break; continue; } const f = free(t); if (f) { out.push({ t, o: undefined, ...f }); g -= U[t].cost; } }
+  for (let i = 0; i < 24 && !full; i++) { const t = more[i % more.length]; if (U[t].cost > g || t === 'banner' && out.some(q => q.t === t)) { if (g < 80) break; continue; } const f = free(t); if (f) { out.push({ t, o: undefined, ...f }); g -= U[t].cost; } }
   if (level === 0) for (let i = 0; i < 3; i++) { const a = pickOf(out.filter(q => !U[q.t].cmd)), b = pickOf(out.filter(q => !U[q.t].cmd)); if (a && b) { [a.r, b.r] = [b.r, a.r];[a.c, b.c] = [b.c, a.c]; a.o = b.o = undefined; } } // a beginner mixes things up
   return { squads: out.map(q => ({ t: q.t, c: flip ? 6 - q.c : q.c, r: q.r, o: q.o })) };
 };
@@ -1833,8 +1866,17 @@ const snd = {
   for (const i of ['snd1', 'snd2']) $(i).onclick = () => { save.snd = save.snd ? 0 : 1; snd.on = !!save.snd; snd.wake(); snd.play('tap'); sndIcon(); keep(); };
   /* ---------- pictures of troops ---------- */
   const pics = {}; const pic = (t, s) => pics[t + s] || (pics[t + s] = S.thumb(t, s, 160));
-  const cv = (t, s = 0) => `<canvas data-t="${t}" data-s="${s}" width="160" height="160"></canvas>`;
-  const paint = root => { for (const c of root.querySelectorAll('canvas[data-t]')) { c.getContext('2d').drawImage(pic(c.dataset.t, +c.dataset.s), 0, 0); c.removeAttribute('data-t'); } };
+  const cv = (t, s = 0, dark) => `<canvas data-t="${t}" data-s="${s}" ${dark ? 'data-dark' : ''} width="160" height="160"></canvas>`;
+  const shade = (x, w, h) => { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#171326'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over'; };
+  const paint = root => { for (const c of root.querySelectorAll('canvas[data-t]:not([data-ok])')) { const x = c.getContext('2d'); x.drawImage(pic(c.dataset.t, +c.dataset.s), 0, 0); if (c.dataset.dark !== undefined) shade(x, 160, 160); c.dataset.ok = 1; } };
+
+  /* ---------- what the player knows. Nothing is given away before its time ---------- */
+  const reached = () => Math.max(save.seen, ...Object.keys(save.stars).map(Number)); // the furthest battle he has been in
+  const mine = () => troopsUpTo(reached()), mineC = () => cmdsUpTo(reached());
+  const knows = t => U[t].hidden || mine().includes(t) || mineC().includes(t) || LEVELS.slice(0, reached()).some(l => foesOf(l).includes(t)); // his own, or met on the field
+  /* own: he has it. shade: one of the next three (or the next commander), only its shadow. else a question mark */
+  const look = t => { const Q = U[t].cmd ? CQUEUE : QUEUE, have = U[t].cmd ? mineC() : mine(), i = Q.indexOf(t) - have.length; return i < 0 ? 'own' : i < (U[t].cmd ? 1 : 3) ? 'shade' : 'dark'; };
+  const whenText = t => { const n = comesAt(t), nx = nextLevel(); return nx && nx.n >= n ? `Waiting for you in battle ${n}` : `Win battle ${n - 1} to find out`; };
   const html = (el, h) => { el.innerHTML = h; paint(el); };
   const stars = (n, big) => `<div class="stars" aria-label="${n} of 3 stars">${[1, 2, 3].map(i => `<span class="${i <= n ? 'got' : ''}">${ic('star', 1)}</span>`).join('')}</div>`;
 
@@ -1852,30 +1894,47 @@ const snd = {
   const DEMO = [[['.pshsp.', '..aaa..', 'L..1..L'], ['L.sks.L', '.xa.ax.', '...3...']], [['e.shs.e', '.aa.aa.', '...2...'], ['.ppppp.', '.cs.sc.', 'r..4..r']], [['.hkkkh.', '..aba..', 'r.x1x.r'], ['q.hsh.q', '.xaaax.', '...3...']]];
   const toMenu = () => { G.scr = 'menu'; G.mode = 'demo'; show('menu'); names(); demo(); };
   const won1 = () => Object.keys(save.stars).length > 0, names = () => { const o = nextLevel(); $('nextName').textContent = Save.state === 'load' && !won1() ? 'Looking for your progress…' : o ? `Battle ${o.n}: ${o.name}` : 'All twelve battles won'; };
-  const demo = () => { G.dn = ((G.dn === undefined ? -1 : G.dn) + 1) % 3; const a = DEMO[G.dn], lk = ['meadow', 'steppe', 'autumn'][G.dn]; G.land = {}; G.look = lk; S.look(lk, {}); start([readArmy(a[0]), readArmy(a[1])], [true, true]); G.speed = 1; G.demoT = 0; menuCam(0); };
+  const demo = () => { G.dn = ((G.dn === undefined ? -1 : G.dn) + 1) % 3; const a = DEMO[G.dn], lk = ['meadow', 'steppe', 'autumn'][G.dn]; G.land = {}; G.look = lk; S.look(lk, {}); const T = SHOP.filter(knows), K = CMDS.filter(knows); start([tame(readArmy(a[0]), T, K), tame(readArmy(a[1]), T, K)], [true, true]); G.speed = 1; G.demoT = 0; menuCam(0); };
   const menuCam = sp => { const c = { T: [0, 3, 2], yaw: wide() ? .5 : .24, pitch: wide() ? .2 : .25, d: wide() ? 46 : 66, fov: .62, ox: 0, oy: wide() ? -.12 : .04 }; S.to(c, sp); };
   const nextLevel = () => LEVELS.find(l => !save.stars[l.n]);
   const wide = () => S.w > S.h * 1.1;
 
   /* ---------- campaign ---------- */
   const openList = () => {
-    G.scr = 'list'; const lost = '<button class="btn lost" id="rst">Lost your progress?</button>', none = !won1() && Save.state !== 'load'; page('Campaign', (none ? lost : '') + LEVELS.map(l => { const st = save.stars[l.n] || 0, ok = l.n === 1 || save.stars[l.n - 1] || st || save.all, foes = [...new Set(readArmy(l.red).squads.map(s => s.t))].filter(t => !U[t].cmd).sort((a, b) => U[b].cost - U[a].cost).slice(0, 3); return `<button class="lv ${st ? 'done' : nextLevel() === l ? 'now' : ''}" data-lv="${l.n}" ${ok ? '' : 'disabled'}><b>${ok ? l.n : ic('lock')}</b><div><strong>${l.name}</strong>${st ? stars(st) : `<span>${ok ? (nextLevel() === l ? 'Next battle' : 'Not won yet') : 'Win battle ' + (l.n - 1) + ' first'}</span>`}</div><div class="foe">${foes.map(t => cv(t, 1)).join('')}</div></button>`; }).join('') + (nextLevel() ? `<div class="foot">${none ? '' : lost}${save.all ? '' : '<button class="btn" id="opn">Open all battles</button>'}</div>` : ''));
+    const lost = '<button class="btn lost" id="rst">Lost your progress?</button>', none = !won1() && Save.state !== 'load', nx = nextLevel(); let shut = 0; const rest = [];
+    const rows = LEVELS.map(l => {
+      const st = save.stars[l.n] || 0, ok = l.n === 1 || save.stars[l.n - 1] || st; if (!ok && ++shut > 3) { rest.push(l.n); return ''; }
+      const foes = foesOf(l).filter(t => !U[t].cmd).sort((a, b) => U[b].cost - U[a].cost).slice(0, 3);
+      return `<button class="lv ${st ? 'done' : nx === l ? 'now' : ''}" data-lv="${l.n}" ${ok ? '' : 'disabled'}><b>${ok ? l.n : ic('lock')}</b><div><strong>${l.name}</strong>${st ? stars(st) : `<span>${ok ? (nx === l ? 'Next battle' : 'Not won yet') : 'Win battle ' + (l.n - 1) + ' first'}</span>`}</div><div class="foe">${foes.map(t => cv(t, 1, !ok || !knows(t))).join('')}</div></button>`;
+    }).join('');
+    G.scr = 'list'; page('Campaign', (none ? lost : '') + rows + (rest.length ? `<div class="qs" role="img" aria-label="${rest.length} more battles, still secret">${rest.map(() => '<i>?</i>').join('')}</div>` : '') + (nx && !none ? `<div class="foot">${lost}</div>` : ''));
     if ($('rst')) $('rst').onclick = () => { snd.play('tap'); restore(); };
-    if ($('opn')) $('opn').onclick = () => { save.all = 1; keep(); snd.play('place'); openList(); };
     for (const b of $('page').querySelectorAll('[data-lv]')) b.onclick = () => { snd.play('tap'); level(+b.dataset.lv); };
   };
   /* puts a player back where he was, if his progress is gone */
   const restore = () => {
-    const now = nextLevel(); sheet(`<h2>Which battle had you reached?</h2><p>Every battle before it counts as won with one star. You can play it again for more.</p><div class="rs">${LEVELS.filter(l => l.n > now.n).map(l => `<button data-r="${l.n}"><b>${l.n}</b>${l.name}</button>`).join('')}<button data-r="13"><b>${ic('ok')}</b>I had won all twelve</button></div>`);
+    const now = nextLevel(); sheet(`<h2>Which battle had you reached?</h2><p>The battles before it count as won with one star, and their troops join you. Only use this if you really got that far. It spoils the surprises.</p><div class="rs">${LEVELS.filter(l => l.n > now.n).map(l => `<button data-r="${l.n}">${l.n}</button>`).join('')}<button data-r="13" class="all">I had won them all</button></div>`);
     for (const b of $('sheet').querySelectorAll('[data-r]')) b.onclick = () => { for (let i = 1; i < +b.dataset.r; i++) if (!save.stars[i]) save.stars[i] = 1; keep(); snd.play('place'); closeSheet(); openList(); };
   };
   const level = n => {
     const L = LEVELS[n - 1]; Object.assign(G, { mode: 'camp', lv: n, gold: L.gold, land: L.land || {}, look: L.look, roster: troopsUpTo(n), cmds: cmdsUpTo(n), turn: 0, see: 0, hint: 0, seed: 1 + Math.random() * 1e6 | 0 });
-    G.plan = [fitGold(save.forms[n] || []), readArmy(L.red, L.ord).squads.map(q => Object.assign(q, { i: G.uid++ }))]; deploy(0); brief();
+    G.plan = [fitGold(save.forms[n] || []), readArmy(L.red, L.ord).squads.map(q => Object.assign(q, { i: G.uid++ }))]; deploy(0);
+    const news = n > reached() ? arrivals(n) : []; if (n > reached()) { save.seen = n; keep(); } news.length ? reveal(news, () => brief(1)) : brief();
   };
-  const brief = () => {
-    const L = LEVELS[G.lv - 1], newC = CMDS.filter(k => cmdsUpTo(G.lv).includes(k) && !cmdsUpTo(G.lv - 1).includes(k) && G.lv > 1);
-    sheet(`<h2>${L.n}. ${L.name}</h2><p>${L.lesson}</p>${L.give.map(t => `<div class="new">${cv(t)}<span><b>New: ${name(t)}.</b> ${U[t].line}</span></div>`).join('')}${newC.map(t => `<div class="new">${cv(t)}<span><b>New commander: ${name(t)}.</b> ${U[t].line}</span></div>`).join('')}<p class="fact"><b>It really happened</b>${L.fact}</p><div class="foot"><button class="btn y" id="bgo" data-first><b>Place your troops</b></button></div>`);
+  const arrivals = n => [...LEVELS[n - 1].give, ...CMDS.filter(k => CMDAT[k] === n)];
+  /* a new troop steps out of its shadow */
+  const reveal = (list, then) => {
+    let i = 0; const el = $('rev'); const next = () => {
+      if (i >= list.length) { el.hidden = true; el.innerHTML = ''; G.prev = null; then(); return; } const t = list[i++], u = U[t]; let lit = 0; const tm = [];
+      el.className = ''; el.innerHTML = `<b class="tag">${u.cmd ? 'New commander' : 'New troop'}</b><canvas id="pv" width="600" height="680" data-t="${t}" data-dark data-ok></canvas><h2>???</h2><p>${TEASE[t]}</p><button class="btn y" id="rvb"><b>Show me</b></button><i class="fl"></i>`; el.hidden = false; G.prev = { t, sd: 0, k: 0, dark: 1 }; drawPrev(0); $('rvb').focus({ preventScroll: true });
+      const show = () => { tm.forEach(clearTimeout); const c = $('pv'); if (lit || el.hidden || !c) return; lit = 1; c.removeAttribute('data-dark'); G.prev.dark = 0; drawPrev(0); el.classList.add('lit'); el.querySelector('h2').textContent = u.cmd ? `${u.name}, ${u.title}` : u.name; el.querySelector('p').textContent = u.line; $('rvb').innerHTML = `<b>${i < list.length ? 'Next' : 'To the battle'}</b>`; snd.play('slam'); snd.play('win'); };
+      if (STILL) show(); else { for (const at of [0, 800, 1600]) tm.push(setTimeout(() => snd.play('thud'), at)); tm.push(setTimeout(show, 2500)); }
+      $('rvb').onclick = e => { e.stopPropagation(); snd.wake(); if (!lit) { show(); return; } snd.play('tap'); next(); }; el.onclick = show;
+    }; next();
+  };
+  const brief = shown => { // shown: the new troops were just introduced
+    const L = LEVELS[G.lv - 1], newC = shown ? [] : CMDS.filter(k => CMDAT[k] === G.lv && G.lv > 1);
+    sheet(`<h2>${L.n}. ${L.name}</h2><p>${L.lesson}</p>${(shown ? [] : L.give).map(t => `<div class="new">${cv(t)}<span><b>New: ${name(t)}.</b> ${U[t].line}</span></div>`).join('')}${newC.map(t => `<div class="new">${cv(t)}<span><b>New commander: ${name(t)}.</b> ${U[t].line}</span></div>`).join('')}<p class="fact"><b>It really happened</b>${L.fact}</p><div class="foot"><button class="btn y" id="bgo" data-first><b>Place your troops</b></button></div>`);
     $('bgo').onclick = () => { snd.wake(); snd.play('tap'); closeSheet(); };
   };
 
@@ -1886,17 +1945,18 @@ const snd = {
   const seg = (id, list, val) => `<div class="seg" id="${id}">${list.map((x, i) => x ? `<button data-v="${i}" class="${i === val ? 'on' : ''}" aria-pressed="${i === val}">${x}</button>` : '').join('')}</div>`;
   const segOn = (id, f) => { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; snd.play('tap'); for (const q of $(id).children) { q.classList.toggle('on', q === b); q.setAttribute('aria-pressed', q === b); } f(+b.dataset.v); keep(); }; };
   const GOLD = [800, 1200, 1600, 2000], lands = ['Surprise', 'Open field', 'Hill', 'Woods', 'Mud', 'Snow'];
+  const armyNote = t => { const n = mine().length; return n < SHOP.length ? `<p class="fact"><b>Your army so far: ${n} of ${SHOP.length} troops</b>${t} Win battles in the campaign to unlock the next one.</p>` : ''; };
   const openQuick = () => {
-    G.scr = 'quick'; const q = save.quick; page('Quick battle', `<h3>Gold for each army</h3>${seg('qg', GOLD, GOLD.indexOf(q.gold))}<h3>Red general</h3>${seg('qf', ['Beginner', 'Officer', 'Master'], q.foe)}<p id="qfn"></p><h3>What your scouts tell you</h3>${seg('qs', ['Every red squad', 'Only their front line', 'Nothing'], q.see)}<h3>Battlefield</h3>${seg('ql', lands, q.land)}<div class="foot"><button class="btn y" id="qgo"><b>Place your troops</b></button></div>`);
+    G.scr = 'quick'; const q = save.quick; page('Quick battle', `${armyNote('Red uses the same troops.')}<h3>Gold for each army</h3>${seg('qg', GOLD, GOLD.indexOf(q.gold))}<h3>Red general</h3>${seg('qf', ['Beginner', 'Officer', 'Master'], q.foe)}<p id="qfn"></p><h3>What you see of their army</h3>${seg('qs', ['Every red squad', 'Only their front line', 'Nothing'], q.see)}<h3>Battlefield</h3>${seg('ql', lands, q.land)}<div class="foot"><button class="btn y" id="qgo"><b>Place your troops</b></button></div>`);
     const fn = () => { $('qfn').textContent = ['Has less gold than you and makes mistakes when placing troops.', 'Same gold. Uses classic battle plans.', 'Same gold. Uses plans bred in thousands of test battles.'][q.foe]; }; fn();
     segOn('qg', v => q.gold = GOLD[v]); segOn('qf', v => { q.foe = v; fn(); }); segOn('qs', v => q.see = v); segOn('ql', v => q.land = v);
-    $('qgo').onclick = () => { snd.wake(); const s = Math.random() * 1e6 | 0, r = rng(s); setLand(q.land, r); Object.assign(G, { mode: 'quick', gold: q.gold, roster: SHOP, cmds: CMDS, turn: 0, see: q.see, seed: s }); G.plan = [fitGold(save.forms['q' + q.gold] || []), foeArmy(q.gold, q.foe, r).squads.map(a => Object.assign(a, { i: G.uid++ }))]; deploy(0); };
+    $('qgo').onclick = () => { snd.wake(); const s = Math.random() * 1e6 | 0, r = rng(s); setLand(q.land, r); Object.assign(G, { mode: 'quick', gold: q.gold, roster: mine(), cmds: mineC(), turn: 0, see: q.see, seed: s }); G.plan = [fitGold(save.forms['q' + q.gold] || []), foeArmy(q.gold, q.foe, r, mine(), mineC()).squads.map(a => Object.assign(a, { i: G.uid++ }))]; deploy(0); };
   };
   const setLand = (v, r) => { const L = LANDS[v || 1 + (r() * 5 | 0)]; G.land = L.l; G.look = v || r() < .5 ? L.k : ['meadow', 'autumn', 'steppe', 'dusk'][r() * 4 | 0]; };
   const openDuel = () => {
-    G.scr = 'duel'; const q = save.duel; page('Two players, one phone', `<p>Blue places troops first, then hands the phone to Red. Nobody sees the other army until the fight starts. During the battle each player has a button for his own commander: Blue at the bottom, Red at the top.</p><h3>Gold for each army</h3>${seg('qg', GOLD, GOLD.indexOf(q.gold))}<h3>Battlefield</h3>${seg('ql', lands, q.land)}<div class="foot"><button class="btn y" id="qgo"><b>Start with Blue</b></button></div>`);
+    G.scr = 'duel'; const q = save.duel; page('Two players, one phone', `<p>Blue places troops first, then hands the phone to Red. Nobody sees the other army until the fight starts. During the battle each player has a button for his own commander: Blue at the bottom, Red at the top.</p>${armyNote('Both players use them.')}<h3>Gold for each army</h3>${seg('qg', GOLD, GOLD.indexOf(q.gold))}<h3>Battlefield</h3>${seg('ql', lands, q.land)}<div class="foot"><button class="btn y" id="qgo"><b>Start with Blue</b></button></div>`);
     segOn('qg', v => q.gold = GOLD[v]); segOn('ql', v => q.land = v);
-    $('qgo').onclick = () => { snd.wake(); const s = Math.random() * 1e6 | 0; setLand(q.land, rng(s)); Object.assign(G, { mode: 'duel', gold: q.gold, roster: SHOP, cmds: CMDS, see: 2, seed: s }); G.plan = [[], []]; curtain(0); };
+    $('qgo').onclick = () => { snd.wake(); const s = Math.random() * 1e6 | 0; setLand(q.land, rng(s)); Object.assign(G, { mode: 'duel', gold: q.gold, roster: mine(), cmds: mineC(), see: 2, seed: s }); G.plan = [[], []]; curtain(0); };
   };
   const curtain = side => { deploy(side, true); sheet(`<h2>${side ? 'Red, your turn' : 'Blue goes first'}</h2><p>${side ? 'Blue, hand over the phone and look away.' : 'Red, look away. You will place your army next.'}</p><div class="foot"><button class="btn y" id="cgo"><b>${side ? 'I am Red' : 'I am Blue'}</b></button></div>`, { shut: null }); $('cgo').onclick = () => { snd.wake(); closeSheet(); deploy(side); }; };
 
@@ -1926,7 +1986,7 @@ const snd = {
   const panel = () => { // the squad you tapped, yours or theirs
     const mine = G.sel >= 0 ? G.plan[G.turn][G.sel] : null, foe = G.foe >= 0 ? G.plan[1 - G.turn][G.foe] : null, q = mine || foe; $('cards').hidden = !!q; $('squad').hidden = !q; if (!q) { G.path = null; return; }
     const u = U[q.t], o = q.o || u.order || 'advance', sd = mine ? G.turn : 1 - G.turn;
-    html($('squad'), `<div class="sqh">${cv(q.t, sd)}<div><b>${u.name}</b><span>${mine ? (u.cmd ? u.title : `${u.men > 1 ? u.men + ' men, ' : ''}${u.cost} gold`) : u.bad.length ? 'Weak against ' + u.bad.map(t => U[t].short.toLowerCase()).join(', ') : u.line}</span></div><button class="sq" id="sqi" aria-label="About ${u.name}">${ic('info')}</button>${mine && !u.cmd ? `<button class="sq" id="sqx" aria-label="Send home">${ic('trash')}</button>` : ''}<button class="sq" id="sqc" aria-label="Close">${ic('close')}</button></div>${mine ? `<div class="ord">${ordersFor(q.t).map(k => `<button data-o="${k}" class="${k === o ? 'on' : ''}" aria-pressed="${k === o}">${ic(k)}${ORDERS[k].name}</button>`).join('')}</div><p class="ordt">${ORDERS[o].tip}</p>` : `<p class="ordt">${u.line} ${{ hold: 'Ordered to hold its place.', guard: 'Waits, and helps its neighbours when they are attacked.', flank: 'Ordered to go around your wing.', reserve: 'Kept in reserve.' }[o] || ''}</p>`}`);
+    html($('squad'), `<div class="sqh">${cv(q.t, sd)}<div><b>${u.name}</b><span>${mine ? (u.cmd ? u.title : `${u.men > 1 ? u.men + ' men, ' : ''}${u.cost} gold`) : u.cmd ? u.title : u.bad.some(knows) ? 'Weak against ' + u.bad.filter(knows).map(t => U[t].short.toLowerCase()).join(', ') : u.men > 1 ? u.men + ' men' : 'One of a kind'}</span></div><button class="sq" id="sqi" aria-label="About ${u.name}">${ic('info')}</button>${mine && !u.cmd ? `<button class="sq" id="sqx" aria-label="Send home">${ic('trash')}</button>` : ''}<button class="sq" id="sqc" aria-label="Close">${ic('close')}</button></div>${mine ? `<div class="ord">${ordersFor(q.t).map(k => `<button data-o="${k}" class="${k === o ? 'on' : ''}" aria-pressed="${k === o}">${ic(k)}${ORDERS[k].name}</button>`).join('')}</div><p class="ordt">${ORDERS[o].tip}${q.t === 'spear' && o === 'hold' ? ' Their spears are ready for horses.' : ''}</p>` : `<p class="ordt">${u.line} ${{ hold: 'Ordered to hold its place.', guard: 'Waits, and helps its neighbours when they are attacked.', flank: 'Ordered to go around your wing.', reserve: 'Kept in reserve.' }[o] || ''}</p>`}`);
     $('sqc').onclick = () => { snd.play('tap'); G.sel = G.foe = -1; hudDeploy(); }; $('sqi').onclick = () => { snd.play('tap'); troop(q.t, sd); }; if ($('sqx')) $('sqx').onclick = () => drop(G.sel);
     for (const b of $('squad').querySelectorAll('[data-o]')) b.onclick = () => { q.o = b.dataset.o; snd.play('place'); refresh(); };
     preview(q, sd);
@@ -1965,7 +2025,7 @@ const snd = {
     if (A.length) G.undo = null; if (G.undo) { tip.className = 'hint'; tip.innerHTML = ic('redo') + '<span>Everyone went home. Tap here to bring them back.</span>'; return; }
     if (G.mode === 'camp' && G.lv === 1 && !save.stars[1] && !N.some(n => n.w > 7)) { const s = A.filter(q => q.t === 'sword').length, a = A.filter(q => q.t === 'archer').length; tip.className = 'hint'; tip.innerHTML = ic('bulb') + `<span>${!s && !G.pick ? 'Tap Swords below, then tap squares in the line closest to the enemy.' : G.pick === 'sword' && s < 3 ? 'Put them in the first line. You can place several.' : !a && G.pick !== 'archer' ? 'Now take Archers and put them behind the swords.' : a < 2 && left() >= 90 ? 'Second line, behind the swordsmen.' : 'Good. Tap a squad to give it an order, or press Fight!'}</span>`; return; }
     if (G.hint && G.mode === 'camp') { tip.className = 'hint'; tip.innerHTML = ic('bulb') + `<span>${LEVELS[G.lv - 1].hint}</span>`; return; }
-    if (!A.length) { tip.className = 'hint'; tip.innerHTML = ic('bulb') + `<span>${G.mode === 'camp' ? 'Tap a troop, then a blue square. Tap here for a hint.' : G.see === 2 && G.mode === 'quick' ? 'No news from the scouts. Build something that can handle everything.' : 'Tap a troop, then a square. Drag a squad to move it.'}</span>`; return; }
+    if (!A.length) { tip.className = 'hint'; tip.innerHTML = ic('bulb') + `<span>${G.mode === 'camp' ? 'Tap a troop, then a blue square. Tap here for a hint.' : G.see === 2 && G.mode === 'quick' ? 'You know nothing about them. Build something that can handle everything.' : 'Tap a troop, then a square. Drag a squad to move it.'}</span>`; return; }
     if (!N.length) { tip.className = 'ok'; tip.innerHTML = ic('ok') + '<span>No weak spot that I can see.</span>'; return; }
     tip.innerHTML = ic('warn') + `<span>${N[G.note].text}${N.length > 1 ? ` (${G.note + 1}/${N.length})` : ''}</span>`;
   };
@@ -1981,7 +2041,7 @@ const snd = {
   $('bk').onclick = () => { snd.play('tap'); remember(); if (G.mode === 'camp') openList(); else if (G.mode === 'quick') openQuick(); else openDuel(); };
   $('ttl').onclick = () => { if (G.mode === 'camp' && G.scr === 'deploy') brief(); };
   $('cmd').onclick = () => {
-    snd.play('tap'); const q = G.plan[G.turn].find(p => U[p.t].cmd); sheet(`<h2>Choose your commander</h2>${CMDS.map(k => { const ok = G.cmds.includes(k), s = SKILL[U[k].skill]; return `<button class="lv ${k === q.t ? 'now' : ''}" data-c="${k}" ${ok ? '' : 'disabled'} style="grid-template-columns:76px minmax(0,1fr);padding-left:4px"><span>${cv(k, G.turn)}</span><div><strong>${name(k)}, ${U[k].title}</strong><span><b>${s.name}:</b> ${ok ? s.desc : 'Joins you after battle ' + ({ ren: 3, haru: 6, kaze: 8 })[k] + '.'}</span>${ok ? `<span>${U[k].passive}</span>` : ''}</div></button>`; }).join('')}`); for (const c of $('sheet').querySelectorAll('.lv canvas')) c.style.cssText = 'width:72px;height:72px;display:block'; for (const b of $('sheet').querySelectorAll('[data-c]')) b.onclick = () => { q.t = b.dataset.c; save.cmd = q.t; keep(); snd.play('place'); closeSheet(); refresh(); };
+    snd.play('tap'); const q = G.plan[G.turn].find(p => U[p.t].cmd); sheet(`<h2>Choose your commander</h2>${CQUEUE.map(k => { const ok = G.cmds.includes(k), s = SKILL[U[k].skill], v = look(k); return `<button class="lv ${k === q.t ? 'now' : ''}" ${ok ? `data-c="${k}"` : 'disabled'} style="grid-template-columns:76px minmax(0,1fr);padding-left:4px"><span>${ok || v !== 'dark' ? cv(k, G.turn, !ok) : '<i class="qm">?</i>'}</span><div><strong>${ok ? `${name(k)}, ${U[k].title}` : '???'}</strong><span>${ok ? `<b>${s.name}:</b> ${s.desc}` : v === 'dark' ? 'Nobody knows him yet.' : TEASE[k] + ' ' + whenText(k) + '.'}</span>${ok ? `<span>${U[k].passive}</span>` : ''}</div></button>`; }).join('')}`); for (const c of $('sheet').querySelectorAll('.lv canvas')) c.style.cssText = 'width:72px;height:72px;display:block'; for (const b of $('sheet').querySelectorAll('[data-c]')) b.onclick = () => { q.t = b.dataset.c; save.cmd = q.t; keep(); snd.play('place'); closeSheet(); refresh(); };
   };
   const remember = () => { if (G.mode === 'camp' || G.mode === 'quick') { save.forms[G.mode === 'camp' ? G.lv : 'q' + G.gold] = G.plan[0].map(({ t, c, r, o }) => ({ t, c, r, o })); keep(); } };
   $('fight').onclick = () => { snd.wake(); if (G.mode === 'duel' && !G.turn) { snd.play('tap'); curtain(1); return; } remember(); battle(); };
@@ -2066,7 +2126,7 @@ const snd = {
     const ms = mine.find(s => s.st.messed); if (ms) add(9, 0, `Your ${nm({ t: ms.st.messed })} ran back through your ${nm(ms)} and threw them into disorder.${U[ms.st.messed].soft ? ' Shooters belong behind the line.' : ''}`);
     const br = part(mine, s => s.st.braced); if (br >= 3) { const h = mine.filter(s => s.st.braced).sort((a, b) => b.st.braced - a.st.braced)[0]; add(8, 0, `Your ${nm(h)} rode straight into spears. Send swords at spearmen, and riders anywhere else.`); }
     const rear = part(mine, s => s.st.rear) / tot; if (rear > .2) { const h = mine.slice().sort((a, b) => b.st.rear - a.st.rear)[0]; add(6 + rear * 8, 0, `${Math.round(rear * 100)}% of the damage you took came from behind, most of it on ${U[h.t].cmd ? nm(h) : 'your ' + nm(h)}. Guard that side, or keep a reserve.`); }
-    const arr = part(mine, s => (s.st.took.arrow || 0) + (s.st.took.bolt || 0)) / tot; if (arr > .34) add(4 + arr * 6, 0, `Arrows and bolts did ${Math.round(arr * 100)}% of the damage to you. Shields in front, or riders at the shooters.`);
+    const arr = part(mine, s => (s.st.took.arrow || 0) + (s.st.took.bolt || 0)) / tot; if (arr > .34) add(4 + arr * 6, 0, `Arrows${knows('crossbow') ? ' and bolts' : ''} did ${Math.round(arr * 100)}% of the damage to you. ${G.roster.includes('shield') ? 'Shields in front, or riders at the shooters.' : 'Give them less time to shoot.'}`);
     const stone = part(mine, s => s.st.stone); if (stone > 7) add(6, 0, `Stones hit ${stone} of your men. Leave empty squares between squads.`);
     if (B.side[me].fallen) { const t = Math.round(B.side[me].fallen); add(7, 0, `${B.side[me].cmd.t in U ? name(B.side[me].cmd.t) : 'Your commander'} fell after ${t} seconds, and every squad lost courage.`); }
     const bl = mine.find(s => s.t === 'crossbow' && s.st.blind > 25 && s.ammo > s.u.ammo * .6); if (bl) add(6, 0, 'Your Crossbowmen hardly shot: friends stood in the way.');
@@ -2082,36 +2142,42 @@ const snd = {
     const g = out.filter(x => x.good).sort((a, b) => b.w - a.w), bad = out.filter(x => !x.good).sort((a, b) => b.w - a.w), r = won ? [...g.slice(0, 2), ...bad.slice(0, 1)] : [...bad.slice(0, 2), ...g.slice(0, 1)]; if (!r.length) r.push({ good: won, text: won ? 'A fair fight, and your men held longer.' : 'No single mistake: their mix of troops fitted yours better. Look at what each of their squads is weak against.' }); return r;
   };
   const finish = () => {
-    const B = G.B, win = B.over.win, duel = G.mode === 'duel', won = win === 0, lf = B.power(0) / B.start[0], L = G.mode === 'camp' ? LEVELS[G.lv - 1] : null, st = won ? 1 + (lf >= (L && L.st ? L.st[0] : .35)) + (lf >= (L && L.st ? L.st[1] : .6)) : 0; if (L && st > (save.stars[L.n] || 0)) { save.stars[L.n] = st; keep(); }
-    const me = duel ? win : 0, lost = sd => B.men.filter(m => m.side === sd && (m.dead || m.fled || m.s.state === 'rout')).length, best = B.sq.filter(s => s.side === me && !U[s.t].cmd).sort((a, b) => b.st.dealt / (U[b.t].cost + 60) - a.st.dealt / (U[a.t].cost + 60))[0], nx = L && won && LEVELS[L.n]; G.scr = 'result'; $('ctl').hidden = true;
-    sheet(`<div class="res ${duel ? (win ? 'lose' : 'win') : won ? 'win' : 'lose'}"><h2>${duel ? (win ? 'Red wins' : 'Blue wins') : won ? 'Victory' : 'Defeat'}</h2>${L && won ? stars(st) : ''}</div>${L && won ? '<p class="sv" id="svd" role="status"></p>' : ''}${L && won && st < 3 ? `<p>${st === 1 ? 'Save more of your army for more stars.' : 'One more star if you lose even fewer men.'}</p>` : ''}<div class="num"><div><b>${lost(0)}</b>Blue men dead or gone</div><div><b>${lost(1)}</b>Red men dead or gone</div><div><b>${Math.round(B.over.t)} s</b>battle time</div></div><h3>What decided it</h3><ul class="why">${why(B, me).map(w => `<li class="${w.good ? 'g' : ''}">${ic(w.good ? 'ok' : 'warn')}<span>${w.text}</span></li>`).join('')}</ul>${best ? `<div class="new">${cv(best.t, me)}<span><b>Best squad: ${name(best.t)}.</b> ${best.st.kills} enemies beaten, ${best.st.lost} men lost.</span></div>` : ''}<div class="foot"><button class="btn ${nx ? '' : 'y'}" id="ra">${nx ? 'Play again' : '<b>Change formation</b>'}</button>${nx ? `<button class="btn y" id="rn" data-first><b>Next battle</b></button>` : `<button class="btn" id="rm">${L ? 'All battles' : 'New battle'}</button>`}</div>`, { shut: null });
+    const B = G.B, win = B.over.win, duel = G.mode === 'duel', won = win === 0, far = reached(), lf = B.power(0) / B.start[0], L = G.mode === 'camp' ? LEVELS[G.lv - 1] : null, st = won ? 1 + (lf >= (L && L.st ? L.st[0] : .35)) + (lf >= (L && L.st ? L.st[1] : .6)) : 0; if (L && st > (save.stars[L.n] || 0)) { save.stars[L.n] = st; keep(); }
+    const me = duel ? win : 0, lost = sd => B.men.filter(m => m.side === sd && (m.dead || m.fled || m.s.state === 'rout')).length, best = B.sq.filter(s => s.side === me && !U[s.t].cmd).sort((a, b) => b.st.dealt / (U[b.t].cost + 60) - a.st.dealt / (U[a.t].cost + 60))[0], nx = L && won && LEVELS[L.n], soon = nx && nx.n > far ? arrivals(nx.n) : []; G.scr = 'result'; $('ctl').hidden = true;
+    sheet(`<div class="res ${duel ? (win ? 'lose' : 'win') : won ? 'win' : 'lose'}"><h2>${duel ? (win ? 'Red wins' : 'Blue wins') : won ? 'Victory' : 'Defeat'}</h2>${L && won ? stars(st) : ''}</div>${L && won ? '<p class="sv" id="svd" role="status"></p>' : ''}${L && won && st < 3 ? `<p>${st === 1 ? 'Save more of your army for more stars.' : 'One more star if you lose even fewer men.'}</p>` : ''}<div class="num"><div><b>${lost(0)}</b>Blue men dead or gone</div><div><b>${lost(1)}</b>Red men dead or gone</div><div><b>${Math.round(B.over.t)} s</b>battle time</div></div><h3>What decided it</h3><ul class="why">${why(B, me).map(w => `<li class="${w.good ? 'g' : ''}">${ic(w.good ? 'ok' : 'warn')}<span>${w.text}</span></li>`).join('')}</ul>${soon.length ? `<div class="new soon">${cv(soon[0], 0, 1)}<span><b>Something new is waiting in battle ${nx.n}.</b> ${TEASE[soon[0]]}</span></div>` : best ? `<div class="new">${cv(best.t, me)}<span><b>Best squad: ${name(best.t)}.</b> ${best.st.kills} enemies beaten, ${best.st.lost} men lost.</span></div>` : ''}<div class="foot"><button class="btn ${nx ? '' : 'y'}" id="ra">${nx ? 'Play again' : '<b>Change formation</b>'}</button>${nx ? `<button class="btn y" id="rn" data-first><b>Next battle</b></button>` : `<button class="btn" id="rm">${L ? 'All battles' : 'New battle'}</button>`}</div>`, { shut: null });
     $('ra').onclick = () => { snd.play('tap'); if (duel) curtain(0); else deploy(0); }; if ($('rn')) $('rn').onclick = () => { snd.play('tap'); level(L.n + 1); }; if ($('rm')) $('rm').onclick = () => { snd.play('tap'); L ? openList() : duel ? openDuel() : openQuick(); };
     if (duel) $('ra').innerHTML = '<b>Rematch</b>'; saved(Save.state);
   };
 
   /* ---------- troop book ---------- */
   const bar = (n, v) => `<span>${n}</span><u><i style="width:${Math.round(clamp(v, .04, 1) * 100)}%"></i></u>`;
+  const foesText = l => [...l.filter(knows).map(k => U[k].name), ...l.filter(k => !knows(k)).map(() => '???')].join('<br>');
+  const secret = t => { // one of the next ones: its shadow moves, that is all
+    sheet(`<div class="det"><canvas id="pv" class="sh" width="300" height="340" data-t="${t}" data-dark data-ok></canvas><div><h2>???</h2><p style="margin:8px 0 0;font-weight:700">${whenText(t)}.</p></div></div><p>${TEASE[t]}</p><div class="foot"><button class="btn y" id="tcl" data-first><b>Close</b></button></div>`); $('tcl').onclick = () => { snd.play('tap'); closeSheet(); }; G.prev = { t, sd: 0, k: 0, dark: 1 }; drawPrev(0);
+  };
   const troop = (t, sd = 0) => {
     const u = U[t], f = { none: 1, light: 1.12, medium: 1.45, heavy: 2.3, beast: 1.4, wood: 1 }[u.arm], pw = u.range ? u.shot * (u.siege ? 5 : u.men) / u.load * .55 : u.dmg * (u.area ? 4 : u.men) / u.every * (u.charge > 60 ? 1.5 : 1);
-    sheet(`<div class="det"><canvas id="pv" width="300" height="340"></canvas><div><h2>${u.name}</h2><p style="margin:4px 0 8px;font-weight:700">${u.cmd ? u.title : u.cost + ' gold' + (u.men > 1 ? ', ' + u.men + ' men' : '')}</p><div class="st">${bar('Attack', pw / 235)}${bar('Toughness', u.hp * (u.cmd ? 1 : u.men) * f * (1 + u.block[0] * .7) / 3300)}${bar('Speed', u.speed / 7.6)}${bar('Courage', Math.min(u.cour, 100) / 100)}${u.range ? bar('Reach', Math.min(1, u.range / 58)) : ''}</div></div></div><p>${u.line}</p>${u.cmd ? `<p><b>${SKILL[u.skill].name}:</b> ${SKILL[u.skill].desc}</p><p>${u.passive}</p>` : `<p><b>Where to put them:</b> ${u.place}</p><div class="vs"><div><b>Strong against</b>${u.goodT || u.good.map(k => U[k].name).join('<br>')}</div><div><b>Weak against</b>${u.badT || u.bad.map(k => U[k].name).join('<br>')}</div></div>`}<div class="foot"><button class="btn y" id="tcl" data-first><b>Close</b></button></div>`); $('tcl').onclick = () => { snd.play('tap'); closeSheet(); }; G.prev = { t, sd, k: 0 }; drawPrev(0);
+    sheet(`<div class="det"><canvas id="pv" width="300" height="340"></canvas><div><h2>${u.name}</h2><p style="margin:4px 0 8px;font-weight:700">${u.cmd ? u.title : u.cost + ' gold' + (u.men > 1 ? ', ' + u.men + ' men' : '')}</p><div class="st">${bar('Attack', pw / 235)}${bar('Toughness', u.hp * (u.cmd ? 1 : u.men) * f * (1 + u.block[0] * .7) / 3300)}${bar('Speed', u.speed / 7.6)}${bar('Courage', Math.min(u.cour, 100) / 100)}${u.range ? bar('Reach', Math.min(1, u.range / 58)) : ''}</div></div></div><p>${u.line}</p>${u.cmd ? `<p><b>${SKILL[u.skill].name}:</b> ${SKILL[u.skill].desc}</p><p>${u.passive}</p>` : `<p><b>Where to put them:</b> ${u.place}</p><div class="vs"><div><b>Strong against</b>${u.goodT || foesText(u.good)}</div><div><b>Weak against</b>${u.badT || foesText(u.bad)}</div></div>`}<div class="foot"><button class="btn y" id="tcl" data-first><b>Close</b></button></div>`); $('tcl').onclick = () => { snd.play('tap'); closeSheet(); }; G.prev = { t, sd, k: 0 }; drawPrev(0);
   };
-  const drawPrev = dt => { const p = G.prev, c = $('pv'); if (!p || !c) return; p.k += dt; const u = U[p.t], cyc = p.k % 3.2, run = cyc < 1.5 ? 1 : 0, at = cyc > 1.9 && cyc < 2.5 ? (cyc - 1.9) / .6 : 0, x = c.getContext('2d'); x.clearRect(0, 0, 300, 340); x.drawImage(S.thumb(p.t, p.sd, 160, { yaw: .55 + Math.sin(p.k * .5) * .5, ph: p.k * (u.horse || u.beast ? 9 : 10), wa: STILL || u.siege ? 0 : run * .9, at: STILL ? 0 : at, aim: u.range && !u.siege ? (run ? 0 : 1) : run ? 0 : 1, t: p.k + 1 }), 0, 24, 300, 300); };
+  const drawPrev = dt => { const p = G.prev, c = $('pv'); if (!p || !c) return; p.k += dt; const u = U[p.t], cyc = p.k % 3.2, run = cyc < 1.5 ? 1 : 0, at = cyc > 1.9 && cyc < 2.5 ? (cyc - 1.9) / .6 : 0, x = c.getContext('2d'), z = c.width / 300; x.clearRect(0, 0, c.width, c.height); x.drawImage(S.thumb(p.t, p.sd, 160 * z, { yaw: .55 + Math.sin(p.k * .5) * .5, ph: p.k * (u.horse || u.beast ? 9 : 10), wa: STILL || u.siege ? 0 : run * .9, at: STILL ? 0 : at, aim: u.range && !u.siege ? (run ? 0 : 1) : run ? 0 : 1, t: p.k + 1 }), 0, 24 * z, 300 * z, 300 * z); if (p.dark) shade(x, c.width, c.height); };
   const B2 = (cap, good, rows) => `<figure class="${good ? 'g' : ''}"><table><tbody>${rows.map(r => `<tr>${[...r].map(ch => `<td>${LET[ch] ? cv(LET[ch], ch === ch.toUpperCase() && !'L'.includes(ch) ? 1 : 0) : ''}</td>`).join('')}</tr>`).join('')}</tbody></table><figcaption>${cap}</figcaption></figure>`;
+  /* [battle from which it is shown, title, text, pictures] */
   const RULES = [
-    ['The front line protects everyone else', 'Enemies fight whoever they meet first. Put men who can take a beating in line 1, and shooters behind them. Archers in front die, and when they run they crash into your own line and throw it into disorder.', B2('Archers in front', 0, ['aaa', 'sss']) + B2('Archers behind', 1, ['sss', 'aaa'])],
-    ['Spears stop horses', 'A rider who charges into the front of spearmen is finished. It works best when the spearmen stand still, so order them to hold. From the side or from behind, spears do nothing special.', B2('Wings open', 0, ['ppp', 's.s']) + B2('Wings closed', 1, ['psp', '.s.'])],
-    ['Hit them from behind', 'A blow from behind does 65% more damage and scares twice as much. Riders with the order "Go around" ride along the edge and come back behind the enemy.', B2('Head on', 0, ['LsL', '.s.']) + B2('Around the edge', 1, ['L.L', 'sss'])],
-    ['Horses need free ground', 'A charge needs about two squares of free ground to reach full force. Behind your own men, in mud or in the woods there is no charge, only a big target.', B2('Stuck', 0, ['sss', 'L.L']) + B2('Free', 1, ['Lss', '..s'])],
-    ['Arrows fly over, bolts do not', 'Archers shoot high over their friends. Crossbowmen shoot straight and need an open lane, but their bolts go through plate armour.', B2('Blocked', 0, ['sss', 'ccc']) + B2('Open lanes', 1, ['csc', 'hsh'])],
-    ['Courage runs out before men do', 'Every squad runs when it has lost too much courage. Losses, blows from behind, big charges and friends who run all cost courage. Near the commander or a banner guard it lasts longer, and squads that ran can come back.', B2('Alone', 0, ['lll', '...']) + B2('With a banner', 1, ['lsl', '.b.'])],
-    ['Friends stand in the way', 'A squad cannot walk through the squad in front of it. A second line is a reserve: it steps in when the first line breaks. Slow troops in front hold up fast troops behind.', B2('Fast behind slow', 0, ['kkk', 'xxx']) + B2('Side by side', 1, ['xkx', '.x.'])],
-    ['Spread out, or pack together?', 'Close together, your squads guard each other\'s sides. But catapults and elephants hit everything in a circle. Against those, leave empty squares.', B2('Against stones', 0, ['sss', 'sss']) + B2('Against stones', 1, ['s.s', '.s.'])],
-    ['Use the ground', 'On a hill men hit harder and archers shoot further. Mud slows everyone and stops charges. In the woods, half of all arrows hit a tree.', ''],
-    ['Keep something back', 'A fresh squad that arrives when everyone else is tired can turn a battle. Give one or two squads the order Reserve, and tap them during the battle when you see where they are needed.', B2('All in', 0, ['LsL', 'sss']) + B2('With a reserve', 1, ['sss', '.L.'])]
+    [1, 'The front line protects everyone else', 'Enemies fight whoever they meet first. Put men who can take a beating in line 1, and shooters behind them. Archers in front die, and when they run they crash into your own line and throw it into disorder.', () => B2('Archers in front', 0, ['aaa', 'sss']) + B2('Archers behind', 1, ['sss', 'aaa'])],
+    [2, 'Spears stop horses', 'A rider who charges into the front of spearmen is finished. It works best when the spearmen stand still, so order them to hold. From the side or from behind, spears do nothing special.', () => B2('Wings open', 0, ['ppp', 's.s']) + B2('Wings closed', 1, ['psp', '.s.'])],
+    [3, 'Use the ground', 'On a hill men hit harder and archers shoot further. Mud slows everyone and stops charges. In the woods, half of all arrows hit a tree.', () => ''],
+    [4, 'Arrows fly over, bolts do not', 'Archers shoot high over their friends. Crossbowmen shoot straight and need an open lane, but their bolts go through plate armour.', () => B2('Blocked', 0, ['sss', 'ccc']) + B2('Open lanes', 1, ['csc', 'hsh'])],
+    [4, 'Friends stand in the way', 'A squad cannot walk through the squad in front of it. A second line is a reserve: it steps in when the first line breaks. Slow troops in front hold up fast troops behind.', () => B2('Fast behind slow', 0, ['hhh', 'xxx']) + B2('Side by side', 1, ['xhx', '.x.'])],
+    [5, 'Hit them from behind', 'A blow from behind does 65% more damage and scares twice as much. Riders with the order "Go around" ride along the edge and come back behind the enemy.', () => B2('Head on', 0, ['rsr', '.s.']) + B2('Around the edge', 1, ['r.r', 'sss'])],
+    [5, 'Horses need free ground', 'A charge needs about two squares of free ground to reach full force. Behind your own men, in mud or in the woods there is no charge, only a big target.', () => B2('Stuck', 0, ['sss', 'r.r']) + B2('Free', 1, ['rss', '..s'])],
+    [5, 'Spread out, or pack together?', () => `Close together, your squads guard each other's sides. But ${knows('elephant') ? 'catapults and elephants hit' : 'a catapult hits'} everything in a circle. Against ${knows('elephant') ? 'those' : 'that'}, leave empty squares.`, () => B2('Against stones', 0, ['sss', 'sss']) + B2('Against stones', 1, ['s.s', '.s.'])],
+    [6, 'Courage runs out before men do', 'Every squad runs when it has lost too much courage. Losses, blows from behind, big charges and friends who run all cost courage. Near the commander or a banner guard it lasts longer, and squads that ran can come back.', () => B2('Alone', 0, ['lll', '...']) + B2('With a banner', 1, ['lsl', '.b.'])],
+    [8, 'Keep something back', 'A fresh squad that arrives when everyone else is tired can turn a battle. Give one or two squads the order Reserve, and tap them during the battle when you see where they are needed.', () => B2('All in', 0, ['rsr', 'sss']) + B2('With a reserve', 1, ['sss', '.r.'])]
   ];
   const openBook = tab => {
-    G.scr = 'book'; page('Troop book', `<div class="tabs"><button id="tb0" class="${tab ? '' : 'on'}">Troops</button><button id="tb1" class="${tab ? 'on' : ''}">How to win</button></div>${tab ? RULES.map(([h, p, b]) => `<div class="rule"><div><h3>${h}</h3><p>${p}</p></div><div class="bd">${b}</div></div>`).join('') : `<div class="grid">${SHOP.map(t => `<button class="tc" data-k="${t}">${cv(t)}<i>${U[t].cost}</i>${name(t)}</button>`).join('')}</div><h3>Commanders</h3><div class="grid">${CMDS.map(t => `<button class="tc" data-k="${t}">${cv(t)}${name(t)}</button>`).join('')}</div>`}`);
-    $('tb0').onclick = () => { snd.play('tap'); openBook(0); }; $('tb1').onclick = () => { snd.play('tap'); openBook(1); }; for (const b of $('page').querySelectorAll('[data-k]')) b.onclick = () => { snd.play('tap'); troop(b.dataset.k); };
+    const R = RULES.filter(r => r[0] <= reached()), more = RULES.length - R.length, card = t => { const v = look(t); return v === 'own' ? `<button class="tc" data-k="${t}">${cv(t)}${U[t].cmd ? '' : `<i>${U[t].cost}</i>`}${name(t)}</button>` : v === 'shade' ? `<button class="tc sh" data-x="${t}" aria-label="Unknown. ${whenText(t)}">${cv(t, 0, 1)}${ic('lock')}Battle ${comesAt(t)}</button>` : '<div class="tc qm" role="img" aria-label="Unknown">?</div>'; };
+    G.scr = 'book'; page('Troop book', `<div class="tabs"><button id="tb0" class="${tab ? '' : 'on'}">Troops</button><button id="tb1" class="${tab ? 'on' : ''}">How to win</button></div>${tab ? R.map(([, h, p, b]) => `<div class="rule"><div><h3>${h}</h3><p>${typeof p === 'function' ? p() : p}</p></div><div class="bd">${b()}</div></div>`).join('') + (more ? `<p class="fact wait"><b>${more === 1 ? 'One more lesson' : more + ' more lessons'}</b>You learn the rest in the campaign.</p>` : '') : `<div class="grid">${QUEUE.map(card).join('')}</div><h3>Commanders</h3><div class="grid">${CQUEUE.map(card).join('')}</div>`}`);
+    $('tb0').onclick = () => { snd.play('tap'); openBook(0); }; $('tb1').onclick = () => { snd.play('tap'); openBook(1); }; for (const b of $('page').querySelectorAll('[data-k]')) b.onclick = () => { snd.play('tap'); troop(b.dataset.k); }; for (const b of $('page').querySelectorAll('[data-x]')) b.onclick = () => { snd.play('thud'); secret(b.dataset.x); };
   };
   /* wait for the saved progress before choosing the next battle, but not forever */
   const goNext = async () => {
@@ -2190,7 +2256,7 @@ const snd = {
   const loop = now => {
     requestAnimationFrame(loop); let dt = Math.min(.06, (now - last) / 1000 || .016); last = now; if (document.hidden || !S.w) return; G.t += dt; if (G.flagT > 0) G.flagT -= dt;
     if (G.prev) { G.pk = (G.pk || 0) + dt; if (G.pk > .045) { drawPrev(G.pk); G.pk = 0; } }
-    const full = !$('page').hidden; if (full) return; const B = G.B; if (!B || S.lost) return; let extra = null;
+    const full = !$('page').hidden || !$('rev').hidden; if (full) return; const B = G.B; if (!B || S.lost) return; let extra = null;
     if (G.scr === 'deploy') { for (const s of B.sq) s.pop = Math.min(1, (s.pop || 0) + dt * 4.2); if (G.drag) { const g = S.ground(G.drag.x, G.drag.y); if (g) { const u = U[G.drag.t], yaw = G.turn ? 0 : Math.PI, n = u.men, sl = u.slots; extra = []; for (let i = 0; i < n; i++) { let a, b; if (sl) [a, b] = sl[i]; else { const [nc, sx, sz] = u.form, rows = Math.ceil(n / nc), row = i / nc | 0, ir = Math.min(nc, n - row * nc); a = (i % nc - (ir - 1) / 2) * sx; b = ((rows - 1) / 2 - row) * sz; } const k = G.turn ? 1 : -1; extra.push({ id: i && u.mate ? u.mate : u.id, x: g[0] + a * k, z: g[1] + b * k, y: landH(G.land, g[0], g[1]) + .8, yaw, team: G.turn, sd: (i * .377) % 1, s: U[i && u.mate ? u.mate : u.id].size, ph: G.t * 9, wa: .5 }); } } } G.al = 1; }
     else if (G.scr === 'battle' || G.scr === 'menu' || G.scr === 'result') {
       if (G.wait > 0) { G.wait -= dt; if (G.wait <= 0) cam(2.4); } else if (!G.paused) {
@@ -2207,9 +2273,9 @@ const snd = {
     ft += dt; if (++fr === 50) { const a = ft / fr; fr = ft = 0; if (a > .027 && G.t > 4) { if (S.q > .58) { S.q *= .84; S.size(S.w, S.h); } else if (a > .034) S.lite = true; } }
   };
   /* keep the plan when a new version of the page arrives */
-  const hot = window.claude && window.claude.hot; let up1 = false; const boot = d => { if (up1) return; up1 = true; if (d && d.plan && d.mode && d.mode !== 'demo') { Object.assign(G, { mode: d.mode, lv: d.lv, gold: d.gold, land: d.land, look: d.look, see: d.see, roster: d.mode === 'camp' ? troopsUpTo(d.lv) : SHOP, cmds: d.mode === 'camp' ? cmdsUpTo(d.lv) : CMDS }); G.plan = d.plan.map(a => a.map(q => Object.assign({}, q, { i: G.uid++ }))); resize(); deploy(d.turn || 0); } else { resize(); toMenu(); } requestAnimationFrame(loop); };
+  const hot = window.claude && window.claude.hot; let up1 = false; const boot = d => { if (up1) return; up1 = true; if (d && d.plan && d.mode && d.mode !== 'demo') { Object.assign(G, { mode: d.mode, lv: d.lv, gold: d.gold, land: d.land, look: d.look, see: d.see, roster: d.mode === 'camp' ? troopsUpTo(d.lv) : mine(), cmds: d.mode === 'camp' ? cmdsUpTo(d.lv) : mineC() }); G.plan = d.plan.map(a => a.map(q => Object.assign({}, q, { i: G.uid++ }))); resize(); deploy(d.turn || 0); } else { resize(); toMenu(); } requestAnimationFrame(loop); };
   if (hot && hot.snapshot) hot.snapshot(() => G.scr === 'deploy' || G.scr === 'battle' || G.scr === 'result' ? { mode: G.mode, lv: G.lv, gold: G.gold, land: G.land, look: G.look, see: G.see, turn: G.scr === 'deploy' ? G.turn : 0, plan: G.plan } : {});
-  window.__game = G; window.__scene = S; G.api = { skip: sec => { for (let i = 0; i < sec * 30 && !G.B.over; i++) { for (const m of G.B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } G.B.step(DT); if (i < sec * 30 - 12) G.B.ev.length = 0; } }, level, deploy, battle, put, move, refresh, openQuick, openDuel, openList, openBook, openSave, openHome, openLoad, troop, finish, closeSheet, toMenu };
+  window.__game = G; window.__scene = S; G.api = { skip: sec => { for (let i = 0; i < sec * 30 && !G.B.over; i++) { for (const m of G.B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } G.B.step(DT); if (i < sec * 30 - 12) G.B.ev.length = 0; } }, level, deploy, battle, put, move, refresh, openQuick, openDuel, openList, openBook, reveal, secret, reached, look, knows, openSave, openHome, openLoad, troop, finish, closeSheet, toMenu };
   if (hot && hot.ready) { hot.ready(boot); setTimeout(() => boot(), 1500); } else boot(hot && hot.data);
   Save.on(saved, offered); Save.start();
 }
