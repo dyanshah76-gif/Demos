@@ -66,7 +66,7 @@ const snd = {
   /* buttons and messages. late: the sound was switched on this very moment, try again until it is awake */
   play(k, late) {
     if (!this.on) return; if (!this.ready()) { late = late === true || late === 1 ? 12 : late || 0; if (late > 1) setTimeout(() => this.play(k, late - 1), 150); return; }
-    const [n, g, r] = { tap: ['tap', 5], place: ['place', 1.5], no: ['no', 1.3], beat: ['shield', 3.4, .9], win: ['cheer', 1.9], lose: ['lost', 1.7], shout: ['order', 1.7], roar: ['roar', 1.1], ready: ['ready', 1.7] }[k] || [k, 1]; this.hit(n, { g, r, ui: 1 });
+    const [n, g, r] = { tap: ['tap', 5], place: ['place', 1.5], no: ['no', 1.3], steps: ['place', 1.2, .92], win: ['cheer', 1.9], lose: ['lost', 1.7], shout: ['order', 1.7], roar: ['roar', 1.1], ready: ['ready', 1.7] }[k] || [k, 1]; this.hit(n, { g, r, ui: 1 });
   },
 
   /* ---------- what happens on the field ---------- */

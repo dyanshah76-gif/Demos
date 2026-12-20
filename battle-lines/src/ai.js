@@ -19,7 +19,12 @@ const PLANS = [
   { need: 'g', rows: ['.hgsgh.', '..a.a..', 'p..4..p'], ord: { p: 'hold' }, more: 'sahp' },
   { need: 'w', rows: ['.swhws.', '..a.a..', 'p..4..p'], ord: { p: 'hold' }, more: 'sahp' },
   { need: 'u', rows: ['.skkks.', '..aua..', 'p..2..p'], ord: { p: 'hold' }, more: 'shax' },
-  { need: 'o', rows: ['.hshsh.', '..a.a..', 'p..2..p', '...o...'], ord: { p: 'hold' }, more: 'sahp' }
+  { need: 'o', rows: ['.hshsh.', '..a.a..', 'p..2..p', '...o...'], ord: { p: 'hold' }, more: 'sahp' },
+  { need: 'd', rows: ['d.shs.d', '..aaa..', '.p.1.p.'], ord: { p: 'hold' }, more: 'psah' },
+  { need: 'v', rows: ['.svsvs.', '..a.a..', 'p..1..p'], ord: { p: 'hold' }, more: 'sahv' },
+  { need: 'n', rows: ['.n.n.n.', 'p.hhh.p', '.aa2aa.'], ord: { p: 'hold', h: 'hold' }, more: 'sax' },
+  { need: 'z', rows: ['pzhhhzp', '..a.a..', '.a.1.a.'], ord: { p: 'hold', h: 'hold' }, more: 'xas' },
+  { need: 'y', rows: ['.skkks.', '..aya..', 'p..2..p'], ord: { p: 'hold' }, more: 'shax' }
 ];
 /* bred in about twenty thousand test battles. Nobody told them to put archers behind the line: they all did */
 const CHAMPS = {
@@ -52,7 +57,7 @@ const CHAMPS = {
   ]
 };
 /* a troop that the player does not have yet is replaced by the closest one that he has */
-const LIKE = { levy: 'sword', spear: 'sword', shield: 'sword', axe: 'sword', crossbow: 'archer', scout: 'spear', banner: 'sword', lancer: 'scout', knight: 'axe', catapult: 'crossbow', harcher: 'archer', elephant: 'knight', javelin: 'sword', pike: 'spear', camel: 'scout', gunner: 'crossbow', wagon: 'shield', fire: 'archer', surgeon: 'banner', rocket: 'catapult' };
+const LIKE = { levy: 'sword', spear: 'sword', shield: 'sword', axe: 'sword', crossbow: 'archer', scout: 'spear', banner: 'sword', lancer: 'scout', knight: 'axe', catapult: 'crossbow', harcher: 'archer', elephant: 'knight', javelin: 'sword', pike: 'spear', camel: 'scout', gunner: 'crossbow', wagon: 'shield', fire: 'archer', surgeon: 'banner', rocket: 'catapult', sling: 'archer', hook: 'axe', mantlet: 'shield', staker: 'spear', water: 'banner' };
 const like = (t, can) => { while (!can.includes(t)) t = LIKE[t]; return t; };
 const tame = (a, can, cmds) => ({ squads: a.squads.map(q => Object.assign({}, q, { t: !U[q.t].cmd ? like(q.t, can) : cmds.includes(q.t) ? q.t : 'leon' })) });
 const foeArmy = (gold, level, r, can = SHOP, cmds = CMDS) => {

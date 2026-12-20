@@ -72,6 +72,7 @@ CRASH = [(33, 0, .61, .8, .75, .49, .27, .2, .12, 0, 0, .52), (59, 4, .66, .69, 
 def clash(i): b, r1, m, r2, g, t, h, d = CLASH[i % len(CLASH)]; return mix(.8, (cut(rate(rec(f'attack/weapon/swordhit_{b}'), r1)), 0, 1), (cut(rate(rec(f'attack/impact/shield_metal_{m:02d}'), r2), dur=.6), d, g), (thump(t), 0, h))
 def blow(i): f, rf, w, gw, m, gt, b, rb, gb, q, gs, o = CUT[i % len(CUT)]; return mix(.6, (cut(norm(hi(rec(WIND[w]), 300)), t0=0, dur=.22, fade=.1), 0, gw), (hi(cut(rate(rec(FLESH[f]), rf), dur=.32), 80), o, 1), (thump(m), o, gt), (tail(cut(rate(rec(f'attack/weapon/swordhit_{BLADE[b]}'), rb)), .5), o + .004, gb), (lo(cut(rec(SW[q]), dur=.35), 2500), o, gs))
 def board(i): a, r1, b, r2, g2, d, m, gt, q, r3, gs, f, gf = SHIELD[i % len(SHIELD)]; return mix(.45, (rate(cut(rec(WD[a])), r1), 0, 1), (rate(cut(rec(WD[b])), r2), d, g2), (thump(m), 0, gt), (tail(cut(rate(rec(f'attack/impact/shield_metal_{q + 1:02d}'), r3), dur=.4), .4), .003, gs), (hi(cut(rec(FLESH[f]), dur=.25), 150), .005, gf))
+ST = [f'actor/singlesteps/fs_grass{i}' for i in range(1, 9)]; GR = [f'actor/singlesteps/fs_gravel{i}' for i in range(1, 9)]
 OUT = {}
 def put(name, x, g=1., dry=False, dur=None):
     x = x if dry else air(x); x = hi(x, 70); x = norm(x)
@@ -134,10 +135,10 @@ for i in (27, 81, 126): seed(i); a, b = shout(2.6, 46, .16, 1.1); put('roar', ta
 for i in (111, 36, 19): seed(i); a, b = shout(1.0, 14, .035, .03, (.86, 1.02), 5, .5, 0); put('order', tail(a, 1.1, .42), dry=True, dur=1.05)
 for i in (79, 137): seed(i); a, b = shout(2.0, 22, .3, 1.1, (.92, 1.16), 4, .8, .6); put('panic', tail(a, 2.4, 1.), dry=True, dur=2.1)
 seed(46); a, b = shout(4.2, 120, .4, 2.6, (.92, 1.16), 6, 1.1, .4); put('cheer', tail(a, 3.6, 2.8), dry=True, dur=4.2)
-def ready():  # shields beaten together, then the shout
-    L = [(rate(cut(rec(pick(WD))), R.uniform(.85, 1.05)), .02 + k * .36 + abs(R.normal(0, .03)), R.uniform(.35, 1)) for k in range(3) for _ in range(16)] + [(thump(int(R.integers(9))), .02 + k * .36 + abs(R.normal(0, .03)), R.uniform(.2, .6)) for k in range(3) for _ in range(8)] + [(tail(clash(int(R.integers(40))), .3), .02 + k * .36 + abs(R.normal(0, .02)), R.uniform(.08, .2)) for k in range(3) for _ in range(4)]
-    a, b = shout(1.5, 26, .08, .2, (.84, 1.05), 5, .6, .1); return mix(2.6, (air(mix(1.3, *L)), 0, .55), (tail(a, 1.7, .6), 1.06, .5))
-for i in (146, 77): seed(i); put('ready', ready(), dry=True, dur=2.6)
+def ready():  # shields lifted and steel drawn, without any beat, then the shout
+    L = [(rate(cut(rec(pick(WD))), R.uniform(.85, 1.08)), R.uniform(0, .95) ** 1.2, R.uniform(.25, .8)) for _ in range(16)] + [(tail(clash(int(R.integers(40))), .5), R.uniform(.05, 1.), R.uniform(.08, .28)) for _ in range(9)] + [(cut(hi(rec(pick(GR)), 90), dur=.25, fade=.12), R.uniform(0, 1.), R.uniform(.2, .6)) for _ in range(16)]
+    a, b = shout(1.5, 26, .08, .2, (.84, 1.05), 5, .6, .1); return mix(2.6, (air(mix(1.3, *L)), 0, .5), (tail(a, 1.7, .6), 1.06, .5))
+for i in (150, 88): seed(i); put('ready', ready(), dry=True, dur=2.6)
 put('lost', mix(2.4, (cut(rate(rec('actor/human/death/male_death_46'), .86), dur=1.6, fade=.7), .25, .5), (rate(cut(rec(WD[3])), .6), 0, .9), (rate(cut(rec(WD[9])), .66), .16, .7), (tail(steel(5, .7)[0], .7), .05, .5), (tail(steel(8, .66)[1], .5), .3, .3)))
 # powder
 for i in range(2): put('rocket', mix(1.3, (cut(hi(rec('ambient/weather/windgust_11'), 300), t0=.6, dur=1.1, fade=.5), 0, .6), (cut(hi(rec(f'attack/fire/sp_{17 + i}'), 500), t0=.3, dur=1.1, fade=.8), .0, 1)))
@@ -145,7 +146,6 @@ for i in range(3): put('cracker', mix(.5, (cut(rate(hi(rec(f'attack/impact/siege
 for i in range(2): put('smoke', mix(1.3, (cut(rec(f'attack/impact/sling_stone_0{i + 3}'), dur=.3), 0, .8), (cut(hi(rec(f'attack/fire/sp_{11 + i}'), 260), t0=.5, dur=1.2, fade=1.), .02, .55)))
 # buttons and placing: wood, and men stepping into line
 for i in range(3): put('tap', cut(rate(rec(WD[[11, 13, 2][i]]), 1.25), dur=.07, fade=.04), .8, dry=True)
-ST = [f'actor/singlesteps/fs_grass{i}' for i in range(1, 9)]; GR = [f'actor/singlesteps/fs_gravel{i}' for i in range(1, 9)]
 for i in range(4): put('place', mix(.5, *[(cut(hi(rec(pick(GR)), 90), dur=.22, fade=.1), abs(R.normal(.02, .03)) + (k // 5) * .15, R.uniform(.4, 1)) for k in range(10)], (rate(cut(rec(WD[i * 3])), .7), .15, .9), (tail(steel(i * 4, .8)[0], .16), .16, .12)), dur=.5)
 put('no', mix(.3, (rate(cut(rec(WD[6])), .62), 0, 1), (rate(cut(rec(WD[12])), .6), .1, .8)), .8, dry=True)
 

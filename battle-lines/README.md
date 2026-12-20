@@ -5,6 +5,7 @@ A war game about where you put your troops, blue against red. Play it: https://d
 - `index.html` is the whole game. It is built from `src/`, so change the sources and run `node build.mjs`.
 - `node build.mjs claude <file>` builds the version for a Claude artifact. The only difference is where progress is saved.
 - `node test/save_unit.mjs` checks the save rules.
+- `HALAL.md` is the list of rules that every change is checked against.
 
 ## Where the progress is saved
 

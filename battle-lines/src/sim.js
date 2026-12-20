@@ -16,12 +16,12 @@ const HC = 4, HW = 18, HH = 28;
 
 class Battle {
   constructor({ armies, land = {}, seed = 1, auto = [false, true], feint }) {
-    this.R = rng(seed); this.t = 0; this.tick = 0; this.sq = []; this.men = []; this.pr = []; this.ev = []; this.rains = []; this.q = []; this.fires = []; this.salvos = [];
+    this.R = rng(seed); this.t = 0; this.tick = 0; this.sq = []; this.men = []; this.pr = []; this.ev = []; this.rains = []; this.q = []; this.fires = []; this.salvos = []; this.stakes = [];
     this.land = land; this.over = null; this.blood = 0;
     this.gs = new Int32Array(HW * HH + 2); this.gm = []; this.gc = new Int32Array(0); // the field cut into squares: who stands where
     this.side = [0, 1].map(i => ({ cmd: null, skill: null, cd: 9, uses: 0, auto: auto[i], cost: 0 }));
     armies.forEach((a, sd) => { for (const q of a.squads) this.add(sd, q); });
-    for (const s of this.sq) this.passives(s);
+    for (const s of this.sq) { this.passives(s); if (s.u.stakes) this.stakes.push({ x: s.x0, z: -s.fwd * (F.gap - 1.4), side: s.side }); }
     if (feint !== undefined) this.side[feint].feint = 1;
     this.start = [this.power(0), this.power(1)];
   }
@@ -136,7 +136,7 @@ class Battle {
       if (bl) q += 12;
       else if ((s.u.hunt || s.flanked) && (e.u.soft || e.u.cmd && s.flanked)) q *= .55;
       if (s.u.horse && e.u.beast) q += 14;
-      if (e.u.stink && s.u.horse && !s.u.camel) q += 9; if (e.u.fort && !s.u.breaks) q += s.u.horse ? 12 : 4;
+      if (e.u.stink && s.u.horse && !s.u.camel) q += 9; if (e.u.fort && !s.u.breaks) q += s.u.horse ? 12 : 4; if (e.u.roll && !s.u.breaks) q += 6; if (this.stakes.length && s.u.horse && this.fenced(s, e)) q += 11;
       let crowd = 0; for (const f of this.sq) if (f !== s && f.side === s.side && f.tgt === e && f.n && !f.u.range) crowd++;
       q += crowd * 3.2;
       if (q < bq) { bq = q; best = e; }
@@ -155,7 +155,11 @@ class Battle {
     for (const f of this.sq) if (f.side === s.side && f.n && f.u.aura && f.state !== 'rout' && !f.lead.dead && hyp(f.cx - s.cx, f.cz - s.cz) < f.u.aura) { s.inAura = true; break; }
     if (s.eng < .05 && nd > 9 && s.cour < s.cour0) s.cour = Math.min(s.cour0 * (.35 + .65 * s.n / s.n0), s.cour + (s.inAura ? 1 : .4));
     // long fights wear everyone out
-    if (this.t > 45 && s.eng > .1) this.scare(s, .28);
+    s.wet = false; for (const f of this.sq) if (f.u.water && f.side === s.side && f.n && f.state !== 'rout' && hyp(f.cx - s.cx, f.cz - s.cz) < f.u.water) { s.wet = f !== s; break; }
+    if (s.wet && s.cour < s.cour0) { s.cour = Math.min(s.cour0, s.cour + 2.2); } if (s.wet) for (const m of s.men) if (!m.dead && !m.out && m.hp < m.hp0) m.hp = Math.min(m.hp0, m.hp + .9);
+    if (this.t > 45 && s.eng > .1 && !s.wet) this.scare(s, .28);
+    // a man in plate cannot fight for long: his blows come slower and slower, unless somebody brings water or he gets a rest
+    if (u.foot && u.arm === 'heavy' && !u.cmd) { s.work = s.wet ? Math.max(0, (s.work || 0) - .6) : s.eng > .15 ? (s.work || 0) + .27 : Math.max(0, (s.work || 0) - .2); s.slow = F.iron[2] * clamp((s.work - F.iron[0]) / F.iron[1], 0, 1); if (s.slow > F.iron[2] * .6 && !s.told) { s.told = 1; this.emit('weary', { s }); } else if (!s.slow) s.told = 0; }
     // horses fear elephants
     s.fear = 0;
     if (u.horse) for (const e of this.sq) if (e.u.beast && e.n && e.side !== s.side && hyp(e.cx - s.cx, e.cz - s.cz) < 9) { s.fear = 1; this.scare(s, 1.6); }
@@ -173,6 +177,7 @@ class Battle {
     if (o === 'guard') { if (nd < 9 || pals.some(p => p.eng > .25 && hyp(p.cx - s.cx, p.cz - s.cz) < 9.5)) o = s.o = 'advance'; else o = 'hold'; }
     if (u.fort) { s.goal = null; s.shoot = s.ammo > 0 && this.aim(s, foes, pals); return; }
     if (u.salvo) { s.shoot = s.ammo > 0 && this.aimCrowd(s, foes); s.goal = !s.shoot && o !== 'hold' && s.ammo > 0 && nd > s.range - 6 ? { x: s.cx, z: near.cz } : null; return; }
+    if (u.roll) { s.shoot = false; s.tgt = null; s.goal = o === 'hold' || nd < 5 ? null : { x: s.cx, z: near.cz }; return; }
     if (u.siege) { s.goal = null; s.shoot = this.aimStone(s, foes, pals); if (!s.shoot && o !== 'hold' && nd > s.range - 4) s.goal = { x: s.cx, z: near.cz }; return; }
     if (o === 'flank') {
       if (!s.wp) {
@@ -294,7 +299,7 @@ class Battle {
       let q = d + (e.eng > .2 ? 7 : 0);
       if (s.u.sk === 'arrow') q += (e.u.arm === 'heavy' ? 12 : 0) + (e.t === 'shield' ? 9 : 0) - (e.u.arm === 'none' ? 4 : 0); else q -= e.u.arm === 'heavy' ? 6 : 0;
       if (s.u.sk === 'jav' && e.t === 'shield') q -= 5; if (s.u.sk === 'pot' && e.u.beast) q -= 6; if (e.u.fort) q += s.u.sk === 'pot' ? -5 : 9; if (e.u.heal) q += 7;
-      if (e.u.cmd) q += 5;
+      if (e.u.cmd) q += 5; if (e.u.bait) q -= 13; if (e.u.roll) q += 12;
       if (e === s.tgt) q -= 3;
       if (s.u.direct && d > 4 && this.between(s, e, pals, 2.7, 1)) { blind = true; continue; }
       if (q < bq) { bq = q; best = e; }
@@ -388,7 +393,7 @@ class Battle {
   man(m, dt) {
     const s = m.s, u = m.u;
     if (m.dead) { m.dt += dt; if (m.dt > 1.5) m.out = true; return; }
-    m.cd -= s.mess > 0 ? dt * .45 : dt; if (m.atk > 0) m.atk -= dt; if (m.fl > 0) m.fl -= dt * 6; if (m.guardT > 0) m.guardT -= dt; if (m.mel > 0) m.mel -= dt; if (m.plough > 0) m.plough -= dt;
+    m.cd -= s.mess > 0 ? dt * .45 : s.wet ? dt * 1.28 : s.slow ? dt * (1 - s.slow) : dt; if (m.atk > 0) m.atk -= dt; if (m.fl > 0) m.fl -= dt * 6; if (m.guardT > 0) m.guardT -= dt; if (m.mel > 0) m.mel -= dt; if (m.plough > 0) m.plough -= dt;
     if (m.sk) { m.sk.t -= dt; if (m.sk.t <= 0) { this.q.push(m, m.sk.e, 0); m.sk = null; } }
     m.nx = m.x; m.nz = m.z;
     if (m.kx || m.kz) { m.nx += m.kx * dt; m.nz += m.kz * dt; m.kx *= .87; m.kz *= .87; if (Math.abs(m.kx) + Math.abs(m.kz) < .2) m.kx = m.kz = 0; }
@@ -406,7 +411,7 @@ class Battle {
     } else {
       const shooter = u.range && s.ammo > 0, hold = s.o === 'hold' || s.o === 'reserve' || s.o === 'guard', transit = s.o === 'flank' || s.o === 'lead' || s.via;
       let rad = shooter ? 2.4 : hold ? u.reach + 3.1 : transit ? (u.horse ? 3.4 : 3.8) : u.beast ? 6 : 5.2;
-      if (s.fall) rad = u.horse ? 0 : 1.9; else if (u.pike) rad = Math.max(rad, u.reach + 1.1); if (u.fort || s.flee > 0) rad = 0;
+      if (s.fall) rad = u.horse ? 0 : 1.9; else if (u.pike) rad = Math.max(rad, u.reach + 1.1); if (u.fort || u.roll || s.flee > 0) rad = 0;
       if ((this.tick + m.id) % 4 === 0 || m.foe && (m.foe.dead || m.foe.out)) m.foe = rad ? this.seek(m, rad, u.horse && s.eng < .5) : null;
       let e = m.foe; if (e && (e.dead || e.out || e.side === m.side)) e = m.foe = null;
       const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), sx = s.ax + fz * m.a + fx * m.b, sz = s.az - fx * m.a + fz * m.b;
@@ -429,6 +434,7 @@ class Battle {
     let tx = 0, tz = 0;
     if (go) { const dx = gx - m.x, dz = gz - m.z, d = hyp(dx, dz) || 1; tx = dx / d * sp; tz = dz / d * sp; }
     if (tx || tz) { const h0 = this.h(m.x, m.z); if (h0 || this.land.hill) { const g = this.h(m.x + tx * .2, m.z + tz * .2) - h0, k = clamp(1 - g * .8, .65, 1.12); tx *= k; tz *= k; } }
+    if (this.stakes.length && !u.beast) for (const k of this.stakes) { const ex = Math.abs(m.x - k.x), ez = Math.abs(m.z - k.z); if (ex > 3.3 || ez > 1.3) continue; tx *= u.horse ? .3 : .72; tz *= u.horse ? .3 : .72; if (u.horse && !(m.stk > this.t) && m.mv > 2.4) { m.stk = this.t + 2.5; this.hit(null, m, 34 + Math.min(m.run, 14) * 6, 'spike', { fx: k.x, fz: k.z + Math.sign(k.z - m.z) * .5, wild: 1 }); m.run = 0; m.stun = .5; m.vx *= .1; m.vz *= .1; k.hits = (k.hits || 0) + 1; this.emit('staked', { x: m.x, z: m.z, side: k.side, s }); } }
     const ac = Math.min(1, (u.horse ? 3.4 : u.beast ? 2.2 : 9) * dt); m.vx += (tx - m.vx) * ac; m.vz += (tz - m.vz) * ac;
     m.nx += m.vx * dt; m.nz += m.vz * dt; m.mv = hyp(m.vx, m.vz);
     m.ph += m.mv * dt * (u.horse ? 1.25 : u.beast ? 1.1 : 2.5);
@@ -483,22 +489,24 @@ class Battle {
   hit(a, d, base, kind, o) {
     if (d.dead || d.out) return 0;
     const s = d.s, u = d.u, fx = o.fx === undefined ? a.x : o.fx, fz = o.fz === undefined ? a.z : o.fz, c = this.facing(d, fx, fz);
-    const pos = c > .25 ? 0 : c > -.5 ? 1 : 2, shot = kind === 'arrow' || kind === 'bolt' || kind === 'jav' || kind === 'ball' || kind === 'rkt', area = kind === 'stone' || kind === 'fire', st = s.st;
+    const pos = c > .25 ? 0 : c > -.5 ? 1 : 2, shot = kind === 'arrow' || kind === 'bolt' || kind === 'jav' || kind === 'ball' || kind === 'rkt' || kind === 'pebble', area = kind === 'stone' || kind === 'fire', st = s.st;
     let v = base * (.86 + this.R() * .28) * (kind === 'spike' ? 1 : ARM[kind][u.arm]);
     if (a && !o.wild && !o.charge && kind !== 'spike' && a.u.vs) for (const k in a.u.vs) if (u.id === k || u[k]) v *= a.u.vs[k];
     if (!shot && !area) v *= (pos === 2 ? 1.65 : pos === 1 ? 1.25 : 1) * (u.pike && pos ? 1.3 : 1);
     if (a && !shot) { const dh = this.h(a.x, a.z) - this.h(d.x, d.z); if (dh > .5) v *= 1.2; else if (dh < -.5) v *= .85; }
     if (a && a.s.inAura && !o.wild) v *= 1.1;
+    if (kind === 'arrow' && pos === 0 && s.eng > .2) v *= F.mix; // over the heads of friends into a hand fight: they have to take care
     if (u.foot) { if (s.wall > 0) v *= .45; else if (s.o === 'hold') v *= .8; }
     if (u.fort) v *= kind === 'cut' || kind === 'pierce' ? .6 : kind === 'stone' ? 2 : 1; // planks
     if (d.pin && !shot && !area) v *= 1.3; // a shield with a javelin in it only gets in the way
     if (u.soft && !u.siege && !shot && !area) v *= 2; // a bow is no use in a hand fight
     if (s.state === 'rout') v *= 1.2; else if (s.flee > 0) v *= .5; // they run on purpose, with their shields on their backs
     let blk = shot ? u.block[1] : area || kind === 'spike' ? 0 : u.block[0];
-    if (pos === 1) blk *= .45; else if (pos === 2) blk = 0; if (o.charge) blk *= .5; if (a && a.u.breaks) blk *= .35; if (kind === 'bolt') blk *= .82; else if (kind === 'ball') blk *= .12; if (d.stun > 0 || d.pin) blk = 0;
+    if (u.dodge && shot) blk = kind === 'rkt' || kind === 'ball' ? .3 : .66; else if (pos === 1) blk *= .45; else if (pos === 2) blk = 0; if (o.charge) blk *= .5; if (a && a.u.breaks) blk *= .35; if (kind === 'bolt') blk *= .82; else if (kind === 'ball') blk *= .12; if (d.stun > 0 || d.pin) blk = 0;
+    if (a && a.u.hook && !shot && !o.wild) { if (u.horse) { if (this.R() < .3) d.stun = Math.max(d.stun, .6); d.run = 0; } else if (u.foot && u.block[0] > .15 && !d.pin && this.R() < a.u.hook) { d.pin = 1; s.pins = (s.pins || 0) + 1; a.s.st.hooked = (a.s.st.hooked || 0) + 1; blk = 0; this.emit('pin', { x: d.x, z: d.z, s }); } }
     let stop = this.R() < blk; if (stop && kind === 'jav') { d.pin = 1; s.pins = (s.pins || 0) + 1; if (a) a.s.st.pinned++; this.emit('pin', { x: d.x, z: d.z, s }); }
     if (shot && !stop) { // behind a wall of big shields, or under trees
-      if (s.t !== 'shield' && kind !== 'ball' && this.cover(d, fx, fz) && this.R() < .65) { stop = true; }
+      if (s.t !== 'shield' && kind !== 'ball' && this.cover(d, fx, fz) && this.R() < (this.rolled ? .92 : .65)) { stop = true; }
       else if (inSpot(this.land.wood, d.x, d.z) && this.R() < .55) stop = true;
       if (stop) v = 0;
     } else if (stop) v *= shot ? .06 : .14;
@@ -517,9 +525,11 @@ class Battle {
     this.scare(s, fear);
     return v;
   }
+  /* sharpened stakes between a rider and his target */
+  fenced(s, e) { for (const k of this.stakes) { const dz = e.cz - s.cz; if ((k.z - s.cz) * (k.z - e.cz) >= 0 || Math.abs(dz) < 1) continue; const x = s.cx + (e.cx - s.cx) * (k.z - s.cz) / dz; if (Math.abs(x - k.x) < 4.2) return true; } return false; }
   cover(d, fx, fz) {
     const dx = fx - d.x, dz = fz - d.z, l = hyp(dx, dz) || 1;
-    for (const f of this.sq) { if (f.t !== 'shield' && !f.u.fort || f.side !== d.side || f.n < (f.u.fort ? 1 : 3) || f.state === 'rout' || f.pins > f.n * .6) continue; const ax = f.cx - d.x, az = f.cz - d.z, al = (ax * dx + az * dz) / l; if (al > .5 && al < 8.5 && Math.abs(ax * dz - az * dx) / l < 3.6) return true; }
+    for (const f of this.sq) { if (f.t !== 'shield' && !f.u.fort && !f.u.roll || f.side !== d.side || f.n < (f.u.fort || f.u.roll ? 1 : 3) || f.state === 'rout' || f.pins > f.n * .6) continue; const ax = f.cx - d.x, az = f.cz - d.z, al = (ax * dx + az * dz) / l; if (al > .5 && al < 8.5 && Math.abs(ax * dz - az * dx) / l < 3.6) { this.rolled = !!f.u.roll; return true; } }
     return false;
   }
   kill(d, a, kind) {

@@ -1,0 +1,32 @@
+# What this game may and may not contain
+
+This is the list that every change to the game is checked against. It was put together by an AI (Claude) from fatwas and hadith
+that anyone can open. **It is not a fatwa and not a certificate, and an AI is not a mufti.** Where scholars differ, it says so.
+Ask a scholar you trust.
+
+## Rules for every update
+
+1. **No faces.** No eyes, nose or mouth on men or animals, not even on small pictures. (islamqa 220161 and 72915, after Ibn 'Uthaymin)
+2. **No Prophet and no Companion as a figure, a voice or a playable man.** They may be named in a history note, with
+   "may Allah be pleased with him". (islamqa 14488, 158232)
+3. **No music, no instruments, no drums, nothing that sounds like a beat.** Only recordings of steel, wood, animals, steps and voices.
+   (islamqa 85430)
+4. **No burning people.** No flames on anybody, ever. (Sahih al-Bukhari 3016, binbaz.org.sa/fatwas/21892)
+5. **No magic, no luck, no omens, no gambling, no chests to open, nothing bought with money.** Two players never play for money.
+6. **No crosses, idols or signs of another religion** on flags, shields and tents. Men cover what must be covered. No women are shown.
+7. **Blue and Red are two teams, not two peoples.** Red has no Muslim names and no turbans. No battle between Muslims is played.
+   (Sahih al-Bukhari 31, islamqa 2898)
+8. **No contempt for life.** Men are "out of the fight", there is no blood, and nobody is raised from the dead.
+9. **History notes must be true.** Say where it comes from, say "the historians say" when it is not certain, and never put words
+   in anybody's mouth. Verses and hadith are only named, with their number, never used as decoration.
+10. **Prayer comes first.** The game says so in its rules, and it reminds you after half an hour of play.
+
+## What stays disputed, whatever we change
+
+- Moving 3D figures of men and animals, even without faces. Some scholars allow them without facial features, others do not
+  (compare islamqa 220161 with 247541).
+- Games that work like chess. Most scholars forbid chess itself, al-Shafi'i disliked it (islamqa 14095, 145226). No fatwa was found about a
+  game where you place troops. Video games are allowed with conditions (islamqa 2898).
+- Time. Any game becomes wrong when it takes the time of prayer, study, work or family (islamqa 98769).
+
+So nobody should write "100% halal" on this game.
