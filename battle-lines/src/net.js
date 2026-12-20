@@ -4,7 +4,7 @@
    and everybody else only see noise. No names, no chat, and nothing is kept.
    Both phones work out the battle themselves (see sim.js), so only the armies and the orders have to travel. */
 const Net = (() => {
-  const RELAYS = window.RELAYS || ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net', 'wss://relay.snort.social', 'wss://nostr.mom', 'mqtt+wss://broker.hivemq.com:8884/mqtt', 'mqtt+wss://broker.emqx.io:8084/mqtt'];
+  const RELAYS = window.RELAYS || ['wss://nos.lol', 'wss://offchain.pub', 'wss://relay.snort.social', 'wss://nostr.mom', 'wss://relay.primal.net', 'wss://nostr.sathoarder.com', 'mqtt+wss://broker.emqx.io:8084/mqtt', 'mqtt+wss://broker.hivemq.com:8884/mqtt'];
   const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', enc = new TextEncoder(), dec = new TextDecoder(); // no I, O, 0 and 1: they look alike
   const CAN = typeof WebSocket === 'function' && typeof BigInt === 'function' && !!(window.crypto && crypto.subtle);
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''), unhex = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16)), rnd = n => crypto.getRandomValues(new Uint8Array(n)), sha = async b => new Uint8Array(await crypto.subtle.digest('SHA-256', b));
@@ -29,7 +29,7 @@ const Net = (() => {
   })();
   const nostr = (topic, got) => { const kind = 20000 + parseInt(topic.slice(0, 6), 16) % 10000, sub = topic.slice(0, 12); return { // numbers from 20000 on are passed on and never stored
     hello: s => s(JSON.stringify(['REQ', sub, { kinds: [kind], '#x': [topic], since: Math.floor(Date.now() / 1000) - 5 }])), ready: 1,
-    read: (d, L) => { let m; try { m = JSON.parse(d); } catch { return; } if (m[0] === 'EVENT' && m[2] && typeof m[2].content === 'string') { L.no = 0; try { got(unb64(m[2].content)); } catch { } } else if (m[0] === 'OK') { if (m[2]) L.no = 0; else if (!/^duplicate/.test(m[3] || '')) { L.no++; L.why = m[3]; } } else if (m[0] === 'CLOSED') { L.no = 9; L.why = m[2]; } else if (m[0] === 'NOTICE') L.why = m[1]; },
+    read: (d, L) => { let m; try { m = JSON.parse(d); } catch { return; } if (m[0] === 'EVENT' && m[2] && typeof m[2].content === 'string') { L.no = 0; try { got(unb64(m[2].content), L); } catch { } } else if (m[0] === 'OK') { if (m[2]) L.no = 0; else if (!/^duplicate/.test(m[3] || '')) { L.no++; L.why = m[3]; } } else if (m[0] === 'CLOSED') { L.no = 9; L.why = m[2]; } else if (m[0] === 'NOTICE') L.why = m[1]; },
     pack: async b => JSON.stringify(['EVENT', await sign(kind, [['x', topic]], b64(b))]), ping: s => s(JSON.stringify(['REQ', 'ping', { kinds: [kind], '#x': ['ping'], limit: 1 }]))
   }; };
 
@@ -41,7 +41,7 @@ const Net = (() => {
     read: (data, L, s) => { buf = cat(buf, new Uint8Array(data)); for (;;) {
       let n = 0, k = 1, m = 1; for (; ; k++) { if (k >= buf.length) return; n += (buf[k] & 127) * m; m *= 128; if (!(buf[k] & 128)) break; if (k > 4) return L.drop(); }
       const a = k + 1; if (n > 60000) return L.drop(); if (buf.length < a + n) return; const t = buf[0] >> 4, b = buf.slice(a, a + n); buf = buf.slice(a + n);
-      if (t === 2) { if (b[1]) return L.drop(); s(pack(0x82, [0, 1, ...str(name), 0])); } else if (t === 9) L.up(); else if (t === 3) got(b.slice(2 + (b[0] << 8 | b[1])));
+      if (t === 2) { if (b[1]) return L.drop(); s(pack(0x82, [0, 1, ...str(name), 0])); } else if (t === 9) L.up(); else if (t === 3) got(b.slice(2 + (b[0] << 8 | b[1])), L);
     } }
   }; };
 
@@ -49,9 +49,9 @@ const Net = (() => {
   const line = (u, topic, got, changed) => {
     const mq = u.startsWith('mqtt+'), url = u.replace('mqtt+', ''); let ws = null, ok = false, tries = 0, dead = false, tm = 0, tick = 0, heard = 0;
     const raw = b => { if (ws && ws.readyState === 1) ws.send(b); };
-    const L = { url, no: 0, why: '', get ok() { return ok && L.no < 3; }, up: () => { if (ok) return; ok = true; changed(); },
+    const L = { url, no: 0, why: '', last: 0, first: 0, get ok() { return ok && L.no < 3; }, up: () => { if (ok) return; ok = true; changed(); },
       drop: () => { clearInterval(tick); const w = ws; ws = null; if (ok) { ok = false; changed(); } if (w) { w.onopen = w.onmessage = w.onclose = w.onerror = null; try { w.close(); } catch { } } if (!dead) { clearTimeout(tm); tm = setTimeout(open, Math.min(15000, 700 * 1.8 ** tries++) * (.7 + Math.random() * .6)); } },
-      send: (b, m) => { if (ok) raw(mq ? m : b); }, wake: () => { if (!ws) { tries = 0; open(); } else if (ok && Date.now() - heard > 25000) L.drop(); }, close: () => { dead = true; clearTimeout(tm); L.drop(); } };
+      send: (b, m) => { const x = mq ? m : b; if (ok && x) raw(x); }, wake: away => { if (ws && (away > 4000 || Date.now() - heard > 25000)) L.drop(); if (!ws) { tries = 0; open(); } }, close: () => { dead = true; clearTimeout(tm); L.drop(); } };
     const K = (mq ? mqtt : nostr)(topic, got);
     const open = () => {
       clearTimeout(tm); if (dead || ws) return; try { ws = mq ? new WebSocket(url, 'mqtt') : new WebSocket(url); } catch { ws = null; L.drop(); return; } ws.binaryType = 'arraybuffer'; heard = Date.now(); L.no = 0;
@@ -62,23 +62,28 @@ const Net = (() => {
   };
 
   /* ---- the room ---- */
-  let L = [], key = null, live = 0, seen = [], cb = null, st = null, me = '', n = 0, pk = null;
+  let L = [], key = null, live = 0, cb = null, st = null, me = '', n = 0, pk = null; const seen = new Map(); // the messages that were here already: 1 = mine, 2 = from the friend
   const up = () => L.filter(l => l.ok).length;
-  const open = async (c, onmsg, onstate) => {
-    close(); const my = ++live; cb = onmsg; st = onstate || (() => { }); me = hex(rnd(5)); n = 0; seen = [];
+  const open = async (c, onmsg, onstate, who) => {
+    close(); const my = ++live; cb = onmsg; st = onstate || (() => { }); me = who || hex(rnd(5)); n = Date.now() % 1e9 * 10; seen.clear();
     const base = await crypto.subtle.importKey('raw', enc.encode('battle-lines ' + c), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('battle-lines online 1'), iterations: 60000 }, base, 384));
-    const k = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']); if (my !== live) return; key = k; const topic = hex(bits.slice(32)), hear = b => got(b, my); pk = [nostr(topic, hear), mqtt(topic, hear)];
+    const k = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']); if (my !== live) return; key = k; const topic = hex(bits.slice(32)), hear = (b, l) => got(b, my, l); pk = [nostr(topic, hear), mqtt(topic, hear)];
     L = RELAYS.map(u => line(u, topic, hear, () => { if (my === live) st(up()); }));
   };
-  const got = async (b, my) => {
-    if (my !== live || b.length < 30 || b.length > 20000) return; const iv = b.slice(0, 12), id = hex(iv); if (seen.includes(id)) return; seen.push(id); if (seen.length > 400) seen.splice(0, 200); // the same message comes through every relay
-    let m; try { m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, b.slice(12)))); } catch { return; } if (my === live && m && typeof m === 'object' && typeof m.f === 'string' && m.f !== me && typeof m.n === 'number') cb(m);
+  const got = async (b, my, l) => {
+    if (my !== live || b.length < 30 || b.length > 20000) return; const iv = b.slice(0, 12), id = hex(iv), was = seen.get(id); if (was) { if (was === 2) l.last = Date.now(); return; } // the same message comes through every relay
+    seen.set(id, 3); if (seen.size > 500) for (const k of [...seen.keys()].slice(0, 200)) seen.delete(k);
+    let m; try { m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, b.slice(12)))); } catch { return; } if (my !== live || !m || typeof m !== 'object' || typeof m.f !== 'string' || m.f === me || typeof m.n !== 'number') return;
+    seen.set(id, 2); l.last = Date.now(); l.first++; cb(m);
   };
+  /* through the three relays that bring the friend's messages first. Every eighth message, and as long as that is not clear, through all */
+  const ways = () => { const t = Date.now(), F = L.filter(l => l.ok && t - l.last < 6000).sort((a, b) => b.first - a.first); if (L.some(l => l.first > 60)) for (const l of L) l.first *= .5; return F.length < 3 || n % 8 === 0 ? L.filter(l => l.ok) : F.slice(0, 3); };
   const send = async o => {
-    if (!key) return; const my = live, iv = rnd(12), x = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(Object.assign({ f: me, n: ++n }, o))))); if (my !== live) return; const b = cat(iv, x); seen.push(hex(iv));
-    const a = L.some(l => l.ok && !l.url.includes('mqtt')) ? await pk[0].pack(b) : null, q = await pk[1].pack(b); if (my === live) for (const l of L) l.send(a, q);
+    if (!key) return; const my = live, iv = rnd(12), x = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(Object.assign({ f: me, n: ++n }, o))))); if (my !== live) return; const b = cat(iv, x), W = ways(), mq = l => l.url.includes('/mqtt'); seen.set(hex(iv), 1);
+    const p = W.some(l => !mq(l)) ? await pk[0].pack(b) : null, q = W.some(mq) ? await pk[1].pack(b) : null; if (my === live) for (const l of W) l.send(p, q);
   };
   const close = () => { live++; for (const l of L) l.close(); L = []; key = null; cb = null; };
-  for (const e of ['visibilitychange', 'online', 'pageshow', 'focus']) addEventListener(e, () => { if (!document.hidden) for (const l of L) l.wake(); });
+  /* an iPhone cuts the lines when the game is in the background, and does not say so */
+  let hid = 0; for (const e of ['visibilitychange', 'online', 'pageshow']) addEventListener(e, () => { if (document.hidden) { hid = hid || Date.now(); return; } const away = hid ? Date.now() - hid : 0; hid = 0; for (const l of L) l.wake(away); });
   return { CAN, code, tidy, open, send, close, up, sign, get me() { return me; }, get lines() { return L; }, RELAYS };
 })();
