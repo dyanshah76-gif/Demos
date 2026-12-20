@@ -20,7 +20,7 @@ const Save = (() => {
     // battles that only a newer version of the game knows: an old page that is still open carries them along and never throws them away
     for (const from of [x.stars, x.more]) for (const k of Object.keys(from || {})) { const n = +k, v = /^[1-9]\d?$/.test(k) ? num(from[k], 0, 3, 0) : 0; if (!v) continue; if (n <= LEVELS.length) s.stars[n] = Math.max(s.stars[n] || 0, v); else (s.more = s.more || {})[n] = Math.max(s.more[n] || 0, v); }
     for (const k of Object.keys(x.forms || {})) {
-      if (!/^q?\d{1,4}$/.test(k) || !Array.isArray(x.forms[k])) continue; const used = new Set(), f = [];
+      if (!/^[qf]?\d{1,4}$/.test(k) || !Array.isArray(x.forms[k])) continue; const used = new Set(), f = [];
       for (const q of x.forms[k].slice(0, 28)) { if (!q || !has(U, q.t) || U[q.t].hidden) continue; const c = num(q.c, 0, 6, -1), r = num(q.r, 0, 3, -1), at = c + ',' + r; if (c < 0 || r < 0 || used.has(at)) continue; used.add(at); f.push({ t: q.t, c, r, o: ordersFor(q.t).includes(q.o) ? q.o : U[q.t].order || 'advance' }); }
       if (f.length) s.forms[k] = f;
     }

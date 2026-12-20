@@ -1711,7 +1711,7 @@ const Save = (() => {
     // battles that only a newer version of the game knows: an old page that is still open carries them along and never throws them away
     for (const from of [x.stars, x.more]) for (const k of Object.keys(from || {})) { const n = +k, v = /^[1-9]\d?$/.test(k) ? num(from[k], 0, 3, 0) : 0; if (!v) continue; if (n <= LEVELS.length) s.stars[n] = Math.max(s.stars[n] || 0, v); else (s.more = s.more || {})[n] = Math.max(s.more[n] || 0, v); }
     for (const k of Object.keys(x.forms || {})) {
-      if (!/^q?\d{1,4}$/.test(k) || !Array.isArray(x.forms[k])) continue; const used = new Set(), f = [];
+      if (!/^[qf]?\d{1,4}$/.test(k) || !Array.isArray(x.forms[k])) continue; const used = new Set(), f = [];
       for (const q of x.forms[k].slice(0, 28)) { if (!q || !has(U, q.t) || U[q.t].hidden) continue; const c = num(q.c, 0, 6, -1), r = num(q.r, 0, 3, -1), at = c + ',' + r; if (c < 0 || r < 0 || used.has(at)) continue; used.add(at); f.push({ t: q.t, c, r, o: ordersFor(q.t).includes(q.o) ? q.o : U[q.t].order || 'advance' }); }
       if (f.length) s.forms[k] = f;
     }
@@ -2997,7 +2997,8 @@ const FR = {
   "Same gold. Uses plans bred in thousands of test battles.": "Même quantité d’or. Ses plans viennent de milliers de batailles d’essai.",
   "Two players, one phone": "Deux joueurs, un téléphone",
   "Blue places troops first, then hands the phone to Red. Nobody sees the other army until the fight starts. Play for fun, never for money. During the battle each player has a button for his own commander: Blue at the bottom, Red at the top.": "Bleu place ses troupes en premier, puis donne le téléphone à Rouge. Personne ne voit l’autre armée avant le combat. On joue pour le plaisir, jamais pour de l’argent. Pendant la bataille, chaque joueur a un bouton pour son commandant : Bleu en bas, Rouge en haut.",
-  "Both players use them.": "Les deux joueurs les utilisent.",
+  "All {} troops are open here": "Les {} troupes sont ouvertes ici",
+  "For both of you, even those that you have not unlocked in the campaign yet.": "Pour vous deux, même celles que tu n’as pas encore débloquées dans la campagne.",
   "Start with Blue": "Commencer avec Bleu",
   "Red, your turn": "Rouge, à toi",
   "Blue goes first": "Bleu commence",
@@ -3858,9 +3859,6 @@ const FR = {
   "Not now": "Pas maintenant",
   "I am in": "J’arrive",
   "Online": "En ligne",
-  "Only troops that I know": "Celles que je connais",
-  "All troops of my friend": "Toutes celles de mon ami",
-  "Your friend may have met troops that you have not. Choose if you want to see them now.": "Ton ami a peut-être rencontré des troupes que tu n’as pas encore vues. Choisis si tu veux les voir maintenant.",
   "You are ready": "Tu es prêt",
   "Change something": "Changer quelque chose",
   "The two games did not work out the same battle. Sorry about that.": "Les deux jeux n’ont pas calculé la même bataille. Désolé.",
@@ -4048,7 +4046,9 @@ const Net = (() => {
   /* ---------- what the player knows. Nothing is given away before its time ---------- */
   const reached = () => Math.max(save.seen, ...Object.keys(save.stars).map(Number)); // the furthest battle he has been in
   const mine = () => troopsUpTo(reached()), mineC = () => cmdsUpTo(reached());
-  const knows = t => U[t].hidden || G.mode === 'online' && (G.roster.includes(t) || G.cmds.includes(t)) || mine().includes(t) || mineC().includes(t) || LEVELS.slice(0, reached()).some(l => foesOf(l).includes(t)); // his own, or met on the field
+  const PALS = 24; // against a friend both have everything that the campaign gives up to this battle, however far they are themselves
+  const openNote = () => `<p class="fact"><b>${TX`All ${troopsUpTo(PALS).length} troops are open here`}</b>${TX`For both of you, even those that you have not unlocked in the campaign yet.`}</p>`;
+  const knows = t => U[t].hidden || (G.mode === 'online' || G.mode === 'duel') && (G.roster.includes(t) || G.cmds.includes(t)) || mine().includes(t) || mineC().includes(t) || LEVELS.slice(0, reached()).some(l => foesOf(l).includes(t)); // his own, or met on the field
   /* own: he has it. shade: one of the next three (or the next commander), only its shadow. else a question mark */
   const look = t => { const Q = U[t].cmd ? CQUEUE : QUEUE, have = U[t].cmd ? mineC() : mine(), i = Q.indexOf(t) - have.length; return i < 0 ? 'own' : i < (U[t].cmd ? 1 : 3) ? 'shade' : 'dark'; };
   const whenText = t => { const n = comesAt(t), nx = nextLevel(); return nx && nx.n >= n ? TX`Waiting for you in battle ${n}` : TX`Win battle ${n - 1} to find out`; };
@@ -4146,9 +4146,9 @@ const Net = (() => {
   };
   const setLand = (v, r) => { const L = LANDS[v || 1 + (r() * 5 | 0)]; G.land = L.l; G.look = v || r() < .5 ? L.k : ['meadow', 'autumn', 'steppe', 'dusk'][r() * 4 | 0]; };
   const openDuel = () => {
-    G.scr = 'duel'; const q = save.duel; page(TX`Two players, one phone`, `<p>${TX`Blue places troops first, then hands the phone to Red. Nobody sees the other army until the fight starts. Play for fun, never for money. During the battle each player has a button for his own commander: Blue at the bottom, Red at the top.`}</p>${armyNote(TX`Both players use them.`)}<h3>${TX`Gold for each army`}</h3>${seg('qg', GOLD, GOLD.indexOf(q.gold))}<h3>${TX`Battlefield`}</h3>${seg('ql', lands(), q.land)}<div class="foot"><button class="btn y" id="qgo"><b>${TX`Start with Blue`}</b></button></div>`, openTwo);
+    G.scr = 'duel'; const q = save.duel; page(TX`Two players, one phone`, `<p>${TX`Blue places troops first, then hands the phone to Red. Nobody sees the other army until the fight starts. Play for fun, never for money. During the battle each player has a button for his own commander: Blue at the bottom, Red at the top.`}</p>${openNote()}<h3>${TX`Gold for each army`}</h3>${seg('qg', GOLD, GOLD.indexOf(q.gold))}<h3>${TX`Battlefield`}</h3>${seg('ql', lands(), q.land)}<div class="foot"><button class="btn y" id="qgo"><b>${TX`Start with Blue`}</b></button></div>`, openTwo);
     segOn('qg', v => q.gold = GOLD[v]); segOn('ql', v => q.land = v);
-    $('qgo').onclick = () => { snd.wake(); const s = Math.random() * 1e6 | 0; setLand(q.land, rng(s)); Object.assign(G, { mode: 'duel', gold: q.gold, roster: mine(), cmds: mineC(), see: 2, seed: s }); G.plan = [[], []]; curtain(0); };
+    $('qgo').onclick = () => { snd.wake(); const s = Math.random() * 1e6 | 0; setLand(q.land, rng(s)); Object.assign(G, { mode: 'duel', gold: q.gold, roster: troopsUpTo(PALS), cmds: cmdsUpTo(PALS), see: 2, seed: s }); G.plan = [[], []]; curtain(0); };
   };
   const curtain = side => { deploy(side, true); sheet(`<h2>${side ? TX`Red, your turn` : TX`Blue goes first`}</h2><p>${side ? TX`Blue, hand over the phone and look away.` : TX`Red, look away. You will place your army next.`}</p><div class="foot"><button class="btn y" id="cgo"><b>${side ? TX`I am Red` : TX`I am Blue`}</b></button></div>`, { shut: null }); $('cgo').onclick = () => { snd.wake(); closeSheet(); deploy(side); }; };
 
@@ -4159,11 +4159,11 @@ const Net = (() => {
   let O = null; // the room: code, host, me (my side), peer (his number), p (what I am doing), g (number of the battle), set (the rules), th (what he said last), at (when), score
   const now = () => performance.now(), pal = () => O && O.th && O.th.p !== 'bye' && now() - O.at < 11000;
   const both = () => O.th && O.th.g === O.g && (O.th.p === 'ready' || O.th.p === 'fight') && (O.p === 'ready' || O.p === 'fight');
-  const tell = () => { if (!O) return; const m = { k: 's', v: VER, h: O.host ? 1 : 0, to: O.peer || '', g: O.g, p: O.p, r: reached(), lim: O.lim || 0 }; if (O.host) { m.set = O.set; m.sc = O.score; } if (both()) { m.a = G.plan[O.me].map(q => [q.t, q.c, q.r, q.o || '']); if (wyrm(G.plan[O.me])) m.x = save.dev; } Net.send(m); };
-  const note = () => { try { O ? sessionStorage.setItem('bl-room', JSON.stringify({ c: O.code, h: O.host, m: O.id, s: O.score, l: O.lim, g: O.g, set: O.set, t: Date.now() })) : sessionStorage.removeItem('bl-room'); } catch { } };
+  const tell = () => { if (!O) return; const m = { k: 's', v: VER, h: O.host ? 1 : 0, to: O.peer || '', g: O.g, p: O.p, r: reached() }; if (O.host) { m.set = O.set; m.sc = O.score; } if (both()) { m.a = G.plan[O.me].map(q => [q.t, q.c, q.r, q.o || '']); if (wyrm(G.plan[O.me])) m.x = save.dev; } Net.send(m); };
+  const note = () => { try { O ? sessionStorage.setItem('bl-room', JSON.stringify({ c: O.code, h: O.host, m: O.id, s: O.score, g: O.g, set: O.set, t: Date.now() })) : sessionStorage.removeItem('bl-room'); } catch { } };
   const phase = p => { O.p = p; note(); tell(); };
   const enter = (code, host, old) => {
-    if (O) leave(1); O = { code, host, me: host ? 0 : 1, id: old ? old.m : undefined, peer: null, p: host ? 'wait' : 'look', g: old ? old.g : 0, set: old && old.set || null, th: null, at: 0, last: 0, score: old ? old.s : [0, 0], lim: old ? old.l : 0, beat: 0 }; const o = O;
+    if (O) leave(1); O = { code, host, me: host ? 0 : 1, id: old ? old.m : undefined, peer: null, p: host ? 'wait' : 'look', g: old ? old.g : 0, set: old && old.set || null, th: null, at: 0, last: 0, score: old ? old.s : [0, 0], beat: 0 }; const o = O;
     Net.open(code, hear, () => status(), O.id).then(() => { if (O !== o) return; O.id = Net.me; note(); tell(); }); clearInterval(G.beat); G.beat = setInterval(() => { if (!O) return; O.beat++; if (O.p !== 'fight' || O.beat % 2) tell(); look2(); }, 1200);
   };
   const leave = quiet => { if (!O) return; O.p = 'bye'; tell(); const c = O.code; O = null; note(); clearInterval(G.beat); setTimeout(() => { if (!O) Net.close(); }, 500); if (/play=/.test(location.hash)) try { history.replaceState(history.state, '', location.pathname + location.search); } catch { } if (!quiet) toMenu(); return c; };
@@ -4174,7 +4174,7 @@ const Net = (() => {
     if (!O) return; if (m.k === 'full') { if (!O.host && m.to === O.id && !O.peer) { leave(); over1(TX`The room is full`, TX`Two people are already playing in this room. Ask your friend for a new link.`, TX`All right`, () => { }); } return; }
     if (m.k === 't') { if (m.f === O.peer) turnIn(m); return; } if (m.k !== 's' || !!m.h === O.host) return;
     if (O.peer !== m.f) { if (m.to && m.to !== O.id && !O.host) return; if (O.peer && pal() && now() - O.at < 8000) { if (O.host) Net.send({ k: 'full', to: m.f }); return; } O.peer = m.f; O.last = 0; O.th = null; if (O.host) { snd.play('roar'); } }
-    if (m.n <= O.last) return; O.last = m.n; O.at = now(); const was = O.th ? O.th.p : ''; O.th = { p: String(m.p), g: m.g | 0, r: clamp(m.r | 0, 1, LEVELS.length), lim: clamp(m.lim | 0, 0, LEVELS.length), set: m.set && typeof m.set === 'object' ? m.set : null, a: Array.isArray(m.a) ? m.a : null, v: m.v }; if (m.x && !O.drg) { O.drg = 1; const o = O; sealed(m.x).catch(() => false).then(ok => { if (O !== o) return; O.drg = ok ? 2 : 3; look2(); }); }
+    if (m.n <= O.last) return; O.last = m.n; O.at = now(); const was = O.th ? O.th.p : ''; O.th = { p: String(m.p), g: m.g | 0, r: clamp(m.r | 0, 1, LEVELS.length), set: m.set && typeof m.set === 'object' ? m.set : null, a: Array.isArray(m.a) ? m.a : null, v: m.v }; if (m.x && !O.drg) { O.drg = 1; const o = O; sealed(m.x).catch(() => false).then(ok => { if (O !== o) return; O.drg = ok ? 2 : 3; look2(); }); }
     if (!O.host && Array.isArray(m.sc) && O.p !== 'fight' && O.p !== 'end') O.score = [m.sc[0] | 0, m.sc[1] | 0];
     if (m.v !== VER && O.p !== 'old') { O.p = 'old'; over1(TX`Not the same version`, TX`One of you has an older version of the game. Both of you: load the page again, then open the link again.`, TX`Load again`, () => location.reload()); return; }
     if (O.th.p !== was) { if (O.th.p === 'bye') { gone(); return; } if (O.th.p === 'ready' && O.p === 'place') snd.play('ready'); tell(); }
@@ -4211,9 +4211,9 @@ const Net = (() => {
   const score = () => O && O.score[0] + O.score[1] ? `<p class="score">${TX`You ${O.score[O.me]} : ${O.score[1 - O.me]} Your friend`}</p>` : '';
   /* Blue waits here for his friend and chooses the rules */
   const openRoom = () => {
-    G.scr = 'room'; if (O.p !== 'wait') phase('wait'); const q = save.duel; page(TX`Your room`, `<div class="code" aria-label="${TX`Code of the room`}">${O.code}</div><button class="btn y wide" id="osh"><b>${TX`Send the link`}</b></button><p class="stat" id="ost" role="status"></p>${score()}<h3>${TX`Gold for each army`}</h3>${seg('qg', GOLD, GOLD.indexOf(q.gold))}<h3>${TX`Battlefield`}</h3>${seg('ql', lands(), q.land)}<div class="foot"><button class="btn y" id="ogo" disabled><b>${TX`Place your troops`}</b></button></div>`, () => pal() ? sure() : (leave(1), openOnline()));
+    G.scr = 'room'; if (O.p !== 'wait') phase('wait'); const q = save.duel; page(TX`Your room`, `<div class="code" aria-label="${TX`Code of the room`}">${O.code}</div><button class="btn y wide" id="osh"><b>${TX`Send the link`}</b></button><p class="stat" id="ost" role="status"></p>${score()}${openNote()}<h3>${TX`Gold for each army`}</h3>${seg('qg', GOLD, GOLD.indexOf(q.gold))}<h3>${TX`Battlefield`}</h3>${seg('ql', lands(), q.land)}<div class="foot"><button class="btn y" id="ogo" disabled><b>${TX`Place your troops`}</b></button></div>`, () => pal() ? sure() : (leave(1), openOnline()));
     segOn('qg', v => q.gold = GOLD[v]); segOn('ql', v => q.land = v); $('osh').onclick = share;
-    $('ogo').onclick = () => { if (!pal() || !O.th || O.th.p === 'look') return; snd.wake(); O.g = Math.max(O.g, O.th.g) + 1; O.set = { gold: q.gold, land: q.land, seed: (Math.random() * 1e9 | 0) + 1, lv: O.th.lim ? Math.min(reached(), O.th.lim) : reached(), fb: reached() >= BACK ? 1 : 0 }; place(); }; status();
+    $('ogo').onclick = () => { if (!pal() || !O.th || O.th.p === 'look') return; snd.wake(); O.g = Math.max(O.g, O.th.g) + 1; O.set = { gold: q.gold, land: q.land, seed: (Math.random() * 1e9 | 0) + 1, lv: PALS, fb: 1 }; place(); }; status();
   };
   const share = async () => {
     snd.wake(); snd.play('tap'); const url = location.origin + location.pathname + '#play=' + O.code, text = TX`Come and fight against me in Battle Lines!`;
@@ -4227,15 +4227,15 @@ const Net = (() => {
   };
   /* Red comes in through the link */
   const invite = typed => {
-    const r = reached(), first = r < 3; G.scr = 'online'; sheet(`<h2>${TX`A friend wants to fight you`}</h2><p class="stat" id="ost" role="status"></p><p>${TX`You are Red. Both of you place your troops at the same time, and nobody sees the other army until the fight starts.`}</p>${first ? `<ol class="how"><li>${TX`Tap a troop, then a square.`}</li><li>${TX`Strong men in front, archers behind them.`}</li><li>${TX`Press Ready, then watch your men fight.`}</li></ol>` : ''}<div id="olim"></div><div class="foot"><button class="btn" id="ono">${TX`Not now`}</button><button class="btn y" id="oin" data-first><b>${TX`I am in`}</b></button></div>`, { shut: null });
-    O.lim = first ? 0 : r; $('ono').onclick = () => { closeSheet(); leave(); }; $('oin').onclick = () => { snd.wake(); snd.play('tap'); closeSheet(); phase('wait'); hall(); look2(); }; status();
+    const first = reached() < 3; G.scr = 'online'; sheet(`<h2>${TX`A friend wants to fight you`}</h2><p class="stat" id="ost" role="status"></p><p>${TX`You are Red. Both of you place your troops at the same time, and nobody sees the other army until the fight starts.`}</p>${first ? `<ol class="how"><li>${TX`Tap a troop, then a square.`}</li><li>${TX`Strong men in front, archers behind them.`}</li><li>${TX`Press Ready, then watch your men fight.`}</li></ol>` : ''}<div class="foot"><button class="btn" id="ono">${TX`Not now`}</button><button class="btn y" id="oin" data-first><b>${TX`I am in`}</b></button></div>`, { shut: null });
+    $('ono').onclick = () => { closeSheet(); leave(); }; $('oin').onclick = () => { snd.wake(); snd.play('tap'); closeSheet(); phase('wait'); hall(); look2(); }; status();
   };
   /* Red waits here while Blue chooses the rules */
-  const hall = () => { G.scr = 'hall'; O.go = 1; if (O.p !== 'wait') phase('wait'); const r = reached(); page(TX`Online`, `<p class="stat" id="ost" role="status"></p>${score()}${r > 2 && r < LEVELS.length ? `<h3>${TX`Troops`}</h3>${seg('qt', [TX`Only troops that I know`, TX`All troops of my friend`], O.lim ? 0 : 1)}<p>${TX`Your friend may have met troops that you have not. Choose if you want to see them now.`}</p>` : ''}`, sure); if ($('qt')) segOn('qt', v => { O.lim = v ? 0 : reached(); note(); tell(); }); status(); };
+  const hall = () => { G.scr = 'hall'; O.go = 1; if (O.p !== 'wait') phase('wait'); page(TX`Online`, `<p class="stat" id="ost" role="status"></p>${score()}${openNote()}`, sure); status(); };
   const okSet = s => s && GOLD.includes(s.gold) && Number.isInteger(s.land) && s.land >= 0 && s.land < 6 && Number.isInteger(s.seed) && Number.isInteger(s.lv) && s.lv >= 1 && s.lv <= LEVELS.length;
   const meet = t => { if (!okSet(t.set)) return; O.go = 0; O.g = t.g; O.set = { gold: t.set.gold, land: t.set.land, seed: t.set.seed, lv: t.set.lv, fb: t.set.fb ? 1 : 0 }; snd.play('ready'); place(); };
   const place = () => {
-    const s = O.set; Object.assign(G, { mode: 'online', gold: s.gold, roster: troopsUpTo(s.lv), cmds: cmdsUpTo(s.lv), see: 2, me: O.me }); setLand(s.land, rng(s.seed)); G.plan = [[], []]; G.plan[O.me] = fitGold(save.forms['q' + s.gold] || []); phase('place'); deploy(O.me);
+    const s = O.set; Object.assign(G, { mode: 'online', gold: s.gold, roster: troopsUpTo(s.lv), cmds: cmdsUpTo(s.lv), see: 2, me: O.me }); setLand(s.land, rng(s.seed)); G.plan = [[], []]; G.plan[O.me] = fitGold(save.forms['f' + s.gold] || save.forms['q' + s.gold] || []); phase('place'); deploy(O.me);
   };
   const ready = () => {
     remember(); snd.play('ready'); phase('ready'); sheet(`<h2>${TX`You are ready`}</h2><p class="stat"><i class="spin"></i><span>${TX`Waiting for your friend…`}</span></p><div class="foot"><button class="btn" id="ono">${TX`Change something`}</button></div>`, { shut: null }); $('ono').onclick = () => { if (!O || O.p !== 'ready') return; snd.play('tap'); closeSheet(); phase('place'); }; look2();
@@ -4401,7 +4401,7 @@ const Net = (() => {
   $('cmd').onclick = () => {
     snd.play('tap'); const q = G.plan[G.turn].find(p => U[p.t].cmd); sheet(`<h2>${TX`Choose your commander`}</h2>${CQUEUE.map(k => { const ok = G.cmds.includes(k), s = SKILL[U[k].skill], v = look(k); return `<button class="lv ${k === q.t ? 'now' : ''}" ${ok ? `data-c="${k}"` : 'disabled'} style="grid-template-columns:76px minmax(0,1fr);padding-left:4px"><span>${ok || v !== 'dark' ? cv(k, G.turn, !ok) : '<i class="qm">?</i>'}</span><div><strong>${ok ? G.turn ? U[k].title : `${name(k)}, ${U[k].title}` : '???'}</strong><span>${ok ? `<b>${s.name}:</b> ${s.desc}` : v === 'dark' ? TX`Nobody knows him yet.` : TEASE[k] + ' ' + whenText(k) + '.'}</span>${ok ? `<span>${U[k].passive}</span>` : ''}</div></button>`; }).join('')}`); for (const c of $('sheet').querySelectorAll('.lv canvas')) c.style.cssText = 'width:72px;height:72px;display:block'; for (const b of $('sheet').querySelectorAll('[data-c]')) b.onclick = () => { q.t = b.dataset.c; save.cmd = q.t; keep(); snd.play('place'); closeSheet(); refresh(); };
   };
-  const remember = () => { if (G.mode === 'camp' || G.mode === 'quick' || G.mode === 'online') { save.forms[G.mode === 'camp' ? G.lv : 'q' + G.gold] = G.plan[ME()].filter(q => !drg(q.t)).map(({ t, c, r, o }) => ({ t, c, r, o })); keep(); } };
+  const remember = () => { if (G.mode === 'camp' || G.mode === 'quick' || G.mode === 'online') { save.forms[G.mode === 'camp' ? G.lv : (G.mode === 'online' ? 'f' : 'q') + G.gold] = G.plan[ME()].filter(q => !drg(q.t)).map(({ t, c, r, o }) => ({ t, c, r, o })); keep(); } };
   $('fight').onclick = () => { snd.wake(); if (G.mode === 'duel' && !G.turn) { snd.play('tap'); curtain(1); return; } if (G.mode === 'online') { ready(); return; } remember(); if (G.busy) return; if (has('plans') && !has('hide')) ponder(battle); else battle(); };
 
   /* ---------- fingers on the battlefield ---------- */
@@ -4725,7 +4725,7 @@ const Net = (() => {
     ft += dt; if (++fr === 50) { const a = ft / fr; fr = ft = 0; if (a > .027 && G.t > 4) { if (S.q > .58) { S.q *= .84; S.size(S.w, S.h); } else if (a > .034) S.lite = true; } }
   };
   /* keep the plan when a new version of the page arrives */
-  const hot = window.claude && window.claude.hot; let up1 = false; const boot = d => { if (up1) return; up1 = true; if (d && d.plan && d.mode && d.mode !== 'demo' && d.mode !== 'online') { Object.assign(G, { mode: d.mode, lv: d.lv, gold: d.gold, land: d.land, look: d.look, see: d.see, fp: d.fp || 0, roster: d.mode === 'camp' ? rosterOf(LEVELS[d.lv - 1]) : mine(), cmds: d.mode === 'camp' ? cmdsUpTo(d.lv) : mineC() }); G.plan = d.plan.map(a => a.map(q => Object.assign({}, q, { i: G.uid++ }))); resize(); deploy(d.turn || 0); } else { resize(); toMenu(); } requestAnimationFrame(loop); };
+  const hot = window.claude && window.claude.hot; let up1 = false; const boot = d => { if (up1) return; up1 = true; if (d && d.plan && d.mode && d.mode !== 'demo' && d.mode !== 'online') { Object.assign(G, { mode: d.mode, lv: d.lv, gold: d.gold, land: d.land, look: d.look, see: d.see, fp: d.fp || 0, roster: d.mode === 'camp' ? rosterOf(LEVELS[d.lv - 1]) : d.mode === 'duel' ? troopsUpTo(PALS) : mine(), cmds: d.mode === 'camp' ? cmdsUpTo(d.lv) : d.mode === 'duel' ? cmdsUpTo(PALS) : mineC() }); G.plan = d.plan.map(a => a.map(q => Object.assign({}, q, { i: G.uid++ }))); resize(); deploy(d.turn || 0); } else { resize(); toMenu(); } requestAnimationFrame(loop); };
   if (hot && hot.snapshot) hot.snapshot(() => G.scr === 'deploy' || G.scr === 'battle' || G.scr === 'result' ? { mode: G.mode, lv: G.lv, gold: G.gold, land: G.land, look: G.look, see: G.see, fp: G.fp, turn: G.scr === 'deploy' ? G.turn : 0, plan: G.plan } : {});
   window.__game = G; window.__scene = S; Object.defineProperty(G, 'room', { get: () => O }); G.api = { skip: sec => { for (let i = 0; i < sec * 30 && !G.B.over; i++) { for (const m of G.B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } G.B.step(DT); if (i < sec * 30 - 12) G.B.ev.length = 0; } }, level, deploy, battle, put, move, refresh, openQuick, openDuel, openList, openBook, reveal, secret, reached, look, knows, openSave, openHome, openLoad, troop, finish, closeSheet, toMenu, choose };
   if (hot && hot.ready) { hot.ready(boot); setTimeout(() => boot(), 1500); } else boot(hot && hot.data);
