@@ -53,7 +53,7 @@
   const sheet = (h, o = {}) => { const s = $('sheet'); html(s, h); s.className = o.cls || ''; s.hidden = false; s.scrollTop = 0; $('veil').hidden = false; shut = o.shut === undefined ? closeSheet : o.shut; const b = s.querySelector('[data-first]') || s.querySelector('button'); if (b) b.focus({ preventScroll: true }); return s; };
   const closeSheet = () => { $('sheet').hidden = true; $('veil').hidden = true; G.prev = null; };
   $('veil').onclick = () => { if (shut) shut(); };
-  const page = (title, h, back) => { const p = $('page'); html(p, `<header><button class="sq" id="pgb" aria-label="${TX`Back`}">${ic('back')}</button><h2>${title}</h2></header><div class="wrap">${h}</div>`); p.hidden = false; p.scrollTop = 0; $('pgb').onclick = () => { snd.play('tap'); (back || toMenu)(); }; return p; };
+  const page = (title, h, back) => { closeSheet(); const p = $('page'); html(p, `<header><button class="sq" id="pgb" aria-label="${TX`Back`}">${ic('back')}</button><h2>${title}</h2></header><div class="wrap">${h}</div>`); p.hidden = false; p.scrollTop = 0; $('pgb').onclick = () => { snd.play('tap'); (back || toMenu)(); }; return p; };
   const closePage = () => { $('page').hidden = true; G.prev = null; };
   const show = id => { for (const k of ['menu', 'hud']) $(k).hidden = k !== id; closePage(); closeSheet(); };
   const say = t => { t = tr(t); $('say').innerHTML = `<span class="out" data-t="${t}">${t}</span>`; };
@@ -376,9 +376,10 @@
 
   /* ---------- cards: tap to choose, or pull one up onto the field ---------- */
   $('cards').addEventListener('pointerdown', e => { const b = e.target.closest('.card'); if (b) G.card = { t: b.dataset.t, x: e.clientX, y: e.clientY, id: e.pointerId }; });
-  addEventListener('pointermove', e => { const c = G.card; if (!c || c.id !== e.pointerId) return; if (!G.drag && c.y - e.clientY > 16 && c.y - e.clientY > Math.abs(e.clientX - c.x) * .8) { if (price(c.t) > left()) { snd.play('no'); G.card = null; return; } G.drag = { t: c.t, x: 0, y: 0 }; G.pick = null; G.sel = -1; } if (G.drag) { G.drag.x = e.clientX; G.drag.y = e.clientY - 34; hover(G.drag.x, G.drag.y); } });
+  addEventListener('pointermove', e => { const c = G.card; if (!c || c.id !== e.pointerId) return; if (!G.drag && c.y - e.clientY > 16 && c.y - e.clientY > Math.abs(e.clientX - c.x) * .8) { if (price(c.t) > left()) { snd.play('no'); G.card = null; return; } G.drag = { t: c.t, x: 0, y: 0 }; G.pick = null; G.sel = -1; } if (G.drag) { const [x, y] = pos(e); G.drag.x = x; G.drag.y = y - (e.pointerType === 'touch' ? 34 : 0); hover(G.drag.x, G.drag.y); } }); // a finger hides what is under it, a mouse does not
   const cardUp = e => { const c = G.card; if (!c || c.id !== e.pointerId) return; G.card = null; if (G.drag) { const t = G.drag.t; G.drag = null; G.nocl = performance.now(); if (G.hov && e.type === 'pointerup') { const i = at(G.turn, ...G.hov); if (i < 0) put(t, ...G.hov); } G.hov = null; hudDeploy(); } };
   addEventListener('pointerup', cardUp); addEventListener('pointercancel', cardUp);
+  $('cards').addEventListener('wheel', e => { const c = $('cards'); if (c.scrollWidth > c.clientWidth + 2 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { c.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); // a mouse wheel only knows up and down
   $('cards').addEventListener('click', e => { const b = e.target.closest('.card'); if (!b || performance.now() - (G.nocl || 0) < 350) return; snd.wake(); const t = b.dataset.t; if (price(t) > left()) { snd.play('no'); $('gold').classList.remove('low'); void $('gold').offsetWidth; $('gold').classList.add('low'); return; } snd.play('tap'); G.pick = G.pick === t ? null : t; G.sel = G.foe = -1; hudDeploy(); });
   $('clr').onclick = () => { snd.play('tap'); if (has('own')) { delete save.forms[G.lv]; G.plan[0] = given(LV()); G.sel = -1; refresh(); return; } if (G.plan[G.turn].length > 1) G.undo = G.plan[G.turn].slice(); G.plan[G.turn] = G.plan[G.turn].filter(q => U[q.t].cmd); G.sel = -1; G.pick = null; refresh(); };
   $('bk').onclick = () => { snd.play('tap'); remember(); if (G.mode === 'camp') openList(); else if (G.mode === 'quick') openQuick(); else if (G.mode === 'online') sure(); else openDuel(); };
@@ -396,12 +397,15 @@
   const squadAt = (side, px, py, rad) => { let b = -1, bd = rad; G.plan[side].forEach((q, i) => { if (!seen(side).includes(q)) return; const [x, z] = cellXZ(side, q.c, q.r), p = S.px(x, landH(G.land, x, z) + 1, z), d = Math.hypot(p[0] - px, (p[1] - py) * 1.15); if (d < bd) { bd = d; b = i; } }); return b; };
   const cellPx = () => { const a = S.px(0, 0, G.turn ? -20 : 20), b = S.px(F.cw, 0, G.turn ? -20 : 20); return Math.hypot(a[0] - b[0], a[1] - b[1]); };
   ov.addEventListener('pointerdown', e => {
-    ov.setPointerCapture(e.pointerId); const [x, y] = pos(e); pts.set(e.pointerId, { x, y, x0: x, y0: y, t: performance.now(), moved: false }); snd.wake();
+    if (e.button > 0) return; ov.setPointerCapture(e.pointerId); const [x, y] = pos(e); pts.set(e.pointerId, { x, y, x0: x, y0: y, t: performance.now(), moved: false }); snd.wake();
     if (G.scr === 'deploy' && pts.size === 1) { const i = squadAt(G.turn, x, y, cellPx() * .6); G.down = { i, x, y }; if (G.pick && i < 0) hover(x, y); }
     if (pts.size === 2) { G.drag = null; G.hov = null; G.down = null; }
   });
   ov.addEventListener('pointermove', e => {
-    const p = pts.get(e.pointerId); if (!p) return; const [x, y] = pos(e), dx = x - p.x, dy = y - p.y; if (Math.hypot(x - p.x0, y - p.y0) > 9) p.moved = true;
+    const p = pts.get(e.pointerId); if (!p && !G.drag && e.pointerType === 'mouse') { // nothing pressed: show which square or squad a click would take
+      const [x, y] = pos(e); let on = false; if (G.scr === 'deploy') { const i = squadAt(G.turn, x, y, cellPx() * .6); G.hov = G.pick && i < 0 ? cellAt(x, y) : null; on = i >= 0 || !!G.hov || squadAt(1 - G.turn, x, y, cellPx() * .6) >= 0; } else if (G.scr === 'battle' && G.mode !== 'demo' && G.B) on = G.aim >= 0 || G.B.sq.some(s => { if (!canTell(s)) return false; const q = S.px(s.cx, 1.2, s.cz); return Math.hypot(q[0] - x, q[1] - y) < 40; }); ov.style.cursor = on ? 'pointer' : ''; return;
+    }
+    if (!p) return; const [x, y] = pos(e), dx = x - p.x, dy = y - p.y; if (Math.hypot(x - p.x0, y - p.y0) > 9) p.moved = true;
     if (G.scr === 'deploy' && pts.size === 1) { const d = G.down; if (d && d.i >= 0 && p.moved && !G.drag) { G.drag = { i: d.i, t: G.plan[G.turn][d.i].t }; G.pick = null; } if (G.drag) { G.drag.x = x; G.drag.y = y - (e.pointerType === 'touch' ? 26 : 0); hover(G.drag.x, G.drag.y); } else if (G.pick) hover(x, y); }
     if (G.scr === 'battle' && G.mode !== 'demo' && p.moved) { if (pts.size === 1 && G.aim < 0) pan(dx, dy); else if (pts.size === 2) { const o = [...pts.entries()].find(q => q[0] !== e.pointerId)[1], d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(x - o.x, y - o.y); zoom(d0 / Math.max(20, d1)); pan(dx / 2, dy / 2); } }
     p.x = x; p.y = y;
@@ -420,7 +424,7 @@
       if (performance.now() - (G.tapT || 0) < 320) { G.free = false; } G.tapT = performance.now();
     }
   };
-  ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up);
+  ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up); ov.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !pts.size) G.hov = null; }); ov.addEventListener('contextmenu', e => e.preventDefault());
   ov.addEventListener('wheel', e => { e.preventDefault(); if (G.scr === 'battle' && G.mode !== 'demo') zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
   const pan = (dx, dy) => { const c = S.goal, k = c.d * Math.tan(c.fov / 2) * 2 / S.h; G.free = true; const X = -dx * k, Y = -dy * k / Math.sin(c.pitch); S.to(Object.assign({}, c, { T: [clamp(c.T[0] + Math.cos(c.yaw) * X + Math.sin(c.yaw) * Y, -32, 32), 0, clamp(c.T[2] - Math.sin(c.yaw) * X + Math.cos(c.yaw) * Y, -46, 46)] }), 14); };
   const zoom = k => { G.free = true; S.to(Object.assign({}, S.goal, { d: clamp(S.goal.d * k, 22, 150) }), 12); };
