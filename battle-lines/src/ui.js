@@ -445,8 +445,9 @@
     if (d.solo) {
       const fy = d.side ? 0 : Math.PI, f = d.side ? 1 : -1, sd = own ? .5 : .32;
       if (d.m === 'calm' || d.m === 'draw' && d.t < .7) { S.near = .86; return go([d.x, 2.5, d.z], fy + sd, .07, 17 - Math.min(6, (d.m === 'calm' ? d.t : 1 + d.t) * 3.6), 5, .03); } // he looks at you, and nobody stands in the way
-      if (d.m === 'draw' || d.n === 1) { F.p = F.p || [d.x, d.z]; return go([F.p[0], 2.2, F.p[1] + f * 10], fy + Math.PI + .2, .2, 29, 8, .04, 'behind'); } // from behind him: one man, and a whole army in front of him
-      if (d.n === 4 && (d.m === 'leap' || d.m === 'drop' || d.m === 'hold')) { if (d.m === 'leap') F.ly = d.yaw + Math.PI - .5; return go([d.x, 1.8 + d.h * .95, d.z], F.ly || 0, .1 + (d.m === 'hold' ? .12 : 0), d.m === 'hold' ? 34 : 27, 10, .02); }
+      if (d.m === 'draw' || d.n === 1 && d.m === 'duel' && d.t < .3) { F.p = F.p || [d.x, d.z]; return go([F.p[0], w ? 2.8 : 2.2, F.p[1] + f * (w ? 5 : 10)], fy + Math.PI + (w ? .3 : .2), w ? .24 : .2, w ? 34 : 29, 8, .04, 'behind'); } // from behind him: one man, and a whole army in front of him
+      if (d.m === 'duel') { F.x = F.x === undefined || d.t < .05 ? d.x : F.x + (d.x - F.x) * .12; F.z = F.z === undefined || d.t < .05 ? d.z : F.z + (d.z - F.z) * .12; return go([F.x, 1.8, F.z], (w ? Math.PI / 2 : 0) + (ME() ? Math.PI : 0) + .35 + Math.sin(d.t * .35) * .3, .4, w ? 40 : 36, 4.5, .02); } // close by, and with him from man to man
+      if (d.n === 2 && (d.m === 'leap' || d.m === 'drop' || d.m === 'hold')) { if (d.m === 'leap') F.ly = d.yaw + Math.PI - .5; return go([d.x, 1.8 + d.h * .95, d.z], F.ly || 0, .1 + (d.m === 'hold' ? .12 : 0), d.m === 'hold' ? 34 : w ? 38 : 27, w ? 13 : 10, .02); }
       if (d.m === 'back' || d.m === 'end' && d.k) { S.lone = d; return go([d.x, 2.7, d.z], d.yaw + .28, .1, 23 - Math.min(7, d.t * 4), 6, .02, 'back' + d.n); } // he turns his back on them, and they fall behind him
       return 0;
     }

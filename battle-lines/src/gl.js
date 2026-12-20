@@ -204,7 +204,8 @@ float cloud(vec2 p){float n=0.,a=.5;for(int i=0;i<5;i++){n+=a*ns(p);p=p*2.07+11.
 void main(){
   vec4 w=uIV*vec4(vU,1.,1.); vec3 r=normalize(w.xyz/w.w-uE); float h=r.y; vec3 c=mix(uB,uA,smoothstep(0.,.5,h));
   float az=atan(r.x,-r.z); vec2 q=vec2(az*2.3+uT*.006,h*5.2); float base=smoothstep(.03,.1,h)*smoothstep(.95,.3,h);
-  float n=cloud(q*vec2(1.1,1.3)+3.),n2=cloud(q*vec2(1.1,1.3)+vec2(3.05,3.22)); float m=smoothstep(.515,.53,n*base+.02);
+  // the clouds go round the whole sky: where the circle closes, the two ends melt into each other
+  float ed=smoothstep(2.45,3.14159,abs(az))*.5,n=cloud(q*vec2(1.1,1.3)+3.),n2=cloud(q*vec2(1.1,1.3)+vec2(3.05,3.22)); if(ed>0.){vec2 g=q-vec2(14.4513*sign(az),0.);n=mix(n,cloud(g*vec2(1.1,1.3)+3.),ed);n2=mix(n2,cloud(g*vec2(1.1,1.3)+vec2(3.05,3.22)),ed);} float m=smoothstep(.515,.53,n*base+.02);
   vec3 cl=mix(uC2,uC1,smoothstep(-.012,.02,n-n2+.01)); cl=mix(cl,uC1,smoothstep(.6,.63,n)); c=mix(c,cl,m*.96);
   float s=dot(r,normalize(uL)); c=mix(c,vec3(1.,.98,.86),smoothstep(.9965,.9975,s)); c+=vec3(1.,.9,.6)*.2*smoothstep(.93,1.,s);
   O=vec4(c,1.);

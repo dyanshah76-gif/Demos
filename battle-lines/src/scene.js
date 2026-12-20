@@ -13,7 +13,7 @@ const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = t => t * t * (3 - 2 * t);
 
 /* how the one-man army stands: arms forward (-) or back (+), arms out, wrists, lean, crouch, twist */
-const POSE = { calm: [.12, .28, -.75, 0, 0, 0], draw: [-1.25, -.5, -1.3, .12, .4, 0], ready: [.75, .75, .2, .55, .8, 0], dash: [1.15, .5, .1, .95, .1, 0], hold: [-.35, 1.25, -.1, .3, .85, 0], low: [-.5, .75, .1, .5, 1, 0], whirl: [0, 1.5, 0, .12, .35, 0], leap: [-2.7, .35, -.6, -.15, .5, 0], drop: [-.75, .4, 0, .7, .3, 0], sheath: [.55, .35, 1.9, 0, 0, 0] };
+const POSE = { calm: [.12, .28, -.75, 0, 0, 0], draw: [-1.25, -.5, -1.3, .12, .4, 0], ready: [.75, .75, .2, .55, .8, 0], dash: [1.15, .5, .1, .95, .1, 0], hold: [-.35, 1.25, -.1, .3, .85, 0], low: [-.5, .75, .1, .5, 1, 0], right: [-.95, .95, -.15, .28, .5, .95], left: [-.95, .95, -.15, .28, .5, -.95], both: [-1.45, .3, -.1, .5, .6, 0], wide: [-.15, 1.4, 0, .2, .6, 0], raise: [-2.5, .5, -.5, 0, .25, 0], leap: [-2.7, .35, -.6, -.15, .5, 0], drop: [-.75, .4, 0, .7, .3, 0], sheath: [.55, .35, 1.9, 0, 0, 0] };
 class Scene {
   constructor(gl, ov) {
     this.cv = gl; this.ov = ov; this.cx = ov.getContext('2d'); this.lite = false;
@@ -127,7 +127,8 @@ class Scene {
           else if (w === 'leap') { this.ring(3, e.x, e.z, 8, [1, 1, 1], .45, .9); this.dust(e.x, e.z, 22, 1.2); this.shake = Math.max(this.shake, .5); }
           else if (w === 'dive') { this.sk.push({ a: [d.x, y + 13.5, d.z], b: [d.wx, landH(this.land, d.wx, d.wz) + .5, d.wz], t: 0, T: .6, side: sd, w: 1.5, c: 0 }); this.part(1, d.x, y + 14, d.z, 2.2, [1, 1, 1], .25, { r: .5 }); }
           else if (w === 'land') { this.shake = 1; this.ring(3, e.x, e.z, 9, [1, 1, 1], .45, 1); setTimeout(() => this.ring(3, e.x, e.z, 14, [1, .97, .88], .6, .8), 90); this.ring(4, e.x, e.z, 5, [.2, .16, .16], 14, .5); this.dust(e.x, e.z, 34, 1.4); star(e.x, e.z, 10, 8); for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 8 + Math.random() * 10; this.part(4, e.x + Math.cos(a) * 2, y + .6, e.z + Math.sin(a) * 2, .14 + Math.random() * .2, [.4, .33, .3], 1, { vx: Math.cos(a) * v * .6, vz: Math.sin(a) * v * .6, vy: 6 + Math.random() * 7, g: 18 }); } }
-          else if (w === 'whirl') { this.ring(3, e.x, e.z, 6, [1, 1, 1], .35, .9); this.dust(e.x, e.z, 10, 1.1); }
+          else if (w === 'strike') { star(e.x, e.z, 2, 1.2); this.part(2, (e.x + d.x) / 2, y + 1.9, (e.z + d.z) / 2, 2.9, [1, 1, 1], .24, { r: d.hits & 1 ? .7 : 2.6 }); this.dust(e.x, e.z, 4, .8); this.shake = Math.max(this.shake, .2); this.sum = (this.sum || 0) + 1; if (this.sum % 5 === 0) this.texts.push({ text: '×' + this.sum, x: d.x, y: y + 5, z: d.z, col: 4, big: 1, t: 0 }); }
+          else if (w === 'parry') { for (let i = 0; i < 2; i++) this.part(1, e.x, y + 1.6 + Math.random(), e.z, .4 + Math.random() * .3, [1, .92, .55], .16, { r: Math.random() * 3 }); }
           else if (w === 'gone') { this.part(9, e.x, y + 2, e.z, 5, [.9, .96, 1], .3, { a: .9 }); this.dust(e.x, e.z, 12, 1.1); this.shake = Math.max(this.shake, .4); }
           else if (w === 'back') { this.ring(3, e.x, e.z, 5, [1, 1, 1], .4, .8); this.dust(e.x, e.z, 8, 1); }
           else if (w === 'sheath') { this.part(1, e.x, y + 3.2, e.z, 1.3, [1, 1, 1], .25, { r: .6 }); if (!STILL) this.white = .38; }
@@ -171,9 +172,8 @@ class Scene {
   /* ---------- the one-man army ---------- */
   solo(d, al, dt, B) {
     const R = Math.random, g = k => d['_' + k] + (d[k] - d['_' + k]) * al, x = g('x'), z = g('z'), h = g('h'), yaw = d._yaw + wrapA(d.yaw - d._yaw) * al, y = landH(this.land, x, z), m = d.m;
-    const goal = m === 'draw' ? d.t < .8 ? 'draw' : 'ready' : m === 'hold' ? d.low ? 'low' : 'hold' : m === 'back' ? d.t < .3 ? 'calm' : 'sheath' : m === 'end' ? 'sheath' : m, G = POSE[goal] || POSE.calm, p = d.ps || (d.ps = POSE.calm.slice()), k = 1 - Math.exp(-dt * (m === 'back' ? 5 : m === 'draw' ? 9 : 24)); for (let i = 0; i < 6; i++) p[i] += (G[i] - p[i]) * k; d.run = (d.run || 0) + ((m === 'dash' || m === 'drop' ? 1 : m === 'whirl' || m === 'leap' ? .6 : 0) - (d.run || 0)) * (1 - Math.exp(-dt * (m === 'dash' ? 30 : 5)));
+    const goal = m === 'draw' ? d.t < .8 ? 'draw' : 'ready' : m === 'hold' ? d.low ? 'low' : 'hold' : m === 'back' ? d.t < .3 ? 'calm' : 'sheath' : m === 'end' ? 'sheath' : m === 'duel' ? d.far && !d.cut ? 'dash' : d.cut ? ['right', 'left', 'both', 'wide'][(d.hits + 3) % 4] : ['left', 'right', 'raise', 'raise'][d.hits % 4] : m, G = POSE[goal] || POSE.calm, p = d.ps || (d.ps = POSE.calm.slice()), k = 1 - Math.exp(-dt * (m === 'back' ? 5 : m === 'draw' ? 9 : 24)); for (let i = 0; i < 6; i++) p[i] += (G[i] - p[i]) * k; d.run = (d.run || 0) + ((m === 'dash' || m === 'drop' || m === 'duel' && d.far && !d.cut ? 1 : m === 'duel' ? .5 : m === 'leap' ? .6 : 0) - (d.run || 0)) * (1 - Math.exp(-dt * (m === 'dash' ? 30 : 5)));
     if (m !== 'gone') this.R.inst('solo', x, y, z, yaw, 1.2, d.run, p[0], p[1], h, 0, 1.3, d.side, p[3], p[2], p[5], p[4]); if (STILL) return;
-    if (m === 'whirl') { if (R() < dt * 40) this.part(2, x + (R() - .5), y + 1 + R() * 2, z + (R() - .5), 2.6 + R() * 1.6, [1, 1, 1], .2, { r: R() * 6.28 }); if (R() < dt * 11) this.ring(3, x, z, 5.2, [1, 1, 1], .3, .75); if (R() < dt * 26) { const a = R() * 6.28; this.part(0, x + Math.cos(a) * 2, y + .3, z + Math.sin(a) * 2, .3 + R() * .35, this.dustC || [.93, .88, .78], .5, { vx: Math.cos(a) * 8, vz: Math.sin(a) * 8, vy: 1, a: .6, gr: 1 }); } this.shake = Math.max(this.shake, .25); }
     if (m === 'draw' && d.t > .42 && !d.gl) { d.gl = 1; this.part(1, x + Math.sin(yaw) * 1.6, y + 3.6, z + Math.cos(yaw) * 1.6, 1.5, [.8, .95, 1], .34, { r: .4 }); this.part(9, x + Math.sin(yaw) * 1.6, y + 3.4, z + Math.cos(yaw) * 1.6, 3.4, [.85, .95, 1], .4, { a: .8 }); }
   }
   /* where he has just been: pale shadows of him, and the light on his swords */

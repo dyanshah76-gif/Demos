@@ -112,7 +112,7 @@ const snd = {
           if (w === 'draw') { this.hush(1.4, .25); m('solo_draw', 1.2, .96); } else if (w === 'dash') m('solo_dash', e.first ? 1.4 : 1.1, e.first ? .86 : 1); else if (w === 'cut') m('solo_dash', .85, 1.02 + R() * .2);
           else if (w === 'fall') { if (e.big) { q('blades', 'solo_cut', 1.3); q('charge', 'crash', 1.5); } else m('solo_cut', 1.05); q('men', 'fall', 1.3); this.heat = 1; }
           else if (w === 'leap') { m('solo_dash', 1.1, .66); h('panic', 1.1, 1, .3); } else if (w === 'dive') m('solo_dash', 1.4, .84); else if (w === 'land') { this.hush(.5, .45); m('drg_slam', 1.05, 1.18); m('solo_cut', .7, .9, .04); }
-          else if (w === 'whirl') for (let i = 0; i < 9; i++) { m('solo_dash', .75, .92 + R() * .3, i * .115 + R() * .05); if (i % 3 === 1) m('solo_cut', .6, 1, i * .115 + .04); }
+          else if (w === 'strike') { m('solo_cut', .62, .95 + R() * .12); q('men', 'fall', 1); } else if (w === 'parry') q('arms', 'clash', 1);
           else if (w === 'gone') { this.hush(1.9, .18); m('solo_dash', 1.1, .72); } else if (w === 'sheath') m('solo_sheath', 1.5, .97);
           break; }
         case 'blaze': q('smoke', 'smoke', 1.1, .8); break;
