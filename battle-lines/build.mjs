@@ -48,5 +48,7 @@ ${r('style.css')}
 ${r('body.html')}
 `;
 const js = ['data.js', 'sim.js', 'levels.js', 'save.js', 'ai.js', 'gl.js', 'models.js', 'scene.js', 'art.js', 'sound.js', 'fr.js', 'ui.js'];
-fs.writeFileSync(here(out), head + js.map(f => `<script>\n${r(f)}\n</script>`).join('\n') + '\n</body>\n</html>\n');
+// The recordings come last: the game is already on the screen while they arrive.
+const b64 = f => fs.readFileSync(new URL('audio/' + f, import.meta.url)).toString('base64'), sound = `<script>\n/* Recordings: 0 A.D., (C) Wildfire Games, http://www.wildfiregames.com/, cut and layered, CC BY-SA 3.0, http://creativecommons.org/licenses/by-sa/3.0/ */\nsnd.data(${fs.readFileSync(new URL('audio/map.json', import.meta.url), 'utf8')}, "${b64('sounds.mp3')}", "${b64('loops.mp3')}");\n</script>`;
+fs.writeFileSync(here(out), head + js.map(f => `<script>\n${r(f)}\n</script>`).join('\n') + '\n' + sound + '\n</body>\n</html>\n');
 console.log(kind, out, (fs.statSync(here(out)).size / 1024 | 0) + ' KB');

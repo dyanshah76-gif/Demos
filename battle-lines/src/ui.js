@@ -16,6 +16,7 @@
   const sndIcon = blocked => { for (const i of ['snd1', 'snd2']) { $(i).innerHTML = ic(save.snd ? 'sound' : 'mute') + (i === 'snd1' ? `<span>${!save.snd ? TX`Sound off` : blocked ? TX`Sound blocked` : TX`Sound on`}</span>` : ''); $(i).classList.toggle('off', !save.snd); $(i).setAttribute('aria-label', save.snd ? TX`Sound is on` : TX`Sound is off`); $(i).setAttribute('aria-pressed', !!save.snd); } }; sndIcon();
   // an iPhone only wakes the sound at the end of a touch, so every tap anywhere helps
   for (const t of ['touchend', 'click']) document.addEventListener(t, () => { if (save.snd) snd.wake(); }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) snd.sleep(); else if (save.snd) snd.wake(); });
   for (const i of ['snd1', 'snd2']) $(i).onclick = () => { save.snd = save.snd ? 0 : 1; snd.on = !!save.snd; snd.wake(); snd.play('ready', 1); sndIcon(); keep(); if (save.snd) setTimeout(() => { if (save.snd) sndIcon(!snd.x || snd.x.state !== 'running'); }, 1200); };
   /* ---------- pictures of troops ---------- */
   const pics = {}; const pic = (t, s) => pics[t + s] || (pics[t + s] = S.thumb(t, s, 160));
@@ -83,8 +84,8 @@
     let i = 0; const el = $('rev'); const next = () => {
       if (i >= list.length) { el.hidden = true; el.innerHTML = ''; G.prev = null; then(); return; } const t = list[i++], u = U[t]; let lit = 0; const tm = [];
       el.className = ''; el.innerHTML = `<b class="tag">${u.cmd ? TX`New commander` : TX`New troop`}</b><canvas id="pv" width="600" height="680" data-t="${t}" data-dark data-ok></canvas><h2>???</h2><p>${TEASE[t]}</p><button class="btn y" id="rvb"><b>${TX`Show me`}</b></button><i class="fl"></i>`; el.hidden = false; G.prev = { t, sd: 0, k: 0, dark: 1 }; drawPrev(0); $('rvb').focus({ preventScroll: true });
-      const show = () => { tm.forEach(clearTimeout); const c = $('pv'); if (lit || el.hidden || !c) return; lit = 1; c.removeAttribute('data-dark'); G.prev.dark = 0; drawPrev(0); el.classList.add('lit'); el.querySelector('h2').textContent = u.cmd ? `${u.name}, ${u.title}` : u.name; el.querySelector('p').textContent = u.line; $('rvb').innerHTML = `<b>${i < list.length ? TX`Next` : TX`To the battle`}</b>`; snd.play('slam'); snd.play('win'); };
-      if (STILL) show(); else { for (const at of [0, 800, 1600]) tm.push(setTimeout(() => snd.play('throw'), at)); tm.push(setTimeout(show, 2500)); }
+      const show = () => { tm.forEach(clearTimeout); const c = $('pv'); if (lit || el.hidden || !c) return; lit = 1; c.removeAttribute('data-dark'); G.prev.dark = 0; drawPrev(0); el.classList.add('lit'); el.querySelector('h2').textContent = u.cmd ? `${u.name}, ${u.title}` : u.name; el.querySelector('p').textContent = u.line; $('rvb').innerHTML = `<b>${i < list.length ? TX`Next` : TX`To the battle`}</b>`; snd.play('shout'); snd.play('win'); };
+      if (STILL) show(); else { for (const at of [0, 800, 1600]) tm.push(setTimeout(() => snd.play('beat'), at)); tm.push(setTimeout(show, 2500)); }
       $('rvb').onclick = e => { e.stopPropagation(); snd.wake(); if (!lit) { show(); return; } snd.play('tap'); next(); }; el.onclick = show;
     }; next();
   };
@@ -278,7 +279,7 @@
   const battle = () => {
     G.scr = 'battle'; choose(null); G.free = false; G.aim = -1; G.drag = null; G.path = null; show('hud'); $('tray').hidden = true; $('tip').hidden = $('gold').hidden = true; $('ttl').hidden = false; $('ttl').textContent = ''; $('snd2').hidden = false; $('fol').innerHTML = ic('aim') + `<span>${TX`Back to the fight`}</span>`; $('fbk').innerHTML = ic('fallb') + `<span>${TX`Fall back`}</span>`; G.fbk = G.mode !== 'duel' && (reached() >= BACK || G.mode === 'camp' && G.lv >= BACK); $('ctl').hidden = $('bar').hidden = false; S.texts.length = 0;
     start([{ squads: G.plan[0] }, { squads: G.plan[1] }], [false, G.mode !== 'duel']); G.wait = STILL ? .2 : 1.5; const c = S.goal, s = wide();
-    if (!STILL) { S.to({ T: [0, 1.5, 14], yaw: s ? 1.15 : .32, pitch: .26, d: s ? 46 : 44, fov: .66, ox: 0, oy: -.05 }, 3.4); } G.intro = G.wait; snd.play('go'); setTimeout(() => say('Fight!'), STILL ? 0 : 900);
+    if (!STILL) { S.to({ T: [0, 1.5, 14], yaw: s ? 1.15 : .32, pitch: .26, d: s ? 46 : 44, fov: .66, ox: 0, oy: -.05 }, 3.4); } G.intro = G.wait; snd.play('ready'); setTimeout(() => say('Fight!'), STILL ? 0 : 900);
     const B = G.B; $('bk').innerHTML = ic('close'); skillBtn($('bskill'), 0); $('rskill').hidden = G.mode !== 'duel'; if (G.mode === 'duel') skillBtn($('rskill'), 1); $('pau').innerHTML = ic('pause'); $('spd').textContent = G.speed + 'x'; G.hT = 0;
   };
   const skillBtn = (b, sd) => { const p = G.B.side[sd], k = SKILL[p.skill]; html(b, `${cv(p.cmd.t, sd)}<span>${k.name}<small></small></span><i></i>`); b.onclick = () => { if (G.B.side[sd].fallen || G.paused) return; if (G.aim === sd) { G.aim = -1; return; } if (!G.B.ready(sd)) { snd.play('no'); return; } if (k.aim) { G.aim = sd; snd.play('tap'); } else G.B.skill(sd); }; };
@@ -292,7 +293,7 @@
   $('fbk').onclick = () => { if (!G.paused && G.B.fallBack(0)) { $('fbk').hidden = true; say('Fall back!'); } };
   $('spd').onclick = () => { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 4 : 1; $('spd').textContent = G.speed + 'x'; snd.play('tap'); };
   $('pau').onclick = () => { if (G.over) return; G.paused = !G.paused; $('pau').innerHTML = ic(G.paused ? 'play' : 'pause', G.paused); snd.play('tap'); };
-  const cutIn = (sd, k) => { snd.play('go'); if (STILL) { say(SKILL[k].name); return; } $('cut').innerHTML = `<div class="ln"></div><div class="ci ${sd ? 'r' : ''}"><div class="eyes">${orderSVG(k, sd)}</div><b class="out" data-t="${SKILL[k].shout}">${SKILL[k].shout}</b></div>`; G.slow = 1.05; clearTimeout(G.ct); G.ct = setTimeout(() => { $('cut').innerHTML = ''; }, 1270); };
+  const cutIn = (sd, k) => { snd.play('roar'); if (STILL) { say(SKILL[k].name); return; } $('cut').innerHTML = `<div class="ln"></div><div class="ci ${sd ? 'r' : ''}"><div class="eyes">${orderSVG(k, sd)}</div><b class="out" data-t="${SKILL[k].shout}">${SKILL[k].shout}</b></div>`; G.slow = 1.05; clearTimeout(G.ct); G.ct = setTimeout(() => { $('cut').innerHTML = ''; }, 1270); };
   // leaving a battle
   const bkBattle = () => { if (G.over) return; G.paused = true; sheet(`<h2>${TX`Leave this battle?`}</h2><div class="foot"><button class="btn" id="lq">${TX`Change formation`}</button><button class="btn y" id="ls" data-first><b>${TX`Keep fighting`}</b></button></div>`, { shut: () => { closeSheet(); G.paused = false; } }); $('ls').onclick = () => shut(); $('lq').onclick = () => { closeSheet(); deploy(0); }; };
   $('bk').addEventListener('click', e => { if (G.scr === 'battle') { e.stopImmediatePropagation(); bkBattle(); } }, true);
@@ -376,8 +377,8 @@
   ];
   const openBook = tab => {
     const R = RULES.filter(r => r[0] <= reached()), more = RULES.length - R.length, card = t => { const v = look(t); return v === 'own' ? `<button class="tc" data-k="${t}">${cv(t)}${U[t].cmd ? '' : `<i>${U[t].cost}</i>`}${name(t)}</button>` : v === 'shade' ? `<button class="tc sh" data-x="${t}" aria-label="${TX`Unknown. ${whenText(t)}`}">${cv(t, 0, 1)}${ic('lock')}${TX`Battle ${comesAt(t)}`}</button>` : '<div class="tc qm" role="img" aria-label="' + TX`Unknown` + '">?</div>'; };
-    G.scr = 'book'; page(TX`Troop book`, `<div class="tabs"><button id="tb0" class="${tab ? '' : 'on'}">${TX`Troops`}</button><button id="tb1" class="${tab ? 'on' : ''}">${TX`How to win`}</button></div>${tab ? R.map(([, h, p, b]) => `<div class="rule"><div><h3>${tr(h)}</h3><p>${typeof p === 'function' ? p() : tr(p)}</p></div><div class="bd">${b()}</div></div>`).join('') + (more ? `<p class="fact wait"><b>${more === 1 ? TX`One more lesson` : TX`${more} more lessons`}</b>${TX`You learn the rest in the campaign.`}</p>` : '') : `<div class="grid">${QUEUE.map(card).join('')}</div><h3>${TX`Commanders`}</h3><div class="grid">${CQUEUE.map(card).join('')}</div>`}`);
-    $('tb0').onclick = () => { snd.play('tap'); openBook(0); }; $('tb1').onclick = () => { snd.play('tap'); openBook(1); }; for (const b of $('page').querySelectorAll('[data-k]')) b.onclick = () => { snd.play('tap'); troop(b.dataset.k); }; for (const b of $('page').querySelectorAll('[data-x]')) b.onclick = () => { snd.play('thud'); secret(b.dataset.x); };
+    G.scr = 'book'; page(TX`Troop book`, `<div class="tabs"><button id="tb0" class="${tab ? '' : 'on'}">${TX`Troops`}</button><button id="tb1" class="${tab ? 'on' : ''}">${TX`How to win`}</button></div>${tab ? R.map(([, h, p, b]) => `<div class="rule"><div><h3>${tr(h)}</h3><p>${typeof p === 'function' ? p() : tr(p)}</p></div><div class="bd">${b()}</div></div>`).join('') + (more ? `<p class="fact wait"><b>${more === 1 ? TX`One more lesson` : TX`${more} more lessons`}</b>${TX`You learn the rest in the campaign.`}</p>` : '') + `<p class="cred">${TX`Sounds: real recordings from the free game <a href="http://www.wildfiregames.com/" target="_blank" rel="noopener">0 A.D. by Wildfire Games</a>, cut and layered for this game. Licence: <a href="http://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.`}</p>` : `<div class="grid">${QUEUE.map(card).join('')}</div><h3>${TX`Commanders`}</h3><div class="grid">${CQUEUE.map(card).join('')}</div>`}`);
+    $('tb0').onclick = () => { snd.play('tap'); openBook(0); }; $('tb1').onclick = () => { snd.play('tap'); openBook(1); }; for (const b of $('page').querySelectorAll('[data-k]')) b.onclick = () => { snd.play('tap'); troop(b.dataset.k); }; for (const b of $('page').querySelectorAll('[data-x]')) b.onclick = () => { snd.play('no'); secret(b.dataset.x); };
   };
   /* wait for the saved progress before choosing the next battle, but not forever */
   const goNext = async () => {
@@ -456,12 +457,12 @@
   const loop = now => {
     requestAnimationFrame(loop); let dt = Math.min(.06, (now - last) / 1000 || .016); last = now; if (document.hidden || !S.w) return; G.t += dt; if (G.flagT > 0) G.flagT -= dt;
     if (G.prev) { G.pk = (G.pk || 0) + dt; if (G.pk > .045) { drawPrev(G.pk); G.pk = 0; } }
-    const full = !$('page').hidden || !$('rev').hidden; if (full) return; const B = G.B; if (!B || S.lost) return; let extra = null;
+    const full = !$('page').hidden || !$('rev').hidden; if (full) { snd.rest(); return; } const B = G.B; if (!B || S.lost) return; let extra = null;
     if (G.scr === 'deploy') { for (const s of B.sq) s.pop = Math.min(1, (s.pop || 0) + dt * 4.2); if (G.drag) { const g = S.ground(G.drag.x, G.drag.y); if (g) { const u = U[G.drag.t], yaw = G.turn ? 0 : Math.PI, n = u.men, sl = u.slots; extra = []; for (let i = 0; i < n; i++) { let a, b; if (sl) [a, b] = sl[i]; else { const [nc, sx, sz] = u.form, rows = Math.ceil(n / nc), row = i / nc | 0, ir = Math.min(nc, n - row * nc); a = (i % nc - (ir - 1) / 2) * sx; b = ((rows - 1) / 2 - row) * sz; } const k = G.turn ? 1 : -1; extra.push({ id: i && u.mate ? u.mate : u.id, x: g[0] + a * k, z: g[1] + b * k, y: landH(G.land, g[0], g[1]) + .8, yaw, team: G.turn, sd: (i * .377) % 1, s: U[i && u.mate ? u.mate : u.id].size, ph: G.t * 9, wa: .5 }); } } } G.al = 1; }
     else if (G.scr === 'battle' || G.scr === 'menu' || G.scr === 'result') {
       if (G.wait > 0) { G.wait -= dt; if (G.wait <= 0) cam(2.4); } else if (!G.paused) {
         let k = (G.scr === 'menu' ? .8 : G.speed) * .86; if (G.slow > 0) { G.slow -= dt; k = .05; } if (G.aim >= 0 || G.ord) k = .12; G.acc += dt * k; let n = 0;
-        while (G.acc >= DT && n++ < 8) { for (const m of B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } B.step(DT); G.acc -= DT; if (B.ev.length) { for (const e of B.ev) { if (e.k === 'skill' && G.scr === 'battle') cutIn(e.side, e.skill); if (e.k === 'collapse' && G.scr === 'battle') say(e.side ? 'Red breaks!' : 'Blue breaks!'); if (e.k === 'patience' && G.scr === 'battle') say('Forward!'); } S.events(B.ev, q => { if (G.scr === 'battle') snd.play(q); }); B.ev.length = 0; } }
+        while (G.acc >= DT && n++ < 8) { for (const m of B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } B.step(DT); G.acc -= DT; if (B.ev.length) { for (const e of B.ev) { if (e.k === 'skill' && G.scr === 'battle') cutIn(e.side, e.skill); if (e.k === 'collapse' && G.scr === 'battle') say(e.side ? 'Red breaks!' : 'Blue breaks!'); if (e.k === 'patience' && G.scr === 'battle') say('Forward!'); } S.events(B.ev); if (G.scr === 'battle') snd.hear(B.ev); B.ev.length = 0; } }
         if (n >= 8) G.acc = 0; G.al = clamp(G.acc / DT, 0, 1);
       }
       if (B.over) { for (const m of B.men) if (m.side === B.over.win && !m.dead && m.s.state !== 'rout') m.ch = Math.min(1, (m.ch || 0) + dt * 1.5); G.over += dt; if (G.scr === 'menu' && G.over > 3.4) demo(); if (G.scr === 'battle') { if (G.over < .1 && !G.snd) { G.snd = 1; snd.play(G.mode === 'duel' || B.over.win === 0 ? 'win' : 'lose'); } if (G.over > 2.3) { G.snd = 0; finish(); } } }
@@ -469,6 +470,7 @@
       if (G.scr === 'menu' && !STILL) { G.demoT += dt; S.goal.yaw = (wide() ? .5 : .24) + Math.sin(G.demoT * .12) * .22; }
     }
     S.frame(dt, { battle: B, al: G.al, marks: marks(), over, extra, clear: G.scr === 'deploy', line: G.scr === 'menu' ? 0 : 1, hide: G.drag && G.drag.i !== undefined ? G.plan[G.turn][G.drag.i].i : -1 });
+    snd.frame(dt, B, S, { scr: G.scr, paused: G.paused, slow: !G.over && (G.slow > 0 || G.aim >= 0 || G.ord) });
     // slower phones get fewer pixels instead of fewer frames
     ft += dt; if (++fr === 50) { const a = ft / fr; fr = ft = 0; if (a > .027 && G.t > 4) { if (S.q > .58) { S.q *= .84; S.size(S.w, S.h); } else if (a > .034) S.lite = true; } }
   };

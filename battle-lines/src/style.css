@@ -156,3 +156,5 @@ h3{font:400 17px/1.2 var(--head);margin:18px auto 8px}
 @media(max-height:500px) and (min-width:560px){#cho .ord{flex-wrap:nowrap}#cho .ord button{flex:1 1 0}#cho{padding:5px 10px 8px}#cho .sq{height:32px}}
 @media(max-height:500px) and (min-width:560px){#squad,.act{width:100%;margin:0}.act #fight{flex:1.1;padding:6px 8px}.act #fight b{font-size:18px}}
 @media(max-height:500px) and (min-width:560px){.act #cmd canvas{width:34px;height:34px}:lang(fr) .act #cmd{font-size:11.5px;padding-right:4px}.sqh b{font-size:14px}.sqh canvas{width:46px;height:46px}}
+
+.cred{font-size:13px;line-height:1.45;margin:18px 0 6px}.cred a{color:inherit;font-weight:800}

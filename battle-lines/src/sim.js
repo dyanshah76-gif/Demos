@@ -502,7 +502,7 @@ class Battle {
       else if (inSpot(this.land.wood, d.x, d.z) && this.R() < .55) stop = true;
       if (stop) v = 0;
     } else if (stop) v *= shot ? .06 : .14;
-    if (stop) { d.guardT = .35; st.stopped += base; if (this.R() < .4) this.emit('block', { x: d.x, z: d.z, y: 1.2 * u.size }); }
+    if (stop) { d.guardT = .35; st.stopped += base; if (this.R() < .4) this.emit('block', { x: d.x, z: d.z, y: 1.2 * u.size, shot, board: u.block[0] > .3 }); }
     if (v < .5) return 0;
     if (o.knock && !u.beast && !u.fort && s.wall <= 0) { const dx = d.x - fx, dz = d.z - fz, l = hyp(dx, dz) || 1, k = o.knock / Math.sqrt(u.mass); if (!stop || o.charge) { d.kx += dx / l * k; d.kz += dz / l * k; d.stun = Math.max(d.stun, o.knock > 6 ? .55 : .25); } }
     v = Math.min(v, d.hp + 20); d.hp -= v; d.fl = kind === 'fire' ? Math.max(d.fl, .35) : 1; this.blood = this.t;

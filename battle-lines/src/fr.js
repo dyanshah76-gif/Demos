@@ -227,6 +227,7 @@ const FR = {
   "One more lesson": "Encore une leçon",
   "{} more lessons": "Encore {} leçons",
   "You learn the rest in the campaign.": "Tu apprendras la suite dans la campagne.",
+  "Sounds: real recordings from the free game <a href=\"http://www.wildfiregames.com/\" target=\"_blank\" rel=\"noopener\">0 A.D. by Wildfire Games</a>, cut and layered for this game. Licence: <a href=\"http://creativecommons.org/licenses/by-sa/3.0/\" target=\"_blank\" rel=\"noopener\">CC BY-SA 3.0</a>.": "Sons : de vrais enregistrements du jeu libre <a href=\"http://www.wildfiregames.com/\" target=\"_blank\" rel=\"noopener\">0 A.D. de Wildfire Games</a>, coupés et superposés pour ce jeu. Licence : <a href=\"http://creativecommons.org/licenses/by-sa/3.0/\" target=\"_blank\" rel=\"noopener\">CC BY-SA 3.0</a>.",
   "Commanders": "Commandants",
   "Saved to your Claude account": "Enregistré dans ton compte Claude",
   "Closing the app or changing phones does not touch it.": "Tu peux fermer l’appli ou changer de téléphone, rien ne se perd.",

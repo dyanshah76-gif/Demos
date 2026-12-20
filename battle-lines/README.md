@@ -15,4 +15,7 @@ On this website: in the player's browser, twice (localStorage and IndexedDB). No
 
 In a Claude artifact: in the player's own Claude account. See `src/save.js`.
 
+The sounds are real recordings from the free game [0 A.D.](http://www.wildfiregames.com/) by Wildfire Games, cut and layered by `audio/make.py`.
+They are under [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/), see `audio/CREDITS.md`. There is no music.
+
 The fonts are Dela Gothic One and M PLUS 1p, under the SIL Open Font License (`fonts/OFL.txt`).

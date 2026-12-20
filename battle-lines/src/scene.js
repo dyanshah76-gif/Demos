@@ -69,40 +69,40 @@ class Scene {
   ring(k, x, z, s, c, life, a = 1) { this.rings.push({ k, x, z, y: landH(this.land, x, z) + .08, s, c, life, t: 0, a, r: Math.random() * 6 }); }
   say(text, x, y, z, col, big) { text = tr(text); const n = this.texts.filter(q => q.t < .5 && Math.hypot(q.x - x, q.z - z) < 9).length; if (n || this.texts.length > 7) return; this.texts.push({ text, x, y, z, col, big, t: 0 }); }
   dust(x, z, n, s = 1, c) { const y = landH(this.land, x, z); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2; this.part(0, x + Math.cos(a) * .4, y + .3, z + Math.sin(a) * .4, (.35 + Math.random() * .45) * s, c || this.dustC || [.93, .88, .78], .5 + Math.random() * .35, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1 + Math.random(), a: .85, gr: .6 }); } }
-  events(list, sfx) {
+  events(list) {
     for (const e of list) {
       const y = e.x === undefined ? 0 : landH(this.land, e.x, e.z);
       switch (e.k) {
-        case 'hit': { const dart = ['arrow', 'bolt', 'jav', 'ball', 'rkt'].includes(e.kind), c = dart ? [1, 1, 1] : [1, .86, .25]; this.part(1, e.x, y + e.y, e.z, e.big ? 1.15 : .62, c, .22, { r: Math.random() * 3 }); if (e.kind === 'cut' || e.kind === 'crush') { if (Math.random() < .5) this.part(2, e.x, y + e.y + .2, e.z, e.big ? 1.9 : 1.25, [1, 1, 1], .2, { r: Math.random() * 6.28 }); } sfx(dart ? 'tok' : e.big ? 'slam' : 'clash', e.x); break; }
-        case 'block': this.part(1, e.x, y + e.y, e.z, .5, [.75, .9, 1], .16, { r: Math.random() * 3 }); sfx('ting', e.x); break;
+        case 'hit': { const dart = ['arrow', 'bolt', 'jav', 'ball', 'rkt'].includes(e.kind), c = dart ? [1, 1, 1] : [1, .86, .25]; this.part(1, e.x, y + e.y, e.z, e.big ? 1.15 : .62, c, .22, { r: Math.random() * 3 }); if (e.kind === 'cut' || e.kind === 'crush') { if (Math.random() < .5) this.part(2, e.x, y + e.y + .2, e.z, e.big ? 1.9 : 1.25, [1, 1, 1], .2, { r: Math.random() * 6.28 }); } break; }
+        case 'block': this.part(1, e.x, y + e.y, e.z, .5, [.75, .9, 1], .16, { r: Math.random() * 3 }); break;
         case 'dead': this.dust(e.x, e.z, 3, 1.1); break;
-        case 'charge': this.part(5, e.x, y + 1.4, e.z, 4.2, [1, 1, 1], .35); this.dust(e.x, e.z, 4, 1.3); for (let i = 0; i < 4; i++) this.part(1, e.x + (Math.random() - .5) * 2, y + 1 + Math.random() * 1.6, e.z + (Math.random() - .5) * 2, .9, [1, .9, .3], .25, { r: Math.random() * 3 }); this.shake = Math.min(1, this.shake + .16); if (e.s.u.charge > 60) this.say('Charge!', e.x, y + 4, e.z, e.s.side); sfx('slam', e.x); break;
-        case 'brace': this.say('Spears!', e.x, y + 4, e.z, e.s.side); for (let i = 0; i < 3; i++) this.part(1, e.x, y + 1.5, e.z, 1.2, [1, 1, 1], .3, { r: i }); sfx('slam', e.x); break;
+        case 'charge': this.part(5, e.x, y + 1.4, e.z, 4.2, [1, 1, 1], .35); this.dust(e.x, e.z, 4, 1.3); for (let i = 0; i < 4; i++) this.part(1, e.x + (Math.random() - .5) * 2, y + 1 + Math.random() * 1.6, e.z + (Math.random() - .5) * 2, .9, [1, .9, .3], .25, { r: Math.random() * 3 }); this.shake = Math.min(1, this.shake + .16); if (e.s.u.charge > 60) this.say('Charge!', e.x, y + 4, e.z, e.s.side); break;
+        case 'brace': this.say('Spears!', e.x, y + 4, e.z, e.s.side); for (let i = 0; i < 3; i++) this.part(1, e.x, y + 1.5, e.z, 1.2, [1, 1, 1], .3, { r: i }); break;
         case 'flanked': this.say('From behind!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4, e.s.cz, 1 - e.s.side); break;
-        case 'rout': this.say('They run!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4, e.s.cz, 2 + e.s.side); sfx('rout', e.s.cx); break;
+        case 'rout': this.say('They run!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4, e.s.cz, 2 + e.s.side); break;
         case 'mess': this.say('Disorder!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4.6, e.s.cz, 2 + e.s.side); this.dust(e.s.cx, e.s.cz, 8, 1.4); break;
         case 'rally': this.say('Back in line!', e.s.cx, 4, e.s.cz, e.s.side); break;
-        case 'help': this.say('Help them!', e.s.cx, 4.4, e.s.cz, e.s.side); sfx('shout', e.s.cx); break;
-        case 'go': this.say('Go!', e.s.cx, 4.4, e.s.cz, e.s.side); sfx('shout', e.s.cx); break;
-        case 'feint': { const L = []; if (e.q) for (const s of e.q) L.push(s); for (const s of L) this.dust(s.cx, s.cz, 5, 1.3); sfx('back', 0); break; }
-        case 'turned': this.say('Turn!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4, e.s.cz, e.s.side); sfx('shout', e.s.cx); break;
+        case 'help': this.say('Help them!', e.s.cx, 4.4, e.s.cz, e.s.side); break;
+        case 'go': this.say('Go!', e.s.cx, 4.4, e.s.cz, e.s.side); break;
+        case 'feint': { const L = []; if (e.q) for (const s of e.q) L.push(s); for (const s of L) this.dust(s.cx, s.cz, 5, 1.3); break; }
+        case 'turned': this.say('Turn!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4, e.s.cz, e.s.side); break;
         case 'around2': this.say('Around!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4.6, e.s.cz, e.s.side); break;
-        case 'mad': this.say('Panic!', e.s.cx, 6, e.s.cz, 2 + e.s.side, 1); sfx('roar', e.s.cx); break;
+        case 'mad': this.say('Panic!', e.s.cx, 6, e.s.cz, 2 + e.s.side, 1); break;
         case 'blind': this.say('No clear shot', e.s.cx, 4, e.s.cz, 2 + e.s.side); break;
-        case 'fallen': this.say(TX`${e.s.side ? e.s.u.title : e.s.u.name} has fallen!`, e.s.cx, 5, e.s.cz, 2 + e.s.side, 1); this.shake = .8; sfx('boom', e.s.cx); break;
+        case 'fallen': this.say(TX`${e.s.side ? e.s.u.title : e.s.u.name} has fallen!`, e.s.cx, 5, e.s.cz, 2 + e.s.side, 1); this.shake = .8; break;
         case 'flagdown': this.say('The flag is down', e.s.cx, 5, e.s.cz, 2 + e.s.side); break;
-        case 'stomp': this.ring(3, e.x, e.z, 3.6, [1, .96, .85], .4, .9); this.dust(e.x, e.z, 4, 1.2); this.shake = Math.min(1, this.shake + .12); sfx('thud', e.x); break;
-        case 'boom': this.ring(3, e.x, e.z, 5.4, [1, .95, .8], .5, 1); this.ring(4, e.x, e.z, 2.8, [.25, .2, .18], 9, .5); this.dust(e.x, e.z, 11, 1.9); for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 5; this.part(4, e.x, y + .6, e.z, .18 + Math.random() * .16, [.42, .36, .34], .8, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 5 + Math.random() * 5, g: 16 }); } this.shake = Math.min(1, this.shake + .55); if (e.n > 4) this.say(e.n + ' hit!', e.x, y + 4, e.z, 4, 1); sfx('boom', e.x); break;
+        case 'stomp': this.ring(3, e.x, e.z, 3.6, [1, .96, .85], .4, .9); this.dust(e.x, e.z, 4, 1.2); this.shake = Math.min(1, this.shake + .12); break;
+        case 'boom': this.ring(3, e.x, e.z, 5.4, [1, .95, .8], .5, 1); this.ring(4, e.x, e.z, 2.8, [.25, .2, .18], 9, .5); this.dust(e.x, e.z, 11, 1.9); for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 5; this.part(4, e.x, y + .6, e.z, .18 + Math.random() * .16, [.42, .36, .34], .8, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 5 + Math.random() * 5, g: 16 }); } this.shake = Math.min(1, this.shake + .55); if (e.n > 4) this.say(e.n + ' hit!', e.x, y + 4, e.z, 4, 1); break;
         case 'stick': if (this.stuck.length > 130) this.stuck.splice(0, 20); this.stuck.push({ id: e.id, x: e.x, y: y + .35, z: e.z, yaw: Math.atan2(e.dx, e.dz), t: 0 }); break;
-        case 'shoot': sfx({ stone: 'fling', bolt: 'snap', jav: 'throw', pot: 'throw', ball: 'bang' }[e.kind] || 'twang', e.x); if (e.kind === 'stone') this.dust(e.x, e.z, 4, 1.2);
+        case 'shoot': if (e.kind === 'stone') this.dust(e.x, e.z, 4, 1.2);
           if (e.kind === 'ball') { const a = Math.sin(e.yaw), b = Math.cos(e.yaw); this.part(1, e.x + a * 2.2, e.y, e.z + b * 2.2, .95, [1, .8, .2], .14, { r: Math.random() * 3 }); for (let i = 0; i < 3; i++) this.part(0, e.x + a * (2.2 + i * .5), e.y + .1, e.z + b * (2.2 + i * .5), .55 + Math.random() * .4, [.95, .95, .98], 1.5 + Math.random() * .8, { vx: a * 2.2 + .5, vz: b * 2.2, vy: .7 + Math.random() * .5, a: .8, gr: 1.3 }); } break;
-        case 'flames': this.ring(4, e.x, e.z, 2.3, [.4, .4, .45], 11, .4); for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2.4; this.part(0, e.x, y + .7, e.z, .7 + Math.random() * .6, [.62, .62, .68], .9 + Math.random() * .4, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1.6, a: .85, gr: 1.3 }); } sfx('whoof', e.x); break;
-        case 'salvo': this.say('Rockets!', e.x, y + 5, e.z, e.s.side, 1); this.shake = Math.min(1, this.shake + .35); for (let i = 0; i < 12; i++) this.part(0, e.x + (Math.random() - .5) * 3, y + 1.6, e.z + (Math.random() - .5) * 3, .9 + Math.random() * .7, [.95, .94, .97], 2 + Math.random(), { vx: (Math.random() - .5) * 3, vz: (Math.random() - .5) * 3, vy: 1.2, a: .85, gr: 1.6 }); for (let i = 0; i < 4; i++) setTimeout(() => sfx('whoosh', e.x), i * 420); break;
-        case 'pop': this.part(1, e.x, y + .7, e.z, .8, [1, .75, .2], .18, { r: Math.random() * 3 }); if (Math.random() < .5) this.part(0, e.x, y + .6, e.z, .5, [.9, .88, .9], .6, { vy: 1, a: .7, gr: 1 }); sfx('pop', e.x); break;
+        case 'flames': this.ring(4, e.x, e.z, 2.3, [.4, .4, .45], 11, .4); for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2.4; this.part(0, e.x, y + .7, e.z, .7 + Math.random() * .6, [.62, .62, .68], .9 + Math.random() * .4, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1.6, a: .85, gr: 1.3 }); } break;
+        case 'salvo': this.say('Rockets!', e.x, y + 5, e.z, e.s.side, 1); this.shake = Math.min(1, this.shake + .35); for (let i = 0; i < 12; i++) this.part(0, e.x + (Math.random() - .5) * 3, y + 1.6, e.z + (Math.random() - .5) * 3, .9 + Math.random() * .7, [.95, .94, .97], 2 + Math.random(), { vx: (Math.random() - .5) * 3, vz: (Math.random() - .5) * 3, vy: 1.2, a: .85, gr: 1.6 }); break;
+        case 'pop': this.part(1, e.x, y + .7, e.z, .8, [1, .75, .2], .18, { r: Math.random() * 3 }); if (Math.random() < .5) this.part(0, e.x, y + .6, e.z, .5, [.9, .88, .9], .6, { vy: 1, a: .7, gr: 1 }); break;
         case 'pin': if (e.s.pins === Math.ceil(e.s.n0 * .45)) this.say('Shields pinned!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4, e.s.cz, 1 - e.s.side); break;
-        case 'stink': this.say('That smell!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 5, e.s.cz, 2 + e.s.side); for (let i = 0; i < 5; i++) this.part(0, e.s.cx + (Math.random() - .5) * 4, 2.4, e.s.cz + (Math.random() - .5) * 4, .5, [.72, .82, .42], 1.1, { vy: 1, a: .7, gr: 1 }); sfx('neigh', e.s.cx); break;
-        case 'jump': this.say(e.s.u.beast ? 'It shies!' : 'They shy!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + (e.s.u.beast ? 6.6 : 5), e.s.cz, 2 + e.s.side); sfx(e.s.u.beast ? 'roar' : 'neigh', e.s.cx); break;
-        case 'crash': this.dust(e.x, e.z, 5, 1.3); this.part(1, e.x, y + 1.4, e.z, 1.2, [1, .9, .5], .25, { r: Math.random() * 3 }); this.shake = Math.min(1, this.shake + .1); sfx('slam', e.x); break;
+        case 'stink': this.say('That smell!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 5, e.s.cz, 2 + e.s.side); for (let i = 0; i < 5; i++) this.part(0, e.s.cx + (Math.random() - .5) * 4, 2.4, e.s.cz + (Math.random() - .5) * 4, .5, [.72, .82, .42], 1.1, { vy: 1, a: .7, gr: 1 }); break;
+        case 'jump': this.say(e.s.u.beast ? 'It shies!' : 'They shy!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + (e.s.u.beast ? 6.6 : 5), e.s.cz, 2 + e.s.side); break;
+        case 'crash': this.dust(e.x, e.z, 5, 1.3); this.part(1, e.x, y + 1.4, e.z, 1.2, [1, .9, .5], .25, { r: Math.random() * 3 }); this.shake = Math.min(1, this.shake + .1); break;
         case 'heal': this.part(8, e.x, y + 2.9, e.z, .34, [.2, .78, .36], .8, { vy: 1.1 }); break;
         case 'stand': this.part(5, e.x, y + 1.2, e.z, 1.7, [.75, 1, .8], .5); for (let i = 0; i < 3; i++) this.part(8, e.x + (i - 1) * .7, y + 2.2 + (i % 2) * .5, e.z, .36, [.2, .78, .36], .9, { vy: 1.3 }); this.say('Back on his feet!', e.x, y + 4, e.z, e.side); break;
         case 'skill': if (e.skill === 'rain') this.ring(5, e.x, e.z, 7, [1, 1, 1], 3.4, .9); break;
