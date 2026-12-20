@@ -24,7 +24,7 @@ const Save = (() => {
       for (const q of x.forms[k].slice(0, 28)) { if (!q || !has(U, q.t) || U[q.t].hidden) continue; const c = num(q.c, 0, 6, -1), r = num(q.r, 0, 3, -1), at = c + ',' + r; if (c < 0 || r < 0 || used.has(at)) continue; used.add(at); f.push({ t: q.t, c, r, o: ordersFor(q.t).includes(q.o) ? q.o : U[q.t].order || 'advance' }); }
       if (f.length) s.forms[k] = f;
     }
-    s.snd = x.snd === 0 ? 0 : 1; if (x.lang === 'en' || x.lang === 'fr') s.lang = x.lang; if (CMDS.includes(x.cmd)) s.cmd = x.cmd; s.seen = num(x.seen, 1, LEVELS.length, 1); s.at = num(x.at, 0, 9e15, 0);
+    s.snd = x.snd === 0 ? 0 : 1; if (x.lang === 'en' || x.lang === 'fr') s.lang = x.lang; if (typeof x.dev === 'string' && /^[0-9a-f]{64}$/.test(x.dev)) s.dev = x.dev; if (CMDS.includes(x.cmd)) s.cmd = x.cmd; s.seen = num(x.seen, 1, LEVELS.length, 1); s.at = num(x.at, 0, 9e15, 0);
     const gold = v => [800, 1200, 1600, 2000].includes(v) ? v : 1200, q = x.quick || {}, d = x.duel || {};
     s.quick = { gold: gold(q.gold), foe: num(q.foe, 0, 2, 1), land: num(q.land, 0, 5, 0), see: num(q.see, 0, 2, 0) }; s.duel = { gold: gold(d.gold), land: num(d.land, 0, 5, 0) };
     if (!s.at && (Object.keys(s.stars).length || Object.keys(s.forms).length)) s.at = 1; // saved by the first version, which kept no time
@@ -37,7 +37,7 @@ const Save = (() => {
     for (const l of LEVELS) { const v = Math.max(a.stars[l.n] || 0, b.stars[l.n] || 0); if (v) s.stars[l.n] = v; }
     for (const k of Object.keys(o.more || {})) (s.more = s.more || {})[k] = Math.max(s.more[k] || 0, o.more[k]);
     s.forms = Object.assign({}, o.forms, n.forms); if (tie) for (const k of Object.keys(o.forms)) if (n.forms[k] && text(o.forms[k]) > text(n.forms[k])) s.forms[k] = o.forms[k];
-    s.forms = JSON.parse(JSON.stringify(s.forms)); s.seen = Math.max(a.seen, b.seen); if (!s.lang && o.lang) s.lang = o.lang; return s;
+    s.forms = JSON.parse(JSON.stringify(s.forms)); s.seen = Math.max(a.seen, b.seen); if (!s.lang && o.lang) s.lang = o.lang; if (!s.dev && o.dev) s.dev = o.dev; return s;
   };
 
   /* the whole save as a short text, for a link or a note: only letters, digits, - and _ , with a check at the end */
@@ -57,12 +57,12 @@ const Save = (() => {
 
   const here = () => { try { return clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return fresh(); } };
   const copy = () => { try { localStorage.setItem(KEY, JSON.stringify(api.data)); } catch { } };
-  const take = s => { const d = api.data; for (const k of ['stars', 'forms']) { for (const n of Object.keys(d[k])) delete d[k][n]; Object.assign(d[k], s[k]); } Object.assign(d.quick, s.quick); Object.assign(d.duel, s.duel); d.snd = s.snd; if (s.lang) d.lang = s.lang; d.cmd = s.cmd; d.seen = s.seen; d.at = s.at; if (s.more) d.more = s.more; else delete d.more; };
+  const take = s => { const d = api.data; for (const k of ['stars', 'forms']) { for (const n of Object.keys(d[k])) delete d[k][n]; Object.assign(d[k], s[k]); } Object.assign(d.quick, s.quick); Object.assign(d.duel, s.duel); d.snd = s.snd; if (s.lang) d.lang = s.lang; if (s.dev) d.dev = s.dev; d.cmd = s.cmd; d.seen = s.seen; d.at = s.at; if (s.more) d.more = s.more; else delete d.more; };
 
   /* state: load (asking), ok (stored), busy (storing), slow (no answer, still trying), off (no account storage in this view) */
   const wait = ms => new Promise(r => setTimeout(r, ms)), limit = (p, ms) => Promise.race([p, wait(ms).then(() => { throw { code: 'unavailable' }; })]), DEAD = ['invalid_argument', 'quota_exceeded', 'not_granted', 'capability_disabled', 'capability_removed', 'revoked', 'transform_error'];
   let ref = null, open = false, sent = '', busy = false, again = false, tries = 0, tell = () => { }, go;
-  const api = { data: here(), state: 'load', where: !WEB ? 'claude' : APP ? 'app' : IOS ? 'safari' : 'web', ready: new Promise(r => { go = r; }) };
+  const api = { data: here(), state: 'load', where: !WEB ? 'claude' : APP ? 'app' : IOS ? 'safari' : 'web', ios: IOS, ready: new Promise(r => { go = r; }) };
   const mark = (st, changed) => { api.state = st; if (st !== 'load') go(); tell(st, !!changed); };
 
   /* one write at a time, only when something changed, and never before the store has told us what it holds */

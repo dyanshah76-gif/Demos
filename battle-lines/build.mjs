@@ -12,6 +12,7 @@ const claude = `<meta name="claude:search" content="Battle Lines is a strategy w
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@500;700;800&display=swap">`;
 const face = (n, w, f) => `@font-face{font-family:"${n}";font-weight:${w};font-display:swap;src:url(fonts/${f}.woff2) format("woff2")}`;
+// No apple-mobile-web-app-status-bar-style: with "black-translucent" iPhones draw the page in one place and feel fingers in another (WebKit 301108), and Apple has given it up.
 // No web manifest on iPhones: with one, a Home Screen icon would open its start address and forget the progress in this page's address.
 const web = `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="${about}">
@@ -26,7 +27,6 @@ const web = `<meta name="viewport" content="width=device-width, initial-scale=1,
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Battle Lines">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#171326">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">

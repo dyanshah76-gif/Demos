@@ -152,6 +152,33 @@ put('no', mix(.3, (rate(cut(rec(WD[6])), .62), 0, 1), (rate(cut(rec(WD[12])), .6
 # the weather
 for i, (f, t0) in enumerate((('thunder_10', None), ('thunder_11', None))): x = rec(f'ambient/weather/{f}'); put('thunder', lo(cut(x, dur=5.2, fade=2.4), 5200), dry=True, dur=5.2)
 
+# the dragon: lions and elephants, slowed down and laid over each other, in a huge space. Wind and spears for his wings, camp fires for his breath,
+# falling buildings for his weight. Thrown like the rest: by the thousand, and the one kept that sounds most like a living thing (and least like a drum)
+def hall(x, T, g, s):
+    r = np.random.default_rng(int(s)); n = int(T * SR); h = r.normal(size=n) * 10 ** (-3 * np.arange(n) / n) * np.minimum(1, np.arange(n) / (.02 * SR)); h = lo(hi(h, 160), 2600); h /= np.sqrt((h ** 2).sum()); y = np.concatenate([x, np.zeros(int(T * .6 * SR))]); w = fftconvolve(y, h)[:len(y)]; return y + w * g * np.abs(x).max() / (np.abs(w).max() + 1e-9)
+def rough(x, k): return np.tanh(norm(x) * k) / np.tanh(k)
+def swell(n, a, h, r): t = np.arange(n) / SR; return np.clip(t / a, 0, 1) * np.clip((a + h + r - t) / r, 0, 1) ** 1.4
+def throat(a, ra, b, rb, c, rc, dur, k, w, th, ti, sd, g2, g3, hp, cry=0):
+    x, y, z = [cut(rec(f'actor/fauna/{n}')) for n in (a, b, c)]; t = norm(lo(cut(rec(f'ambient/weather/thunder_1{ti}'), dur=dur), 420))
+    L = [(rough(rate(x, ra), k), 0, 1), (rough(rate(x, ra * .76), k), .03, .55), (rate(y, rb), .05, g2), (rough(lo(rate(z, rc), 3200), 1.6), .08, g3), (t, 0, th)]
+    if cry: L.append((hi(rate(cut(rec('actor/fauna/animal/elephant_attack2')), .7), 500), .12, cry))
+    return hall(hi(mix(dur, *L), hp) * swell(int(dur * SR), .05, dur * .6, dur * .38), 1.8, w, sd)
+def breath(a, b, c, ra, rb, rw, ga, gb, gw, gc, k, hp, att, w, dur=2.3):
+    n = int(dur * SR); f, g = [rate(rec(f'attack/fire/sp_{[11, 13, 15, 16, 17, 18, 19][i]}'), r)[:n] for i, r in ((a, ra), (b, rb))]; d = lo(hi(rate(rec('ambient/weather/windgust_11'), rw), 220), 3600)[int(.5 * SR):][:n]; q = hi(rate(rec(f'attack/fire/c_{[11, 12, 13, 14, 15, 16, 18][c]}'), .8), 300)[:n]
+    return hall(rough(mix(dur, (norm(hi(f, hp)), 0, ga), (norm(hi(g, hp * 1.6)), 0, gb), (norm(d), 0, gw), (norm(q), 0, gc)), k) * swell(n, att, dur * .55, dur * .36), 1.1, w, 4)
+def stroke(a, t0, ra, rj, f, gj, gg, dur, att, hp, j):
+    n = int(dur * SR); v = rec(f'attack/weapon/jav_attack_0{[1, 3, 4, 5, 6][a]}'); x = lo(hi(rate(rec('ambient/weather/windgust_11')[int(t0 * SR):int((t0 + 1.4) * SR)], ra), hp), f)[:n]; t = np.arange(len(x)) / SR; x = norm(x) * np.clip(t / att, 0, 1) ** 1.5 * np.clip((dur - t) / (dur - att), 0, 1) ** 1.8
+    s = lo(hi(rate(cut(v, t0=0, dur=.6, fade=.2), rj), 180), f * 1.5)[:n]; s = norm(s) * np.clip(np.arange(len(s)) / SR / .06, 0, 1); return mix(dur + .1, (x, 0, 1), (s, att * .4, gj), (norm(hi(rate(cut(rec(f'actor/singlesteps/fs_grass{j + 2}'), dur=.3), .5), 250)), att * .7, gg))
+def impact(a, b, c, ra, rb, rc, gb, gc, gr, w, sd):
+    q = lambda i: rec(f'attack/impact/siegeprojectilehit_0{i + 1}'); z = lo(cut(rate(rec(['attack/siege/ram_attack_order', 'attack/siege/ram_attack'][c]), rc), dur=.6, fade=.45), 800)
+    return hall(mix(2.1, (norm(cut(rec(f'attack/destruction/building_collapse_large_0{a + 1}'), dur=1.9, fade=1.1)), .02, gr), (norm(cut(rate(q(b), ra), dur=1.1, fade=.7)), 0, 1), (norm(z), 0, gc), (norm(hi(cut(rate(q((b + 2) % 4), rb), dur=.9, fade=.6), 250)), .03, gb)), 1.3, w, sd)
+A1, A2, L2, L3, T3, T2, E1 = 'animal/lion_attack1', 'animal/lion_attack2', 'attack/lion2', 'attack/lion3', 'animal/elephant_attack3', 'animal/elephant_attack2', 'animal/elephant_trained1'
+put('drg_roar', throat(A2, .678, L2, .909, E1, .942, 3.167, 1.88, .292, .219, 0, 4, .495, .896, 65.5), dry=True)
+for q in ((T2, .823, T3, .816, A1, .58, 2.062, 3.994, .216, .184, 0, 54, .758, .266, 168.5, .24), (A2, .606, L2, .62, E1, .781, 2.458, 1.548, .212, .255, 1, 4, .725, .592, 126.7, .124), (L2, .932, E1, .636, L3, .785, 2.144, 2.741, .357, .022, 1, 34, .629, .471, 196.7)): put('drg_call', throat(*q), dry=True)
+for q in ((4, 1, 3, 1.495, 1.064, .573, .786, .739, .982, .359, 1.751, 237.4, .234, .272), (2, 0, 0, 1.814, 1.669, .658, .607, .379, .969, .746, 2.729, 117.3, .214, .199), (0, 5, 1, 1.632, 1.089, .662, .749, .571, .972, .462, 2.196, 112.1, .232, .268)): put('drg_fire', breath(*q), dry=True)
+for q in ((2, 1.474, .7, .736, 1308, .911, .001, .837, .161, 379.6, 3), (0, .32, .686, .509, 1850, .996, .013, .756, .109, 196.9, 3), (1, 2.02, .927, .477, 1894, .4, .024, .778, .199, 279.4, 0)): put('drg_wing', stroke(*q), dry=True)
+for q in ((0, 3, 0, .56, .714, .485, .44, .499, .493, .13, 23), (0, 3, 0, .591, .629, .784, .667, .694, .315, .408, 6), (0, 1, 1, .59, .809, .637, .756, .557, .489, .321, 19)): put('drg_slam', impact(*q), dry=True)
+
 # ---------------------------------------------------------------- beds: long sounds that go round without a seam
 def ring(L):
     n = int(L * SR); return np.zeros((2, n))
@@ -227,13 +254,19 @@ def weather(L, f, at, lowcut, top):  # a piece of a long recording, its end laid
     b = ring(L); n = b.shape[1]; v = int(2 * SR); w = np.linspace(0, 1, v); y = lo(hi(rec(f), lowcut), top)
     for c in (0, 1): s = y[int(at[c] * SR):int(at[c] * SR) + n + v].copy(); s[:v] = s[:v] * np.sqrt(w) + s[n:n + v] * np.sqrt(1 - w); b[c] += s[:n]
     return b
+def embers(L):  # burning ground: two camp fires, and the roar of the flames under them
+    b = ring(L); n = b.shape[1]; f = int(.8 * SR); w = np.linspace(0, 1, f)
+    def turn(x, a): s = x[int(a * SR):][:n + f].copy(); s[:f] = s[:f] * np.sqrt(w) + s[n:n + f] * np.sqrt(1 - w); return s[:n]
+    for k, r, at, g, p, top in ((18, 1., .43, .83, -.7, 8500), (11, 1.03, .08, .73, .6, 7900)): lay(b, turn(norm(lo(hi(rate(rec(f'attack/fire/c_{k}'), r), 180), top)), at), 0, g, p)
+    for k, r, p in ((18, 1.14, -.3), (17, 1.05, .3)): lay(b, turn(norm(lo(hi(rate(rec(f'attack/fire/sp_{k}'), r), 250), 3000)), .02), 0, .5, p)
+    return b
 BED = {}
-for k, n, f in (('few', 186, lambda: fight(8, 2.14, 1.07, .68, .52, .21, .08, .86, .35, .24)), ('many', 861570, lambda: melee(8, 1.486, 1.765, 20.87, 1.048, .194, .469, .594, .434, 3.945, .929)), ('men', 55, lambda: crowd(10, 18.4)), ('feet', 22, lambda: feet(6.4, 5, 12)), ('hooves', 16, lambda: hooves(6.4, 10)), ('field', 1, lambda: nature(12)), ('wet', 1, lambda: weather(10, 'ambient/weather/rain_11', (20, 61), 180, 9000)), ('gale', 1, lambda: weather(12, 'ambient/weather/windstorm_11', (8, 90), 140, 6000))): seed(n); BED[k] = f()
+for k, n, f in (('few', 186, lambda: fight(8, 2.14, 1.07, .68, .52, .21, .08, .86, .35, .24)), ('many', 861570, lambda: melee(8, 1.486, 1.765, 20.87, 1.048, .194, .469, .594, .434, 3.945, .929)), ('men', 55, lambda: crowd(10, 18.4)), ('feet', 22, lambda: feet(6.4, 5, 12)), ('hooves', 16, lambda: hooves(6.4, 10)), ('field', 1, lambda: nature(12)), ('wet', 1, lambda: weather(10, 'ambient/weather/rain_11', (20, 61), 180, 9000)), ('gale', 1, lambda: weather(12, 'ambient/weather/windstorm_11', (8, 90), 140, 6000)), ('blaze', 1, lambda: embers(3.4))): seed(n); BED[k] = f()
 
 # ---------------------------------------------------------------- loudness, files, map
 def loud(x):  # rough ear weighting: what the ear hears most counts most
     y = hi(x, 200); y = y + bell(y, 2500, .7, 5) - y; w = int(.05 * SR); e = np.convolve(y ** 2, np.ones(w) / w, 'same'); return 10 * np.log10(np.max(e) + 1e-9)
-WANT = {'thunder': -14, 'arrowdirt': -19, 'tap': -19, 'place': -15, 'no': -17, 'throw': -17, 'sling': -16, 'growl': -14, 'arrowhit': -13, 'bow': -13, 'quake': -11}
+WANT = {'thunder': -14, 'arrowdirt': -19, 'tap': -19, 'place': -15, 'no': -17, 'throw': -17, 'sling': -16, 'growl': -14, 'arrowhit': -13, 'bow': -13, 'quake': -11, 'drg_roar': -8, 'drg_call': -9, 'drg_slam': -9, 'drg_wing': -13}
 meta = {}; sprite = [np.zeros(int(.25 * SR))]; at = .25
 click = int(.1 * SR); sprite[0][click:click + 12] = .95  # a mark: every phone's decoder starts a little earlier or later, this tells how much
 for k, L in OUT.items():

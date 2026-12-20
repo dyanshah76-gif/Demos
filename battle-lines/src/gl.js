@@ -75,6 +75,14 @@ void main(){
   vec3 p=aP,n=aN,o=aO; int b=int(aC.y+.5),k=int(aC.x+.5);
   float ph=iB.x,wa=iB.y,at=iB.z,gd=iB.w,aim=iD.x,sd=iD.y,pan=iD.z,ch=iD.w;
   if(uAct==100){ rx(p,iB.x);rx(n,iB.x);rx(o,iB.x); } // arrows and stones: pitch only
+  else if(uAct==10){ // the dragon. ph flap, wa how strong, at pitch, gd folded, iC.x height, aim neck (1 down, -1 up), pan roll, ch legs out
+    if(b==41){ float s=p.x<0.?-1.:1.,r=max(abs(p.x)-1.,0.),e=1.-gd; float an=e*(wa*(.72*sin(ph)+.1)+wa*.075*r*sin(ph-1.15)+.1-.012*r)+gd*.34,fo=gd*1.24,rr=r*(1.-.44*gd); // skin and bones bend more the further out they are
+      float zz=p.z*(1.-.5*gd),q=rr*cos(fo); p=vec3(s*(min(abs(p.x),1.)+q*cos(an)),p.y+q*sin(an)+rr*.12*gd,zz-rr*sin(fo)); float nx=n.x*s,ox=o.x*s; n=vec3(s*(nx*cos(an)-n.y*sin(an)),nx*sin(an)+n.y*cos(an),n.z); o=vec3(s*(ox*cos(an)-o.y*sin(an)),ox*sin(an)+o.y*cos(an),o.z); }
+    else if(b==42){ float l=clamp((p.z-2.6)/4.2,0.,1.); vec3 c=vec3(0.,3.2,2.5); p-=c; float a=(aim>0.?aim*.62:aim*.58)*l+.04*sin(uT*1.7),y=.16*sin(uT*1.1+1.)*l*(1.-abs(aim)*.7); rx(p,a);rx(n,a);rx(o,a); ry(p,y);ry(n,y);ry(o,y); p+=c; p.z+=max(aim,0.)*.5*l; }
+    else if(b==43){ float l=max(-p.z-3.,0.); p.x+=sin(uT*2.1-l*.5)*l*(.07+.05*ch); p.y+=l*(.05*sin(uT*1.6-l*.4)+.05*wa*sin(ph-1.6-l*.3)+.02-.17*gd*ch)+ch*gd*.12*l*l*.09; }
+    else if(b==44||b==45){ p-=aV; float a=(1.-ch)*(b==44?1.25:1.05); rx(p,a);rx(n,a);rx(o,a); p+=aV; }
+    vec3 c=vec3(0.,2.7,0.); p-=c; rx(p,at);rx(n,at);rx(o,at); rz(p,pan);rz(n,pan);rz(o,pan); p+=c; p.y+=iC.x-.34*sin(ph)*wa+.03*sin(uT*1.9)*(1.-wa);
+  }
   else{
     float wu=smoothstep(0.,.26,at),st=smoothstep(.26,.4,at),rc=1.-smoothstep(.58,1.,at); if(at<=0.){wu=0.;st=0.;rc=0.;}
     bool rider=b>=14&&b<=18; int q=rider?(b==14?0:b==15?3:b==16?4:b==17?5:6):b; float bob=0.;
@@ -206,6 +214,7 @@ void main(){
     else if(k==3){float e=smoothstep(t,t-.08,r)*smoothstep(t-.34*(1.-t)-.02,t-.02,r);a=e*vC.a*(1.-t*t);}                           // shock wave
     else if(k==4){float n=ns(u*6.+vB.x*9.);a=smoothstep(.85,.75,r+n*.4)*vC.a;}                                                     // scorch
     else if(k==5){float e=smoothstep(.06+w,.06,abs(r-.92)),x=min(abs(u.x),abs(u.y));e=max(e,step(x,.035)*step(.55,r)*step(r,1.));float p=fract(uT*1.4);e=max(e,smoothstep(.05,.0,abs(r-.9*(1.-p)))*p);a=e*vC.a+smoothstep(.92,.9,r)*.16;} // aim mark
+    else if(k==7){float n=ns(u*2.3+vec2(vB.x*9.,-uT*1.9)),m=ns(u*5.+vec2(uT*1.3,vB.x*5.-uT*2.6)),R=.78-.34*n;float f=smoothstep(R,R-.03,r);vec3 fc=mix(vec3(.86,.2,.05),vec3(1.,.52,.1),step(R-.2,r+.16-m*.34)<.5?1.:0.);fc=mix(fc,vec3(1.,.86,.36),step(r+m*.42,R-.34));float gl=smoothstep(1.,.35,r)*.42;a=max(f*vC.a,gl*vC.a);c=mix(vec3(1.,.42,.08),mix(vec3(.12,.07,.09),fc,smoothstep(R,R-.1,r)),f);} // burning ground, with its light around it
     else if(k==6){float n=ns(u*2.6+vec2(vB.x*7.+uT*.25,uT*.18)),R=1.-.3*n;a=smoothstep(R,R-.4,r)*vC.a*.72;c=mix(vec3(.52,.52,.58),vec3(.8,.8,.85),step(.5,ns(u*3.+vec2(uT*.3,vB.x*3.))));} // smoke on the ground
   }else{
     if(k==0){float n=.12*ns(u*3.+vB.x*5.);float R=.95*(1.-t*t);a=smoothstep(R,R-.05,r+n);c=mix(c*.8,c,step(-.15,u.y-u.x*.4));a*=vC.a;}        // dust puff
@@ -215,6 +224,8 @@ void main(){
     else if(k==4){a=smoothstep(1.,.9,r)*vC.a*(1.-t);}                                                                          // dot
     else if(k==5){float e=smoothstep(.1,.0,abs(r-t))*(1.-t);a=e*vC.a;}                                                          // ring in the air
     else if(k==6){vec2 q=abs(u);a=step(q.x+q.y*.5,.8)*vC.a*(1.-smoothstep(.85,1.,t));}                                         // leaf, petal, snow
+    else if(k==7){vec2 q=u;q.y+=.25;q.x*=1.25+.55*q.y;float n=ns(q*vec2(2.2,1.6)+vec2(vB.x*9.,-t*3.2)),l=length(q*vec2(1.,.82))+n*.42;float R=.98*(1.-t*t*.75);a=smoothstep(R,R-.06,l);c=mix(vec3(1.,.93,.56),vec3(1.,.62,.14),smoothstep(R*.42,R*.46,l+t*.34));c=mix(c,vec3(.9,.25,.06),smoothstep(R*.7,R*.74,l+t*.3));c=mix(c,vec3(.2,.13,.16),smoothstep(.55,.95,t)*.9);a*=vC.a*(1.-smoothstep(.72,1.,t));} // a flame
+    else if(k==9){float g=smoothstep(1.,0.,r);a=g*g*vC.a*(1.-t*t);} // soft light
     else if(k==8){float d=max(abs(u.y+abs(u.x)*.9-.35)-.3,abs(u.x)-.8);a=smoothstep(.03,-.03,d)*(1.-t*t*t);c=mix(vec3(1.),c,smoothstep(-.1,-.15,d));} // a small arrow pointing up
   }
   if(a<.01)discard; O=vec4(c,a);

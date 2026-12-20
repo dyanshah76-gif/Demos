@@ -26,10 +26,11 @@ const inSpot = (list, x, z) => { for (const o of list || []) { const dx = (x - o
    "reserve" is the old name of "tadvance" and stays in every save. */
 const readOrder = o => { if (o === 'reserve') return { w: 't', o: 'advance', way: '' }; const m = /^([tm]?)(advance|hold|flank|lead|guard)([lr]?)$/.exec(o || ''); return m ? { w: m[1], o: m[2], way: m[3] } : { w: '', o: 'advance', way: '' }; };
 const HC = 4, HW = 18, HH = 28;
+const WYRM = ['x', 'z', 'h', 'yaw', 'pitch', 'roll', 'ph', 'wa', 'fold', 'legs', 'neck'];
 
 class Battle {
   constructor({ armies, land = {}, seed = 1, auto = [false, true], feint, mod = {} }) {
-    this.R = rng(seed); this.t = 0; this.tick = 0; this.sq = []; this.men = []; this.pr = []; this.ev = []; this.rains = []; this.q = []; this.fires = []; this.salvos = []; this.stakes = [];
+    this.R = rng(seed); this.t = 0; this.tick = 0; this.sq = []; this.men = []; this.pr = []; this.ev = []; this.rains = []; this.q = []; this.fires = []; this.salvos = []; this.stakes = []; this.drgs = []; this.flames = [];
     this.land = land; this.over = null; this.blood = 0; this.mod = mod; this.hw = land.pass || F.hw; this.wind = mod.wind ? mod.wind[0][1] : 0; this.gust = 0;
     this.later = (mod.later || []).map(g => Object.assign({}, g, { cost: g.squads.reduce((n, q) => n + (U[q.t].cost || 180), 0) })).sort((a, b) => a.t - b.t);
     this.gs = new Int32Array(HW * HH + 2); this.gm = []; this.gc = new Int32Array(0); // the field cut into squares: who stands where
@@ -42,7 +43,7 @@ class Battle {
   }
 
   add(sd, { t, c, r, o, i: uid, w }, spot) { // w: the second at which they are ready. spot: [x, z, yaw] for squads that do not start on a square
-    const u = U[t], [x, z] = spot || cellXZ(sd, c, r), yaw = spot ? spot[2] : sd ? 0 : Math.PI;
+    const u = U[t], [x, z] = spot || cellXZ(sd, c, r), yaw = spot ? spot[2] : sd ? 0 : Math.PI; if (u.drg) { this.egg(sd, c, r); return; }
     const s = {
       id: this.sq.length, nr: this.sq.filter(q => q.side === sd).length, side: sd, t, u, c, r, o: o || u.order || 'advance', o0: o || u.order || 'advance', state: 'ok',
       ax: x, az: z, x0: x, z0: z, yaw, fwd: sd ? 1 : -1, cx: x, cz: z, vx: 0, vz: 0, men: [], n: u.men, n0: u.men, eng: 0,
@@ -110,7 +111,7 @@ class Battle {
     this.fly(dt);
     if (this.fires.length) this.burn(dt);
     if (this.salvos.length) this.barrage();
-    this.skills(dt);
+    this.skills(dt); if (this.drgs.length) { for (const d of this.drgs) this.wyrm(d, dt); if (this.flames.length) this.burning(dt); }
     if (this.tick % 10 === 0) this.check();
   }
   /* help, or a second army: they march onto the field from an edge */
@@ -416,6 +417,7 @@ class Battle {
   }
   /* foot soldiers of one line wait for the slowest squad beside them, until the enemy is near */
   pace(s) {
+    if (this.flames.length) { const x = s.cx + dSin(s.yaw) * 3, z = s.cz + dCos(s.yaw) * 3; for (const f of this.flames) if (!f.w && hyp(f.x - x, f.z - z) < f.r + 3.4) return 0; }
     if (!s.u.foot || s.nd < 11 || s.o !== 'advance' || s.u.soft) return 1;
     for (const p of this.sq) if (p.side === s.side && p !== s && p.n && p.r === s.r && p.state === 'ok' && p.o === 'advance' && p.u.foot && !p.u.soft && p.eng < .1 && Math.abs(p.c - s.c) <= 2 && (s.cz - p.cz) * s.fwd > 1.6) return .3;
     return 1;
@@ -687,19 +689,74 @@ class Battle {
     // the computer sends its reserves when the lines are locked
     if (this.tick % 15 === 0) for (const sd of [0, 1]) if (this.side[sd].auto) { const locked = this.sq.some(s => s.side === sd && s.eng > .4) ; if (locked) { this.side[sd].lockT = this.side[sd].lockT || this.t; if (this.t - this.side[sd].lockT > 4) for (const s of this.sq) if (s.side === sd) this.release(s); } }
   }
+  /* ================= the dragon =================
+     A guest from outside the rules (U.dragon). Nobody can touch him. He burns the ground, engines and wagons, and he never burns a man:
+     men run away from the fire, and the storm of his wings throws them over. d.m: what he is doing, d.t: for how long */
+  egg(side, c, r) { const [x, z] = cellXZ(side, c, r), d = { side, c, r, m: 'sit', t: 0, n: 0, v: 0, beat: 3, x, z, h: 0, yaw: side ? 0 : Math.PI, pitch: 0, roll: 0, ph: 0, wa: 0, fold: 1, legs: 1, neck: 0 }; for (const k of WYRM) d['_' + k] = d[k]; this.drgs.push(d); }
+  prey(d) { return this.sq.filter(s => s.side !== d.side && s.n && s.state !== 'rout' && !s.u.cargo); }
+  wyrm(d, dt) {
+    for (const k of WYRM) d['_' + k] = d[k]; // for the picture: where he was one step ago
+    const go = m => { d.m = m; d.t = 0; }, to = (k, v, s) => { const q = v - d[k], w = s * dt; d[k] += q > w ? w : q < -w ? -w : q; }, cry = (w, o) => this.emit('dragon', Object.assign({ w, d, x: d.x, z: d.z }, o)), up = 9.5;
+    const steer = (x, z, rate) => { const q = wrapA(dAtan(x - d.x, z - d.z) - d.yaw), w = rate * dt, k = clamp(q, -w, w); d.yaw = wrapA(d.yaw + k); to('roll', clamp(-k / dt * .34, -.85, .85), 2.6); return Math.abs(q); };
+    d.t += dt; d.fire = 0; const b0 = Math.floor(d.ph / 6.283185307); d.ph += dt * d.beat; if (d.wa > .4 && d.h > 1 && Math.floor(d.ph / 6.283185307) > b0) cry('flap');
+    if (d.m === 'sit') { if (d.t > .8) { go('wake'); cry('roar', { big: 1 }); for (const s of this.prey(d)) s.cour = Math.max(12, s.cour - 12); } }
+    else if (d.m === 'wake') { d.beat = 4.2; to('fold', 0, 2.2); to('neck', -1, 3.4); to('wa', .42, 1.6); if (d.t > 2.1) { go('rise'); cry('off'); } }
+    else if (d.m === 'rise') { d.beat = 9; to('fold', 0, 3); to('wa', 1, 4); to('neck', 0, 2.4); if (d.t > .25) to('legs', 0, 1.8); const k = clamp(d.t / 1.25, 0, 1); d.h = up * k * k * (3 - 2 * k); to('pitch', d.t < .8 ? -.4 : 0, 1.6); to('v', 15, 13); to('roll', 0, 2); if (d.t > 1.25) this.scheme(d); }
+    else if (d.m === 'near') { d.beat = 6.2; to('v', steer(d.wx, d.wz, 3.4) > .9 ? 15 : 25, 22); to('h', up, 5); to('pitch', 0, 1); to('neck', 0, 2); to('wa', .62, 2); if (hyp(d.wx - d.x, d.wz - d.z) < 6 || d.t > 3.4) { go('burn'); cry('breath'); } }
+    else if (d.m === 'burn') { // along a line in front of their men
+      const a = (d.x - d.ax) * d.ux, g = a + 8.5; d.beat = 4.4; to('wa', .34, 2); to('h', 7.2, 4); to('v', 21, 10); to('neck', g > -7 && g < d.L + 3 ? 1 : 0, 4.5); to('pitch', .1, .8); steer(d.x + d.ux * 9, d.az, 3.4); d.fire = g > -4 && g < d.L + 2 ? 1 : 0;
+      while (d.nf <= g && d.nf <= d.L) { this.blaze1(d.ax + d.ux * d.nf, d.az + (this.R() - .5) * 1.6, d.side, 1.9 + this.R() * .7, 3.4 + this.R() * 1.5); d.nf += 2.1; } if (a > d.L + 3 || d.t > 4.5) { go('climb'); cry('flap'); }
+    } else if (d.m === 'climb') { d.beat = 7.5; to('wa', .85, 3); to('neck', 0, 3); to('h', up, 6); to('pitch', -.14, .9); to('roll', 0, 2); if (d.t > .5) this.scheme(d); }
+    else if (d.m === 'dive') { // down among them
+      const D = hyp(d.wx - d.x, d.wz - d.z); d.beat = 5; to('v', steer(d.wx, d.wz, D > 9 ? 4.2 : 2.4) > .8 ? 12 : 27, 34); if (D < 19) { to('h', Math.max(0, (D - 2) * .52), 30); to('pitch', D > 7 ? .34 : -.3, 4); to('wa', D > 8 ? .12 : 1, 5); to('fold', D > 8 ? .34 : 0, 4); to('legs', D < 12 ? 1 : 0, 4); to('neck', .35, 3); }
+      if (D < 2.6 || d.t > 4.2) { d.h = 0; d.v = 0; go('stand'); d.k = 0; cry('slam'); this.storm(d, 7.2, 15); }
+    } else if (d.m === 'stand') { // he strikes with the tail, and shouts once more
+      d.v = 0; to('roll', 0, 4); to('pitch', 0, 3); to('fold', 0, 5); to('legs', 1, 5); to('wa', .55, 3); d.beat = 6; to('neck', d.t > .45 && d.t < 1.7 ? -1 : 0, 5); const f = this.prey(d).sort((a, b) => hyp(a.cx - d.x, a.cz - d.z) - hyp(b.cx - d.x, b.cz - d.z))[0]; if (f) { const q = wrapA(dAtan(f.cx - d.x, f.cz - d.z) - d.yaw); d.yaw = wrapA(d.yaw + clamp(q, -2.2 * dt, 2.2 * dt)); }
+      if (d.k === 0 && d.t > .5) { d.k = 1; cry('roar'); } if (d.k === 1 && d.t > 1.15) { d.k = 2; cry('sweep'); this.storm(d, 8.6, 17); } if (d.t > 1.9) { if (!this.over && this.prey(d).length) { go('rise'); cry('off'); } else go('lord'); }
+    } else if (d.m === 'home') { // nobody left: he comes down in the middle of the field
+      const D = hyp(d.wx - d.x, d.wz - d.z); steer(d.wx, d.wz, D > 8 ? 3 : 1.4); d.beat = 6; to('wa', .8, 2); to('v', clamp(D * 1.5, 5, 20), 18); if (D < 15) { to('h', Math.max(0, (D - 1.5) * .6), 12); to('legs', 1, 2); to('pitch', D > 6 ? .1 : -.25, 1.4); } if (D < 2 || d.t > 5) { d.h = 0; d.v = 0; go('lord'); cry('land'); }
+    } else if (d.m === 'lord') { d.v = 0; to('roll', 0, 3); to('pitch', 0, 2); to('legs', 1, 4); to('fold', d.t > 2.4 ? .75 : 0, 1.6); to('wa', d.t < 1 ? .5 : .16, 2); d.beat = 3; to('neck', d.t > .3 && d.t < 2 ? -1 : -.25, 3.4); if (d.t > .4 && !d.sung) { d.sung = 1; cry('roar', { last: 1 }); } if (!this.over && d.t > 2.2 && this.prey(d).length) { go('rise'); cry('off'); } }
+    d.x += dSin(d.yaw) * d.v * dt; d.z += dCos(d.yaw) * d.v * dt;
+  }
+  /* where next? A line of fire in front of those who are furthest forward, then down into the thickest crowd, and so on */
+  scheme(d) {
+    const L = this.over ? [] : this.prey(d); d.n++; d.t = 0; if (!L.length) { d.m = 'home'; d.wx = this.drgs.length < 2 ? 0 : d.side ? 11 : -11; d.wz = d.side ? 4 : -4; return; }
+    let b = null, bq = 0; for (const s of L) { let q = 0; for (const e of L) { const k = hyp(e.cx - s.cx, e.cz - s.cz); if (k < 11) q += (1 - k / 16) * e.n / e.n0; } if (q > bq) { bq = q; b = s; } }
+    if (d.n % 2 === 0 || L.length < 2) { d.m = 'dive'; d.wx = clamp(b.cx, -24, 24); d.wz = clamp(b.cz, -38, 38); return; }
+    let f = L[0]; for (const s of L) if (s.cz * s.fwd > f.cz * f.fwd) f = s; let x0 = 99, x1 = -99, z = 0, n = 0; for (const s of L) if ((f.cz - s.cz) * f.fwd < 6) { x0 = Math.min(x0, s.cx); x1 = Math.max(x1, s.cx); z += s.cz; n++; }
+    x0 = Math.max(-26, x0 - 4); x1 = Math.min(26, x1 + 4); d.ux = Math.abs(d.x - x0) < Math.abs(d.x - x1) ? 1 : -1; d.ax = d.ux > 0 ? x0 : x1; d.az = clamp(z / n + f.fwd * 2.8, -40, 40); d.L = x1 - x0; d.nf = 0; d.m = 'near'; d.wx = d.ax - d.ux * 12; d.wz = d.az;
+  }
+  /* one patch of burning ground. Squads near it run, engines and wagons burn */
+  blaze1(x, z, sd, r, T) {
+    if (this.flames.length > 70) this.flames.shift(); this.flames.push({ x, z, r, t: 0, T, k: this.R() }); this.emit('blaze', { x, z });
+    for (const s of this.sq) if (s.side !== sd && s.n && s.state !== 'rout' && !s.u.siege && !s.u.fort && hyp(s.cx - x, s.cz - z) < 8) { s.rallied = 9; this.rout(s); }
+    for (const m of this.men) if (m.side !== sd && !m.dead && !m.out && (m.u.siege || m.u.fort) && hyp(m.x - x, m.z - z) < r + 4) this.wreck(m);
+    if (this.stakes.length) this.stakes = this.stakes.filter(k => k.side === sd || hyp(k.x - x, k.z - z) > r + 3);
+  }
+  wreck(m) { this.kill(m, null, 'blaze'); this.flames.push({ x: m.x, z: m.z, r: 1.9, t: 0, T: 9, k: this.R(), w: 1 }); this.emit('wreck', { x: m.x, z: m.z }); }
+  /* the storm of his wings */
+  storm(d, R, far) {
+    for (const m of this.men) { if (m.side === d.side || m.dead || m.out) continue; const dx = m.x - d.x, dz = m.z - d.z, l = hyp(dx, dz) || .1; if (l > R) continue; if (m.u.siege || m.u.fort) { this.wreck(m); continue; } const k = (1.3 - l / R) * (m.u.mass > 4 ? .3 : 1), w = 7 + this.R() * 6; this.kill(m, null, 'gust'); m.fx = dx; m.fz = dz; m.toss = { x: dx / l * w * k, z: dz / l * w * k, y: (3 + this.R() * 4.5) * k, T: .7 + this.R() * .4 }; }
+    for (const s of this.sq) if (s.side !== d.side && s.n && s.state !== 'rout' && !s.u.siege && !s.u.fort && hyp(s.cx - d.x, s.cz - d.z) < far) { s.rallied = 9; this.rout(s); }
+  }
+  /* nobody stays in the fire, not even his own men */
+  burning(dt) {
+    for (const f of this.flames) f.t += dt; this.flames = this.flames.filter(f => f.t < f.T);
+    for (const m of this.men) { if (m.dead || m.out || m.u.fort || m.u.siege) continue; for (const f of this.flames) { const dx = m.x - f.x, dz = m.z - f.z, q = dx * dx + dz * dz, R = f.r + 1.1; if (q < R * R) { const l = Math.sqrt(q) || .1, p = Math.min(R - l, 9 * dt); m.x += dx / l * p; m.z += dz / l * p; } } }
+  }
 
   check() {
     if (this.over) return;
-    const up = [0, 1].map(sd => this.sq.some(s => s.side === sd && s.n > 0 && s.state !== 'rout' && !s.u.cargo));
+    const drg = sd => this.drgs.some(d => d.side === sd), up = [0, 1].map(sd => this.sq.some(s => s.side === sd && s.n > 0 && s.state !== 'rout' && !s.u.cargo) || drg(sd) && !drg(1 - sd));
     if (this.cart) { const k = this.cart, w = this.mod.road.to; if (k.n < 2) { this.emit('cartlost', { s: k }); this.end(1); return; } if (hyp(k.cx - w[0], k.cz - w[1]) < 3) { this.emit('through', { s: k }); this.end(0); return; } }
     if (!up[1]) { const i = this.later.findIndex(g => g.side); if (i >= 0) { this.enter(this.later.splice(i, 1)[0]); return; } } // the first army is gone: the next one comes at once
     if (!up[0] || !up[1]) { this.end(up[0] ? 0 : up[1] ? 1 : this.power(0) >= this.power(1) ? 0 : 1); return; }
     // an army that is clearly beaten leaves the field instead of dying to the last man
     const pw = [this.power(0), this.power(1)];
-    for (const sd of [0, 1]) if (this.t > 8 && pw[sd] < this.start[sd] * .22 && pw[1 - sd] > pw[sd] * 2.4) { this.emit('collapse', { side: sd }); for (const s of this.sq) if (s.side === sd && s.n && s.state !== 'rout') { s.state = 'rout'; s.routT = 0; s.shoot = false; s.rallied = 9; } this.end(1 - sd); return; }
+    for (const sd of [0, 1]) if (this.t > 8 && !drg(sd) && pw[sd] < this.start[sd] * .22 && pw[1 - sd] > pw[sd] * 2.4) { this.emit('collapse', { side: sd }); for (const s of this.sq) if (s.side === sd && s.n && s.state !== 'rout') { s.state = 'rout'; s.routT = 0; s.shoot = false; s.rallied = 9; } this.end(1 - sd); return; }
     // both sides waiting: patience runs out
     if (this.t - this.blood > 22) { this.blood = this.t; this.emit('patience', {}); for (const s of this.sq) if (s.n && s.state !== 'rout') { if (!s.u.siege) s.o = 'advance'; if (s.u.kite) s.ammo = 0; } }
-    if (this.t > (this.mod.long || 170)) { const a = this.power(0) / this.start[0], b = this.power(1) / this.start[1]; this.end(a >= b ? 0 : 1, true); }
+    if (this.t > (this.mod.long || 170)) { const a = this.power(0) / this.start[0] + (drg(0) ? 9 : 0), b = this.power(1) / this.start[1] + (drg(1) ? 9 : 0); this.end(a >= b ? 0 : 1, true); }
   }
   end(win, late) { this.over = { win, t: this.t, late: !!late }; this.emit('end', { win }); }
 }

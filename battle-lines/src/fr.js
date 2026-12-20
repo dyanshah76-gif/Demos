@@ -874,7 +874,7 @@ const FR = {
   "Two people are already playing in this room. Ask your friend for a new link.": "Deux personnes jouent déjà dans cette salle. Demande un nouveau lien à ton ami.",
   "All right": "D’accord",
   "Not the same version": "Pas la même version",
-  "One of the two phones has an older version of the game. Both of you: load the page again, then open the link again.": "Un des deux téléphones a une ancienne version du jeu. Rechargez la page tous les deux, puis ouvrez encore le lien.",
+  "One of you has an older version of the game. Both of you: load the page again, then open the link again.": "L’un de vous a une ancienne version du jeu. Rechargez la page tous les deux, puis ouvrez encore le lien.",
   "Load again": "Recharger",
   "Your friend has left": "Ton ami est parti",
   "The room stays open. He can come back with the same link.": "La salle reste ouverte. Il peut revenir avec le même lien.",
@@ -883,20 +883,20 @@ const FR = {
   "This army is not allowed": "Cette armée n’est pas permise",
   "Your friend's army does not fit the rules of this battle, so it cannot start.": "L’armée de ton ami ne respecte pas les règles de cette bataille, alors elle ne peut pas commencer.",
   "This battle does not count": "Cette bataille ne compte pas",
-  "Your friend's phone started the game again in the middle of it.": "Le téléphone de ton ami a relancé le jeu au milieu de la bataille.",
+  "Your friend's game started again in the middle of it.": "Le jeu de ton ami a redémarré en plein milieu.",
   "Once more": "On recommence",
-  "Each on his own phone": "Chacun sur son téléphone",
-  "Online. Send a friend a link, it does not matter where he is.": "En ligne. Envoie un lien à un ami, peu importe où il est.",
+  "Each on his own screen": "Chacun sur son écran",
+  "Online, on a phone or a computer. Send a friend a link, it does not matter where he is.": "En ligne, sur téléphone ou ordinateur. Envoie un lien à un ami, peu importe où il est.",
   "Both on this phone": "À deux sur ce téléphone",
   "Blue places his troops, then he hands the phone to Red.": "Bleu place ses troupes, puis il passe le téléphone à Rouge.",
   "Play online": "Jouer en ligne",
-  "You and a friend, each on his own phone. Both place their troops at the same time, and nobody sees the other army until the fight starts. Play for fun, never for money.": "Toi et un ami, chacun sur son téléphone. Vous placez vos troupes en même temps, et personne ne voit l’autre armée avant le début du combat. Jouez pour le plaisir, jamais pour de l’argent.",
+  "You and a friend, each on his own phone or computer. Both place their troops at the same time, and nobody sees the other army until the fight starts. Play for fun, never for money.": "Toi et un ami, chacun sur son téléphone ou son ordinateur. Vous placez vos troupes en même temps, et personne ne voit l’autre armée avant le début du combat. Jouez pour le plaisir, jamais pour de l’argent.",
   "Make a room": "Créer une salle",
   "Your friend made one?": "Ton ami en a créé une ?",
   "Code of the room": "Code de la salle",
   "Go in": "Entrer",
   "This browser cannot do it. An up-to-date Safari or Chrome can.": "Ce navigateur ne peut pas le faire. Un Safari ou un Chrome à jour le peut.",
-  "A page inside Claude cannot reach another phone. The website can, and it is the same game. Your progress comes along.": "Une page dans Claude ne peut pas joindre un autre téléphone. Le site le peut, et c’est le même jeu. Ta progression vient avec toi.",
+  "A page inside Claude cannot reach another player. The website can, and it is the same game. Your progress comes along.": "Une page dans Claude ne peut pas joindre un autre joueur. Le site le peut, et c’est le même jeu. Ta progression vient avec toi.",
   "Open the website": "Ouvrir le site",
   "A code has six letters or digits.": "Un code a six lettres ou chiffres.",
   "Leave your friend?": "Quitter ton ami ?",
@@ -914,9 +914,9 @@ const FR = {
   "Your friend is here!": "Ton ami est là !",
   "Your friend is waiting for you.": "Ton ami t’attend.",
   "Your friend is choosing the gold and the field…": "Ton ami choisit l’or et le terrain…",
-  "Your friend does not answer. Is the game still open on his phone?": "Ton ami ne répond pas. Le jeu est toujours ouvert sur son téléphone ?",
+  "Your friend does not answer. Is the game still open on his side?": "Ton ami ne répond pas. Le jeu est-il toujours ouvert chez lui ?",
   "Waiting for your friend…": "En attente de ton ami…",
-  "Looking for your friend… Is the game open on his phone?": "On cherche ton ami… Le jeu est ouvert sur son téléphone ?",
+  "Looking for your friend… Is the game open on his side?": "On cherche ton ami… Le jeu est-il ouvert chez lui ?",
   "Connecting…": "Connexion…",
   "A friend wants to fight you": "Un ami veut se battre contre toi",
   "You are Red. Both of you place your troops at the same time, and nobody sees the other army until the fight starts.": "Tu es Rouge. Vous placez vos troupes en même temps, et personne ne voit l’autre armée avant le début du combat.",
@@ -931,7 +931,7 @@ const FR = {
   "Your friend may have met troops that you have not. Choose if you want to see them now.": "Ton ami a peut-être rencontré des troupes que tu n’as pas encore vues. Choisis si tu veux les voir maintenant.",
   "You are ready": "Tu es prêt",
   "Change something": "Changer quelque chose",
-  "The two phones did not work out the same battle. Sorry about that.": "Les deux téléphones n’ont pas calculé la même bataille. Désolé.",
+  "The two games did not work out the same battle. Sorry about that.": "Les deux jeux n’ont pas calculé la même bataille. Désolé.",
   "Your friend does not answer…": "Ton ami ne répond pas…",
   "Your friend is ready!": "Ton ami est prêt !",
   "Your friend is placing his troops": "Ton ami place ses troupes",
@@ -946,12 +946,29 @@ const FR = {
   "Back to your friend?": "Retourner chez ton ami ?",
   "You were in a room a moment ago.": "Tu étais dans une salle il y a un instant.",
   "No": "Non",
+  "He listens to you": "Il t’obéit",
+  "You find him first in the row of troops: in quick battles, online, and with two players on one phone if you are Blue. Not in the campaign, there you have to win yourself.": "Tu le trouves en premier dans la rangée des troupes : en bataille rapide, en ligne, et à deux sur un téléphone si tu es Bleu. Pas dans la campagne, là tu dois gagner toi-même.",
+  "Who goes there?": "Qui va là ?",
+  "Say the word.": "Dis le mot.",
+  "Nobody answers.": "Personne ne répond.",
+  "Not for sale": "Pas à vendre",
+  "With him you need no advice.": "Avec lui, tu n’as pas besoin de conseils.",
+  "DRAGON!": "DRAGON !",
+  "The dragon did it. Your men only had to watch.": "C’est le dragon qui a tout fait. Tes hommes n’ont eu qu’à regarder.",
+  "A dragon. No army in this game can stop him. Ask your friend for a fair battle.": "Un dragon. Aucune armée de ce jeu ne peut l’arrêter. Demande à ton ami une bataille à la loyale.",
+  "Dragon!": "Dragon !",
+  "The dragon": "Le dragon",
+  "Dragon": "Dragon",
+  "Nothing can touch him. He burns the ground, and everybody runs.": "Rien ne peut le toucher. Il brûle le sol, et tout le monde s’enfuit.",
 /*online end*/
 };
 /*ENGINE*/
 /* the English text is the key, so a sentence without a translation simply stays English */
 let LNG = 'en';
-const tr = s => LNG === 'fr' && Object.prototype.hasOwnProperty.call(FR, s) ? FR[s] : s;
+/* with a mouse nobody taps: he clicks */
+const MOUSE = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+const mouse = (s, key) => !MOUSE || !/\btap\b/i.test(key) ? s : LNG === 'fr' ? s.replace(/([Tt])ouche (?=ici)/g, (_, t) => (t === 'T' ? 'C' : 'c') + 'lique ').replace(/je touche/g, 'je clique').replace(/\b([Tt])ouche /g, (_, t) => (t === 'T' ? 'C' : 'c') + 'lique sur ').replace(/(lique sur [^,.]+, puis )(?=(une|des) )/g, '$1sur ') : s.replace(/\b([Tt])ap\b/g, (_, t) => (t === 'T' ? 'C' : 'c') + 'lick');
+const tr = s => mouse(LNG === 'fr' && Object.prototype.hasOwnProperty.call(FR, s) ? FR[s] : s, s);
 const TX = (s, ...v) => { let i = 0; return tr(s.join('{}')).replace(/\{\}/g, () => v[i++]); };
 const setLang = (() => {
   const all = []; const add = (o, ...k) => { for (const n of k) if (typeof o[n] === 'string') all.push([o, n, o[n]]); };

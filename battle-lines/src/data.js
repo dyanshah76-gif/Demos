@@ -259,6 +259,11 @@ const U = {
   },
   rider: {
     name: 'Rider', hidden: 1, hp: 150, arm: 'medium', dmg: 22, kind: 'cut', every: 1.1, reach: 1.5, speed: 6.6, block: [.2, .25], mass: 2.4, r: .95, horse: 1, act: 'slash', charge: 40
+  },
+  /* not a troop. A guest from outside the rules, for the one who knows the secret word (see "the dragon" in sim.js and ui.js) */
+  dragon: {
+    name: 'The dragon', short: 'Dragon', hidden: 1, drg: 1, cost: 0, men: 1, form: [1, 1, 1], hp: 1, arm: 'beast', dmg: 0, kind: 'crush', every: 9, reach: 0, speed: 20, cour: 999, r: 2, id: 'dragon', size: 1, beast: 1,
+    line: 'Nothing can touch him. He burns the ground, and everybody runs.', place: 'Anywhere. He does what he wants.', good: [], bad: [], goodT: 'Everybody', badT: 'Nobody'
   }
 };
 for (const k in U) { U[k].id = k; U[k].size = U[k].size || 1; }

@@ -7,7 +7,7 @@ const PALETTE = [
   ['#2f6bff', '#1b3fb5', '#9cc6ff', '#cfd9e6', '#8391a8', '#ffdcba', '#2b2233', '#8a5a36', '#b98350', '#f7f3ea', '#ffc933', '#191528', '#94603c', '#2e2433', '#a3a8bd', '#7d8299', '#ffffff', '#58b84f', '#2f8f52', '#aeb2bf', '#ecd48f', '#7a5238', '#4a3528', '#ffffff', '#ffd34d', '#eef4ff', '#ff8420', '#dfae6c', '#e0a040', '#a9502f'],
   ['#ee2f38', '#a81424', '#ffab9d', '#dcd5d8', '#93878f', '#ffdcba', '#2b2233', '#8a5a36', '#b98350', '#f7f3ea', '#ffc933', '#191528', '#94603c', '#2e2433', '#a3a8bd', '#7d8299', '#ffffff', '#e8963a', '#cf6a2c', '#aeb2bf', '#ecd48f', '#7a5238', '#4a3528', '#ffe9a8', '#e9e4ee', '#fff0ee', '#ff8420', '#dfae6c', '#e0a040', '#a9502f']
 ];
-const ACT = { slash: 0, thrust: 1, over: 2, bow: 3, xbow: 4, lance: 5, stomp: 6, siege: 7, flag: 8, gun: 9 };
+const ACT = { slash: 0, thrust: 1, over: 2, bow: 3, xbow: 4, lance: 5, stomp: 6, siege: 7, flag: 8, gun: 9, wyrm: 10 };
 
 function buildModels(R) {
   /* the people and animals in this game have no faces, on purpose */
@@ -136,6 +136,36 @@ function buildModels(R) {
       under(M, C.HA); M.on(17, [0, 1.24, 0]); if (red) cap(M); else M.ball(0, 1.83, -.05, .65, .56, .62, C.CL, { seg: 12, ring: 6, a1: .55 }).tube([0, 1.98, -.04], [0, 2.1, -.05], .635, .6, C.P, { seg: 12 }).ball(0, 1.52, -.2, .6, .46, .44, C.CL, { seg: 10, ring: 6 }).tube([0, 1.6, -.4], [0, .85, -.62], .5, .42, C.CL, { seg: 8, fl: .35 }); cape(M, B, C.P, .9, .7);
       M.on(16, [.4, 1.1, 0]).tube([.5, .88, .34], [.54, .88, .42], .36, .36, C.P, { seg: 12 }).ball(.55, .88, .42, .12, .12, .08, C.GO, { seg: 7, ring: 4 }); M.on(15, [-.62, .86, .3]).tube([-.62, -.5, .3], [-.62, 2.5, .3], .05, .045, C.WO, { seg: 5 }).tube([-.62, 2.46, .3], [-.62, 3.05, .3], .13, .01, C.ST, { seg: 4, fl: .45 }).tube([-.62, 2.3, .3], [-.62, 2.44, .3], .1, .07, C.P, { seg: 6 });
     }, [0, 1.72, .04]);
+  });
+  /* the dragon: body 40, wings 41, neck and head 42, tail 43, hind legs 44, front legs 45. No eyes, no mouth, like everybody here: only horns and a smooth shield of bone */
+  mk('dragon', 'wyrm', M => {
+    const b = C.MA, d = C.IN, g = C.FI, w = C.PD, w2 = C.P, h = C.CL; let q;
+    M.on(40).ball(0, 2.75, .1, 1.3, 1.25, 3.1, b, { seg: 14, ring: 10 }).ball(0, 2.95, 1.9, 1.32, 1.28, 1.5, b, { seg: 12, ring: 8 }).ball(0, 2.6, -2.0, 1.02, 1.0, 1.7, b, { seg: 12, ring: 8 });
+    for (let i = 0; i < 6; i++) M.box(0, 1.62 + Math.abs(i - 2.5) * .09, 2.3 - i * .92, 1.15 - Math.abs(i - 2) * .12, .2, .78, C.ED, { tx: .8 }); // plates on the belly
+    q = M.ink; M.ink = 0; for (let i = 0; i < 5; i++) M.box(0, 1.6 + Math.abs(i - 2) * .09, 1.84 - i * .92, .8 - Math.abs(i - 2) * .1, .14, .12, g); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const z = 2.5 - i * .86, w3 = Math.sqrt(Math.max(.1, 1 - Math.pow((z - .1) / 3.5, 2))); M.put([s * 1.31 * w3, 2.35 + i % 2 * .22, z], [.45, 0, s * .28], () => M.box(0, 0, 0, .1, .78 - Math.abs(i - 2) * .08, .15, g)); } M.ink = q; // the glow between the scales
+    const spine = (x, y, z, l, t) => M.tube([x, y - .25, z], [x, y + l, z - l * .75], t, .02, d, { seg: 4, fl: 1.5 });
+    for (let i = 0; i < 8; i++) { const z = 2.7 - i * .82; spine(0, 3.98 - Math.max(0, i - 3) * .1 - (i < 1 ? .1 : 0), z, .62 - Math.abs(i - 3) * .05, .24); }
+    // neck and head
+    M.on(42); let p = [0, 3.35, 2.7], r = .98; const N = [[0, 3.95, 4.1, .78], [0, 4.5, 5.4, .66], [0, 4.85, 6.6, .6]]; N.forEach(([x, y, z, k], i) => { M.tube(p, [x, y, z], r, k, b, { seg: 10 }); M.ball(x, y, z, k * .99, k * .99, k * .99, b, { seg: 10, ring: 6 }); M.box(0, (p[1] + y) / 2 - (r + k) / 2 * .93, (p[2] + z) / 2 + .18, .8 - i * .12, .16, 1.0, C.ED, { tx: .8, rot: [-.42, 0, 0] }); q = M.ink; M.ink = 0; for (const s of [-1, 1]) for (const t of [.3, .8]) { const R = r + (k - r) * t; M.put([s * R * .97, p[1] + (y - p[1]) * t - .08, p[2] + (z - p[2]) * t], [.75, 0, 0], () => M.box(0, 0, 0, .09, .58 - i * .08, .12, g)); } M.ink = q; for (const t of [.25, .75]) spine(0, p[1] + (y - p[1]) * t + (r + (k - r) * t) * .96, p[2] + (z - p[2]) * t, .5 - i * .06, .19); p = [x, y, z]; r = k; });
+    M.ball(0, 5.0, 7.2, .74, .62, .95, b, { seg: 12, ring: 7 }).tube([0, 4.98, 7.3], [0, 4.62, 9.05], .62, .3, b, { seg: 9, fl: .74 }).ball(0, 4.62, 9.05, .3, .23, .26, b, { seg: 8, ring: 5 }); // head and snout in one smooth piece
+    M.put([0, 5.42, 7.3], [.2, 0, 0], () => M.ball(0, 0, 0, .66, .24, 1.0, d, { seg: 10, ring: 4, a1: .5 })); // the shield of bone
+    for (const s of [-1, 1]) { M.tube([.42 * s, 5.35, 6.9], [.86 * s, 6.0, 5.75], .27, .18, h, { seg: 7 }).tube([.86 * s, 6.0, 5.75], [1.0 * s, 6.15, 4.75], .18, .1, h, { seg: 6 }).tube([1.0 * s, 6.15, 4.75], [.82 * s, 6.5, 4.0], .1, .01, h, { seg: 5 }).tube([.6 * s, 4.95, 6.8], [1.22 * s, 4.85, 5.9], .2, .01, h, { seg: 5 }).tube([.5 * s, 4.6, 7.2], [.95 * s, 4.15, 6.4], .15, .01, h, { seg: 5 }); M.tube([.3 * s, 5.0, 8.3], [.42 * s, 5.35, 7.9], .12, .01, h, { seg: 4 }); }
+    // tail with a blade
+    M.on(43); p = [0, 2.55, -3.1]; r = .84; [[0, 2.42, -4.7, .62], [0, 2.32, -6.2, .45], [0, 2.28, -7.7, .32], [0, 2.3, -9.2, .2], [0, 2.34, -10.6, .12]].forEach(([x, y, z, k], i) => { M.tube(p, [x, y, z], r, k, b, { seg: 9 }); M.ball(x, y, z, k * .98, k * .98, k * .98, b, { seg: 8, ring: 5 }); for (const t of [.2, .7]) spine(0, p[1] + (y - p[1]) * t + (r + (k - r) * t) * .9, p[2] + (z - p[2]) * t, .46 - i * .07, .17 - i * .02); p = [x, y, z]; r = k; });
+    M.sheet(2, 4, (u, v) => [(u - .5) * 2.3 * Math.sin(Math.min(1, v * 1.15) * 2.75) * (1 - v * .25), 2.36, -10.2 - v * 2.5], d, .1);
+    // legs
+    for (const s of [-1, 1]) {
+      M.on(44, [.9 * s, 2.3, -1.7]).ball(1.0 * s, 1.95, -1.65, .58, .85, .95, b, { seg: 9, ring: 6 }).tube([1.12 * s, 1.5, -1.3], [1.22 * s, .82, -2.15], .42, .26, b, { seg: 8 }).tube([1.22 * s, .86, -2.15], [1.24 * s, .2, -1.6], .25, .2, b, { seg: 8 }); for (const a of [-.42, 0, .42]) M.tube([1.24 * s, .2, -1.6], [(1.24 + a) * s, .12, -.85], .17, .12, b, { seg: 6 }).tube([(1.24 + a) * s, .13, -.9], [(1.24 + a * 1.2) * s, .03, -.5], .11, .01, h, { seg: 5 });
+      M.on(45, [1.0 * s, 2.5, 2.0]).ball(1.05 * s, 2.2, 2.0, .46, .66, .6, b, { seg: 8, ring: 6 }).tube([1.15 * s, 1.95, 1.95], [1.28 * s, .98, 1.5], .32, .21, b, { seg: 7 }).tube([1.28 * s, 1.0, 1.5], [1.28 * s, .2, 2.05], .2, .16, b, { seg: 7 }); for (const a of [-.34, 0, .34]) M.tube([1.28 * s, .2, 2.05], [(1.28 + a) * s, .12, 2.65], .13, .1, b, { seg: 5 }).tube([(1.28 + a) * s, .12, 2.6], [(1.28 + a * 1.2) * s, .03, 2.98], .09, .01, h, { seg: 4 });
+    }
+    // wings: an arm, four long fingers, and skin between them. The shader bends everything by its distance from the body
+    const lead = x => x < 4.6 ? 1.5 + (x - 1) * .36 : x < 6.4 ? 2.8 + (x - 4.6) * .16 : 3.09 - Math.pow((x - 6.4) / 5.6, 1.5) * 4.2, back = x => { const F = [1, 4.1, 7.1, 9.7, 12], Z = [-2.5, -5.1, -5.2, -3.9, -1.15]; let i = 0; while (i < 3 && x > F[i + 1]) i++; const t = (x - F[i]) / (F[i + 1] - F[i]); return Z[i] + (Z[i + 1] - Z[i]) * t + Math.sin(t * 3.14159) * (1.15 - i * .12); }, top = (x, z) => 3.62 + Math.min(1, (x - 1) / 4) * .42 - Math.max(0, x - 5) * .03 - Math.max(0, lead(x) - z) * .045;
+    for (const s of [-1, 1]) {
+      M.on(41); M.sheet(16, 5, (u, v) => { const x = 1 + 11 * u, z = lead(x) + (back(x) - lead(x)) * v; return [x * s, top(x, z) - .06, z]; }, (u, v) => v > .86 || u > .97 ? w2 : w, .09, undefined);
+      const at = (x, z) => [x * s, top(x, z) + .03, z]; M.tube(at(.7, 1.3), at(2.8, 2.15), .42, .34, b, { seg: 8 }).tube(at(2.8, 2.15), at(4.6, 2.8), .34, .28, b, { seg: 8 }).ball(4.6 * s, top(4.6, 2.8) + .03, 2.8, .33, .33, .33, b, { seg: 8, ring: 5 }).tube(at(4.6, 2.8), at(6.4, 3.09), .26, .2, b, { seg: 7 }).tube(at(6.4, 3.0), [6.5 * s, top(6.4, 3) + .5, 4.1], .16, .01, h, { seg: 5 });
+      let a = at(6.4, 3.05); for (let i = 1; i <= 6; i++) { const x = 6.4 + 5.6 * i / 6, c = at(x, lead(x)); M.tube(a, c, .2 - i * .02, .18 - i * .022, b, { seg: 5 }); a = c; }
+      for (const [x1, z1] of [[9.7, -3.9], [7.1, -5.2], [4.1, -5.1]]) { let c = at(5.7, 2.75); for (let i = 1; i <= 4; i++) { const t = i / 4, x = 5.7 + (x1 - 5.7) * t, z = 2.75 + (z1 - 2.75) * t, e = at(x, z); M.tube(c, e, .17 - i * .02, .15 - i * .025, b, { seg: 5 }); c = e; } M.tube(c, at(x1 + (x1 - 5.7) * .03, z1 - .45), .06, .01, h, { seg: 4 }); }
+    }
   });
   mk('caravan', 'lance', M => { // a camel with sacks and a rolled carpet. Nobody rides it
     const c = C.CA, d = C.TR; M.on(7).ball(0, 1.74, -.04, .52, .55, 1.06, c, { seg: 10, ring: 7 }).ball(0, 1.8, .64, .42, .46, .46, c, { seg: 9, ring: 6 }).ball(0, 1.8, -.74, .44, .48, .46, c, { seg: 9, ring: 6 }).ball(0, 2.4, -.1, .34, .44, .44, c, { seg: 9, ring: 6 }).ball(0, 2.76, -.12, .2, .14, .22, d, { seg: 7, ring: 4 });
