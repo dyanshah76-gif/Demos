@@ -3,9 +3,9 @@
    Two kinds. Single sounds: something happens on the field and you hear it where it happens. Beds: long sounds that go round
    without a seam, as loud as the number of men who fight, run or ride at that moment. */
 const MIX = { // loudness of single sounds and beds, and how long a group of sounds takes a breath (seconds)
-  g: { clash: 2, cut: .42, stab: .5, shield: .36, arrowhit: .3, arrowdirt: .25, rain: .32, bow: .6, volley: .95, xbow: .6, throw: .6, sling: .6, fall: .95, roar: 1.65, crash: 1.25, quake: .8, neigh: .9 },
+  g: { clash: 2, cut: .42, stab: .5, shield: .36, arrowhit: .3, arrowdirt: .25, rain: .32, bow: .6, volley: .95, xbow: .6, throw: .6, sling: .6, fall: .95, roar: 1.65, crash: 1.25, quake: .8, neigh: .9, thunder: .8 },
   gap: { arms: .42, land: .85, bows: .75, throws: .45, powder: .14, men: .66, horse: .8, charge: .32, weight: .35, wood: .4, calls: .9, smoke: .5 },
-  bed: { few: .35, many: 1, men: .8, feet: .19, hooves: .54, field: .22 }, top: .42, make: .95
+  bed: { few: .35, many: 1, men: .8, feet: .19, hooves: .54, field: .22, wet: .32, gale: .3 }, top: .42, make: .95
 };
 const snd = {
   x: null, on: true, map: null, one: null, two: null, v: [], q: {}, pick: {}, bed: {}, heat: 0, tk: 0, S: null,
@@ -103,9 +103,11 @@ const snd = {
   },
   /* the beds follow the battle. o: scr, paused, slow (time nearly stands still) */
   frame(dt, B, S, o) {
-    this.S = S; if ((this.tk -= dt) > 0) return; this.tk = .11; if (!this.ready() || !this.two) return; const now = this.x.currentTime, K = MIX.bed, T = { few: 0, many: 0, men: 0, feet: 0, hooves: 0, field: 0 }, P = {};
+    this.S = S; if ((this.tk -= dt) > 0) return; this.tk = .11; if (!this.ready() || !this.two) return; const now = this.x.currentTime, K = MIX.bed, T = { few: 0, many: 0, men: 0, feet: 0, hooves: 0, field: 0, wet: 0, gale: 0 }, P = {};
     if (B !== this.B) { this.B = B; this.heat = this.el = 0; } this.heat *= .945; const live = !o.paused;
     if (live && (o.scr === 'battle' || o.scr === 'deploy') && (S.ln === 'meadow' || S.ln === 'autumn' || S.ln === 'steppe')) T.field = K.field * (o.scr === 'battle' ? .4 : 1); // wind and birds while you think
+    const out = live && (o.scr === 'battle' || o.scr === 'deploy'); if (out && S.lk && S.lk.wet) { T.wet = K.wet; if (now > (this.bolt || 0)) { if (this.bolt) this.hit('thunder', { g: .55 + Math.random() * .45, r: .95 }); this.bolt = now + (this.bolt ? 16 + Math.random() * 22 : 5); } } else this.bolt = 0;
+    if (out && B && B.wind) { T.gale = K.gale * (.75 + .25 * Math.sin(now * .37) + .2 * Math.sin(now * .9 + 2)); T.field = 0; }
     if (live && o.scr === 'battle' && B) {
       let F = 0, W = 0, H = 0, f = 0, w = 0, h = 0, big = null; for (const m of B.men) { if (m.dead || m.out) continue; const u = m.u, mv = m.mv || 0; if (!(m.mel > 0) && mv < 1.2) continue; const [g, p] = this.where(m.x, m.z); if (m.mel > 0) { F += g; f += g * p; } if (mv < 1.2) continue; if (u.beast) big = m; else if (u.horse) { const k = g * Math.min(1, mv / 6); H += k; h += k * p; } else { const k = g * Math.min(1, mv / 3.4); W += k; w += k * p; } }
       for (const s of B.sq) if (!s.cry && s.n > 2 && s.nd < 13 && s.state === 'ok' && !s.u.soft && !s.u.siege && !s.u.beast && s.o !== 'hold' && Math.hypot(s.vx || 0, s.vz || 0) > 1) { s.cry = 1; this.group('calls', 'roar', { x: s.cx, z: s.cz, r: s.side ? .96 : 1.04 }); this.heat = Math.min(1, this.heat + .3); } // the lines shout before they meet

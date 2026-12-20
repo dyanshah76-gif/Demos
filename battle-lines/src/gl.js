@@ -149,7 +149,7 @@ float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsh(i
 const LAND_VS = `#version 300 es
 precision highp float; precision highp int; layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; uniform mat4 uVP; out vec3 vW,vN; void main(){vW=aP;vN=aN;gl_Position=uVP*vec4(aP,1.);}`;
 const LAND_FS = `#version 300 es
-precision highp float; precision highp int; in vec3 vW,vN; uniform vec3 uL,uE,uFog,uShade,uSun,uG[4]; uniform float uFogD,uT,uLine; uniform vec4 uMar[3],uWod[4]; out vec4 O; ${NOISE}
+precision highp float; precision highp int; in vec3 vW,vN; uniform vec3 uL,uE,uFog,uShade,uSun,uG[4]; uniform float uFogD,uT,uLine; uniform vec4 uMar[3],uWod[4],uRiv,uFrd[2]; uniform float uWet; out vec4 O; ${NOISE}
 void main(){
   vec2 p=vW.xz; float a=ns(p*.09)+.5*ns(p*.23+7.),b=ns(p*vec2(.9,.35)+3.),px=length(fwidth(p));
   vec3 c=mix(uG[0],uG[1],smoothstep(.72,.75,a)); c=mix(c,uG[2],smoothstep(.98,1.01,a+.12*b));
@@ -157,6 +157,12 @@ void main(){
   float lane=smoothstep(22.,4.,abs(p.y)+ns(p*.3)*7.)*smoothstep(30.,20.,abs(p.x)+ns(p*.4)*5.); c=mix(c,uG[3],lane*.34);
   for(int i=0;i<4;i++){if(uWod[i].z>0.){float d=length((p-uWod[i].xy)/uWod[i].z)+(ns(p*.5)-.5)*.3;c=mix(c,uG[0]*vec3(.62,.72,.62),smoothstep(1.06,1.,d)*.75);}}
   for(int i=0;i<3;i++){if(uMar[i].z>0.){float d=length((p-uMar[i].xy)/uMar[i].zw)+(ns(p*.45)-.5)*.35;float m=smoothstep(1.04,1.,d);vec3 mud=mix(vec3(.47,.36,.28),vec3(.39,.3,.26),smoothstep(.5,.54,ns(p*.5)));float wt=smoothstep(.56,.59,ns(p*vec2(.33,.6)+9.));mud=mix(mud,vec3(.45,.6,.66),wt);mud=mix(mud,vec3(.85,.93,.95),wt*step(.8,ns(p*vec2(.5,2.2)+vec2(uT*.25,0.))));c=mix(c,mix(c*.7,mud,smoothstep(1.,.93,d)),m);}}
+  if(uWet>0.){float q=smoothstep(.6,.64,ns(p*vec2(.16,.24)+4.));c*=.86;c=mix(c,vec3(.55,.66,.74)*(.82+.3*step(.78,ns(p*vec2(1.6,2.1)+vec2(0.,uT*1.6)))),q*.62);} // rain: the ground is dark and full of puddles
+  if(uRiv.z>0.){ // a river from edge to edge, with shallow places
+    float e=abs(p.y-uRiv.y)+(ns(p*vec2(.3,.1))-.5)*.9,R=uRiv.w,fl=ns(p*vec2(.34,.9)+vec2(-uT*.55,0.)),fo=0.; vec3 w=mix(vec3(.2,.47,.76),vec3(.14,.36,.64),smoothstep(.5,.54,fl)); w=mix(w,vec3(.82,.94,1.),step(.83,ns(p*vec2(.5,2.6)+vec2(-uT*1.1,3.)))*.85);
+    for(int i=0;i<2;i++)if(uFrd[i].z>0.)fo=max(fo,smoothstep(1.02,.86,length((p-uFrd[i].xy)/vec2(uFrd[i].z,uFrd[i].w))+(ns(p*.8)-.5)*.16));
+    vec3 sh=mix(vec3(.62,.76,.74),vec3(.8,.72,.52),smoothstep(.45,.6,ns(p*vec2(.9,1.2)+2.))); sh=mix(sh,vec3(.9,.97,1.),step(.8,ns(p*vec2(.8,2.6)+vec2(-uT*1.3,0.)))*.8); sh=mix(sh,vec3(.5,.49,.5),smoothstep(.78,.8,ns(p*1.7+9.))*.8); w=mix(w,sh,fo);
+    c=mix(c,vec3(.72,.62,.42)*.92,smoothstep(R+1.3,R+.5,e)*.75); c=mix(c,w,smoothstep(R+.12,R-.12,e)); c=mix(c,vec3(1.),smoothstep(.2,.05,abs(e-R+.1))*.5);}
   float d=dot(normalize(vN),uL),flatd=uL.y; float hy=vW.y; // hills: contour bands like on a map, lighter towards the top
   if(hy>.02){float b1=smoothstep(.1,.16,hy),b2=smoothstep(1.3,1.36,hy),b3=smoothstep(2.6,2.66,hy);c=mix(c,mix(uG[2],vec3(1.),.06),b1*.45+b2*.25+b3*.25);float ln=smoothstep(.16,.1,abs(hy-.16))+smoothstep(.07,.03,abs(hy-1.33))+smoothstep(.06,.02,abs(hy-2.63));c*=1.-.2*clamp(ln,0.,1.);}
   c*=mix(vec3(1.),uShade,smoothstep(flatd-.06,flatd-.22,d)*.42);c=mix(c,min(c*1.08+.03,1.),smoothstep(flatd+.05,flatd+.08,d)*.6);
@@ -264,7 +270,7 @@ class GLR {
   }
   ground(cam, line) {
     const gl = this.gl, e = this.env, { p, u } = this.landP, L = this.landO; gl.useProgram(p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uL, e.L); gl.uniform3fv(u.uE, cam.eye); gl.uniform3fv(u.uFog, e.fog); gl.uniform3fv(u.uShade, e.shade); gl.uniform3fv(u.uSun, e.sun); gl.uniform3fv(u.uG, e.g); gl.uniform1f(u.uFogD, e.fogD); gl.uniform1f(u.uT, e.t); gl.uniform1f(u.uLine, line);
-    const a = new Float32Array(12), b = new Float32Array(16); (L.marsh || []).slice(0, 3).forEach((m, i) => a.set([m.x, m.z, m.r, m.rz || m.r], i * 4)); (L.wood || []).slice(0, 4).forEach((m, i) => b.set([m.x, m.z, m.r, 0], i * 4)); gl.uniform4fv(u.uMar, a); gl.uniform4fv(u.uWod, b);
+    const a = new Float32Array(12), b = new Float32Array(16); (L.marsh || []).slice(0, 3).forEach((m, i) => a.set([m.x, m.z, m.r, m.rz || m.r], i * 4)); (L.wood || []).slice(0, 4).forEach((m, i) => b.set([m.x, m.z, m.r, 0], i * 4)); gl.uniform4fv(u.uMar, a); gl.uniform4fv(u.uWod, b); const rv = (L.river || [])[0], fd = new Float32Array(8); (L.ford || []).slice(0, 2).forEach((m, i) => fd.set([m.x, m.z, m.r, m.rz || m.r], i * 4)); gl.uniform4f(u.uRiv, 0, rv ? rv.z : 0, rv ? 1 : 0, rv ? rv.rz : 1); gl.uniform4fv(u.uFrd, fd); gl.uniform1f(u.uWet, e.wet || 0);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.bindVertexArray(this.lv); gl.drawElements(gl.TRIANGLES, this.ln, gl.UNSIGNED_SHORT, 0);
   }
   skyPass(cam) { const gl = this.gl, e = this.env, { p, u } = this.sky; gl.useProgram(p); gl.uniformMatrix4fv(u.uIV, false, M4.inv(cam.vp)); gl.uniform3fv(u.uE, cam.eye); gl.uniform3fv(u.uA, e.sky[0]); gl.uniform3fv(u.uB, e.sky[1]); gl.uniform3fv(u.uC1, e.sky[2]); gl.uniform3fv(u.uC2, e.sky[3]); gl.uniform3fv(u.uL, e.L); gl.uniform1f(u.uT, e.t); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.none); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); }

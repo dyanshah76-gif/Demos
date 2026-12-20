@@ -2,7 +2,12 @@
    All distances are in "steps". A squad fills one square (6 x 5 steps).
    cour = courage: roughly the share of losses a squad accepts before it runs.
    block = [chance to block a blow, chance to block an arrow] from the front. */
-const F = { cols: 7, rows: 4, cw: 6, cd: 5, gap: 13, hw: 30, hl: 46, mix: .4, iron: [4, 10, .55] };
+const F = { cols: 7, rows: 4, cw: 6, cd: 5, gap: 13, hw: 30, hl: 46, mix: .4, iron: [4, 10, .55],
+  rain: [.7, .5, .6], /* in the rain: reach and strength of bows, strength of a charge */
+  wind: { arrow: .3, pebble: .3, bolt: .15, jav: .12 }, /* how much the wind helps or hurts a shot */
+  over: .6, push: .2, /* pikes over the shoulders of friends, and how often a pike throws a man back */
+  wake: 2.5, ford: 15, drink: .22,
+  same: 3, more: .25 }; /* the first three squads of a kind cost the normal price, every further one a quarter more than the one before */
 
 /* damage kind -> armour class */
 const ARM = {
@@ -131,8 +136,8 @@ const U = {
     good: ['shield', 'elephant', 'levy'], bad: ['knight', 'lancer']
   },
   pike: {
-    name: 'Pikemen', short: 'Pikes', cost: 120, men: 12, form: [4, 1.4, 1.3], hp: 82, arm: 'light', dmg: 17, kind: 'pierce', every: 1.5,
-    reach: 6.4, speed: 1.9, block: [.1, .3], cour: 80, mass: 1.4, r: .56, foot: 1, act: 'thrust', vs: { horse: 1.9, beast: 1.4 }, brace: 120, pike: 1,
+    name: 'Pikemen', short: 'Pikes', cost: 120, men: 12, form: [4, 1.4, 1.3], hp: 82, arm: 'light', dmg: 14, kind: 'pierce', every: 1.5,
+    reach: 6.4, speed: 1.9, block: [.1, .3], cour: 80, mass: 1.4, r: .56, foot: 1, act: 'thrust', vs: { horse: 2.6, beast: 2 }, brace: 120, pike: 1,
     line: 'Pikes so long that they fight over the shoulders of the squad in front of them. Slow to turn, helpless from the side.',
     place: 'Second line, right behind men who hold. Or in front, when both their sides are safe.',
     good: ['lancer', 'knight', 'sword'], bad: ['javelin', 'gunner', 'catapult']
@@ -161,7 +166,7 @@ const U = {
     good: ['lancer', 'scout', 'harcher'], bad: ['axe', 'shield', 'catapult']
   },
   fire: {
-    name: 'Smoke throwers', short: 'Smoke', cost: 140, men: 6, form: [3, 1.9, 1.7], hp: 90, arm: 'light', dmg: 8, kind: 'cut', every: 1.3,
+    name: 'Smoke throwers', short: 'Smoke', cost: 160, men: 6, form: [3, 1.9, 1.7], hp: 90, arm: 'light', dmg: 8, kind: 'cut', every: 1.3,
     reach: 1.3, speed: 2.7, block: [0, .1], cour: 62, mass: 1, r: .57, foot: 1, act: 'over', soft: 1, might: .55,
     range: 14, shot: 18, sk: 'pot', pv: 15, arc: .42, acc: .9, load: 4.4, ammo: 4,
     line: 'Pots of thick smoke. Men cough in it and lose strength and courage, and no animal wants to go near it. It troubles your men too.',
@@ -248,11 +253,19 @@ const U = {
   guard: {
     name: 'Guard', hidden: 1, hp: 135, arm: 'medium', dmg: 18, kind: 'cut', every: 1.1, reach: 1.35, speed: 2.9, block: [.4, .5], mass: 1.3, r: .6, foot: 1, act: 'slash'
   },
+  caravan: {
+    name: 'Caravan', short: 'Caravan', hidden: 1, cargo: 1, soft: 1, cost: 0, men: 4, slots: [[0, 4.2], [0, 1.4], [0, -1.4], [0, -4.2]], hp: 520, arm: 'none', dmg: 0, kind: 'cut', every: 9, reach: .2, speed: 1.15, block: [0, 0], cour: 999, mass: 5, r: 1, foot: 0, act: 'lance',
+    line: 'Four loaded camels on a long road. They cannot fight.', place: '', good: [], bad: []
+  },
   rider: {
     name: 'Rider', hidden: 1, hp: 150, arm: 'medium', dmg: 22, kind: 'cut', every: 1.1, reach: 1.5, speed: 6.6, block: [.2, .25], mass: 2.4, r: .95, horse: 1, act: 'slash', charge: 40
   }
 };
 for (const k in U) { U[k].id = k; U[k].size = U[k].size || 1; }
+
+/* what the next squad of a kind costs when there are already n of them. Good men of one craft are hard to find: mix your troops */
+const priceOf = (t, n) => Math.round(U[t].cost * (1 + F.more * Math.max(0, n - F.same + 1)) / 5) * 5;
+const billOf = list => { const k = {}; let s = 0; for (const q of list) if (!U[q.t].cmd && !U[q.t].hidden) { s += priceOf(q.t, k[q.t] = k[q.t] === undefined ? 0 : k[q.t] + 1); } return s; };
 
 const SHOP = ['levy', 'sword', 'javelin', 'spear', 'pike', 'shield', 'axe', 'knight', 'archer', 'crossbow', 'gunner', 'fire', 'catapult', 'rocket', 'wagon', 'scout', 'camel', 'lancer', 'harcher', 'elephant', 'banner', 'surgeon', 'sling', 'hook', 'mantlet', 'staker', 'water'];
 const CMDS = ['leon', 'ren', 'kaze', 'haru'];

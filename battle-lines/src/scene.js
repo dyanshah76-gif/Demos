@@ -5,6 +5,8 @@ const LOOK = {
   autumn: { g: ['#dcb556', '#cfa144', '#ecd07a', '#c79a62'], sky: ['#5aa5e8', '#ffe9c4', '#fffaf0', '#e5bfa9'], sun: [1.04, .99, .9], shade: [.62, .54, .76], L: [-.62, .68, .35], leaf: 1, name: 'Autumn fields' },
   steppe: { g: ['#e2cd86', '#d6bd70', '#efe0a3', '#c9a673'], sky: ['#4aa8ea', '#f3f3dc', '#ffffff', '#cfd3e6'], sun: [1.04, 1.01, .93], shade: [.64, .58, .78], L: [-.4, .86, .3], leaf: 1, name: 'Steppe' },
   dusk:   { g: ['#7fa45e', '#6d9454', '#9dba6c', '#b79266'], sky: ['#5b5bb0', '#ffb98a', '#ffd9b0', '#b07aa6'], sun: [1.06, .93, .84], shade: [.52, .46, .78], L: [-.72, .56, .4], leaf: 1, name: 'Dusk' },
+  rain:   { g: ['#7fae62', '#6f9e57', '#93bd70', '#a98f68'], sky: ['#6f86a3', '#b9c7d3', '#dfe6ee', '#8f9fb5'], sun: [.93, .96, 1], shade: [.6, .62, .8], L: [-.4, .9, .3], leaf: 0, wet: 1, name: 'Rain' },
+  dawn:   { g: ['#9fc06a', '#8db25c', '#c3d686', '#d8b98a'], sky: ['#6fa0e6', '#ffd9b4', '#fff1dc', '#eab9b0'], sun: [1.06, .97, .86], shade: [.6, .52, .78], L: [-.78, .5, .36], leaf: 0, name: 'Dawn' },
   snow:   { g: ['#eaf1fa', '#d9e6f5', '#f8fbff', '#cdd3de'], sky: ['#78b4ea', '#e9f4ff', '#ffffff', '#c3cfe8'], sun: [1, 1, 1.02], shade: [.62, .68, .92], L: [-.5, .74, .45], leaf: 0, name: 'Snow' }
 };
 const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -22,7 +24,7 @@ class Scene {
   }
   look(name, land) {
     const k = LOOK[name] || LOOK.meadow, key = name + JSON.stringify(land); if (this.key === key) return; this.key = key; this.lk = k; this.ln = name; this.land = land;
-    this.R.env = { t: 0, L: V3.norm(k.L), shade: k.shade, sun: k.sun, fog: hex(k.sky[1]), fogD: 105, g: k.g.flatMap(hex), sky: k.sky.map(hex) }; this.R.land(land); this.deco(land, k); this.stuck.length = 0;
+    this.R.env = { t: 0, L: V3.norm(k.L), shade: k.shade, sun: k.sun, fog: hex(k.sky[1]), fogD: 105, g: k.g.flatMap(hex), sky: k.sky.map(hex), wet: k.wet || 0 }; this.R.land(land); this.deco(land, k); this.stuck.length = 0;
   }
   deco(land, k) { // trees, tents and stones around the field
     const r = rng(77), D = this.dec = []; const put = (id, x, z, s, team, yaw) => D.push({ id, x, z, y: landH(land, x, z), s, team: team || 0, yaw: yaw === undefined ? r() * 6.28 : yaw, sd: r() });
@@ -36,8 +38,10 @@ class Scene {
     }
     for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) put('hillfar', sd * 165, -100 + i * 60, 1 + r() * .5, lf, 1.57);
     for (const o of land.wood || []) { const n = Math.round(o.r * 1.5); for (let i = 0; i < n; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * o.r * .95; put(lf || r() < .5 ? 'tree' : 'pine', o.x + Math.cos(a) * d, o.z + Math.sin(a) * d, .62 + r() * .22, lf); } }
-    for (let i = 0; i < 90; i++) { const x = (r() - .5) * 62, z = (r() - .5) * 92; if (inSpot(land.marsh, x, z)) continue; put(r() < .2 && this.ln === 'meadow' ? 'flower' : 'tuft', x, z, .7 + r() * .7, lf); }
+    for (let i = 0; i < 90; i++) { const x = (r() - .5) * 62, z = (r() - .5) * 92; if (inSpot(land.marsh, x, z) || inSpot(land.river, x, z)) continue; put(r() < .2 && this.ln === 'meadow' ? 'flower' : 'tuft', x, z, .7 + r() * .7, lf); }
     for (let i = 0; i < 9; i++) { const x = (r() < .5 ? -1 : 1) * (25 + r() * 6), z = (r() - .5) * 80; put('rock', x, z, .5 + r() * .6); }
+    if (land.pass) for (const sd of [-1, 1]) for (let z = -43; z < 44; z += 2.7 + r() * 1.2) { put('rock', sd * (land.pass + 1 + r() * 1.1), z, 1 + r() * .9); if (r() < .6) put('rock', sd * (land.pass + 2.8 + r() * 1.4), z + 1, 1.3 + r()); if (r() < .4) put('pine', sd * (land.pass + 5 + r() * 5), z, .7 + r() * .4, lf); } // the walls of a narrow valley
+    for (const o of land.river || []) for (let i = 0; i < 44; i++) { const x = (r() - .5) * 120, sd = r() < .5 ? -1 : 1; if (inSpot((land.ford || []).map(f => ({ x: f.x, z: f.z, r: f.r + 1, rz: 12 })), x, o.z)) continue; put(r() < .3 ? 'rock' : 'tuft', x, o.z + sd * (o.rz + .5 + r() * .9), r() < .3 ? .4 + r() * .3 : 1.2 + r() * .7, 0); }
     for (const o of land.marsh || []) for (let i = 0; i < 10; i++) { const a = r() * 6.28; put('tuft', o.x + Math.cos(a) * o.r, o.z + Math.sin(a) * (o.rz || o.r), 1.3 + r() * .6, 0); }
   }
 
@@ -85,6 +89,9 @@ class Scene {
         case 'rally': this.say('Back in line!', e.s.cx, 4, e.s.cz, e.s.side); break;
         case 'help': this.say('Help them!', e.s.cx, 4.4, e.s.cz, e.s.side); break;
         case 'go': this.say('Go!', e.s.cx, 4.4, e.s.cz, e.s.side); break;
+        case 'arrive': for (let i = 0; i < 4; i++) this.dust(e.x + (Math.random() - .5) * 14, e.z + (Math.random() - .5) * 10, 6, 1.9); break;
+        case 'cartlost': this.dust(e.s.cx, e.s.cz, 14, 1.8); break;
+        case 'up': this.say('Ready!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4, e.s.cz, e.s.side); break;
         case 'feint': { const L = []; if (e.q) for (const s of e.q) L.push(s); for (const s of L) this.dust(s.cx, s.cz, 5, 1.3); break; }
         case 'turned': this.say('Turn!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4, e.s.cz, e.s.side); break;
         case 'around2': this.say('Around!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4.6, e.s.cz, e.s.side); break;
@@ -115,7 +122,7 @@ class Scene {
   /* ---------- draw one man ---------- */
   man(m, al, dt) {
     const u = m.u, s = m.s, R = this.R; let x = m.px + (m.x - m.px) * al, z = m.pz + (m.z - m.pz) * al, yaw = m.pyaw + wrapA(m.yaw - m.pyaw) * al; const y = landH(this.land, x, z);
-    const run = clamp(m.mv / (u.speed * .9), 0, 1.25), at = m.atk > 0 ? 1 - m.atk / .5 : 0; m.wa = (m.wa || 0) + (run - (m.wa || 0)) * Math.min(1, dt * 10);
+    const run = clamp(m.mv / (u.speed * .9), 0, 1.25) * (u.cargo ? .45 : 1), at = m.atk > 0 ? 1 - m.atk / .5 : 0; m.wa = (m.wa || 0) + (run - (m.wa || 0)) * Math.min(1, dt * 10);
     const want = u.range && s.ammo > 0 ? (s.shoot && !s.fall ? 1 : 0) : (m.mel > 0 || s.o === 'hold' && s.nd < 15 || s.nd < 11 || m.run > 5) && s.state !== 'rout' ? 1 : 0; m.aim = (m.aim || 0) + (want - (m.aim || 0)) * Math.min(1, dt * 7);
     const pan = s.state === 'rout' ? 1 : 0; m.pan = (m.pan || 0) + (pan - (m.pan || 0)) * Math.min(1, dt * 6);
     let d = 0; if (m.dead) { d = Math.min(1, m.dt / 1.4 + .001); const l = Math.hypot(m.fx || 0, m.fz || 0) || 1, k = Math.min(1, m.dt * 3) * (u.horse ? .4 : .9); x += (m.fx || 0) / l * k; z += (m.fz || 0) / l * k; if (!u.horse && !u.beast) yaw = Math.atan2(-(m.fx || 0), -(m.fz || 1)); }
@@ -149,7 +156,18 @@ class Scene {
     for (let i = this.parts.length - 1; i >= 0; i--) { const p = this.parts[i]; p.t += dt; const t = p.t / p.life; if (t >= 1) { this.parts.splice(i, 1); continue; } p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.vr * dt; if (p.k === 0) { p.vx *= .94; p.vz *= .94; } if (k >= 900) continue; const j = k++ * 12; A[j] = p.x; A[j + 1] = p.y; A[j + 2] = p.z; A[j + 3] = p.s * (1 + p.gr * t); A[j + 4] = p.r; A[j + 5] = p.k; A[j + 6] = t; A[j + 7] = p.asp; A[j + 8] = p.c[0]; A[j + 9] = p.c[1]; A[j + 10] = p.c[2]; A[j + 11] = p.a; }
     R.fxPass(C, A, k, false);
     // labels
-    cx.setTransform(this.od, 0, 0, this.od, 0, 0); cx.clearRect(0, 0, this.w, this.h); if (o.over) o.over(cx, this); this.words(dt);
+    cx.setTransform(this.od, 0, 0, this.od, 0, 0); cx.clearRect(0, 0, this.w, this.h); if (this.lk.wet) this.rainfall(dt, cx); if (B && B.wind && !STILL) this.breeze(dt, cx, B.wind); if (o.over) o.over(cx, this); this.words(dt);
+  }
+  /* rain on the glass side of the picture, and small rings where drops fall */
+  rainfall(dt, cx) {
+    const w = this.w, h = this.h, n = Math.round(Math.min(120, w * h / 3600)), t = STILL ? 0 : this.t; cx.lineWidth = 1.3; cx.strokeStyle = 'rgba(232,242,255,.42)'; cx.beginPath();
+    for (let i = 0; i < n; i++) { const a = Math.sin(i * 91.7) * 43758.5, b = a - Math.floor(a), c = Math.sin(i * 12.99) * 4375.85, e = c - Math.floor(c), v = 1.5 + e * .9, y = ((b + t * v) % 1) * (h + 60) - 40, x = ((e + b * .37) % 1) * (w + 60) - y * .16 + 10, l = 13 + e * 12; cx.moveTo(x, y); cx.lineTo(x - l * .16, y + l); } cx.stroke();
+    if (!STILL) for (let i = 0; i < 3; i++) if (Math.random() < dt * 22) { const x = (Math.random() - .5) * 56, z = (Math.random() - .5) * 70; this.ring(3, x, z, .55 + Math.random() * .3, [.9, .96, 1], .34, .75); }
+  }
+  /* the wind, drawn as long light lines over the field. dir 1: from Blue to Red */
+  breeze(dt, cx, dir) {
+    cx.lineCap = 'round'; for (let i = 0; i < 15; i++) { const a = Math.sin(i * 78.233) * 43758.5, b = a - Math.floor(a), c = Math.sin(i * 39.42) * 2375.8, e = c - Math.floor(c), p = (b + this.t * (.16 + e * .1)) % 1, x = (e - .5) * 54 + Math.sin(this.t * .7 + i) * 1.2, z = dir * (38 - p * 80), l = 5 + e * 4, A = Math.sin(p * 3.14) * .6; if (A < .05) continue;
+      cx.beginPath(); for (let k = 0; k <= 5; k++) { const q = this.px(x + Math.sin(k * .9 + i + this.t * 2) * .35, 1.6 + e * 2, z + dir * l * k / 5); k ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); } cx.lineWidth = 2; cx.strokeStyle = `rgba(255,255,255,${A.toFixed(2)})`; cx.stroke(); }
   }
   words(dt) {
     const cx = this.cx, col = [['#2f6bff', '#fff'], ['#ee2f38', '#fff'], ['#fff', '#1b3fb5'], ['#fff', '#b4131f'], ['#ffd400', '#191528']]; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';

@@ -1,9 +1,14 @@
 /* ================= CAMPAIGN =================
    red: rows from the red side's own view, front line first. Letters below.
-   ord: an order for every squad with that letter ("p") or for one square ("2,0" = column 2, line 0). */
+   ord: an order for every squad with that letter ("p") or for one square ("2,0" = column 2, line 0).
+   From battle 25 on every battle has a rule of its own:
+   mod: what happens on the field, see sim.js. later: [{ t, side, at, rows, ord }], squads that come when the battle is on.
+   wake: the second at which red squads are ready. ban: troops that stay at home. own: your army is given, there is no gold.
+   cols: the columns you can use. plans: several red armies. With hide nobody knows which one it is, without it Red looks at
+   your army first and then takes the plan that hurts most. mirror: Red has the army you used in the battle before. */
 const LET = { l: 'levy', s: 'sword', p: 'spear', h: 'shield', x: 'axe', k: 'knight', a: 'archer', c: 'crossbow', t: 'catapult', r: 'scout', L: 'lancer', q: 'harcher', e: 'elephant', b: 'banner', j: 'javelin', i: 'pike', m: 'camel', g: 'gunner', w: 'wagon', f: 'fire', u: 'surgeon', o: 'rocket', d: 'sling', v: 'hook', n: 'mantlet', z: 'staker', y: 'water', 1: 'leon', 2: 'ren', 3: 'kaze', 4: 'haru' };
-const readArmy = (rows, ord = {}) => { const squads = []; rows.forEach((row, r) => [...row].forEach((ch, c) => { if (LET[ch]) squads.push({ t: LET[ch], c, r, o: ord[c + ',' + r] || ord[ch] }); })); return { squads }; };
-const armyCost = a => a.squads.reduce((n, s) => n + U[s.t].cost, 0);
+const readArmy = (rows, ord = {}, wake) => { const squads = []; rows.forEach((row, r) => [...row].forEach((ch, c) => { if (!LET[ch]) return; const q = { t: LET[ch], c, r, o: ord[c + ',' + r] || ord[ch] }; if (wake) q.w = wake[c + ',' + r] || wake[ch] || 0; squads.push(q); })); return { squads }; };
+const armyCost = a => billOf(a.squads);
 
 const LEVELS = [
   {
@@ -14,7 +19,7 @@ const LEVELS = [
     st: [.35, .6], hint: 'Three swordsmen next to each other in line 1, two archers in line 2.'
   },
   {
-    name: 'A wall of points', gold: 560, look: 'meadow', give: ['spear'],
+    name: 'A wall of points', gold: 600, look: 'meadow', give: ['spear'],
     red: ['L..ss.L', '...a...'],
     lesson: 'Heavy riders are coming on both wings. Swordsmen will not stop them. Spearmen will, if they stand still and face them: give them the order to hold.',
     fact: 'The Arabs used to charge and ride away again. The first Muslims fought in close, straight rows. Ibn Khaldun wrote that an army in rows is like a long wall: nobody can hope to move it.',
@@ -28,7 +33,7 @@ const LEVELS = [
     st: [.35, .58], hint: 'Shield-bearers in front, swordsmen right behind them. The mud is in the middle: the wings are dry.'
   },
   {
-    name: 'Iron men', gold: 740, look: 'meadow', give: ['crossbow', 'axe'],
+    name: 'Iron men', gold: 770, look: 'meadow', give: ['crossbow', 'axe'],
     red: ['.kk.kk.', '...2...'],
     lesson: 'Knights. Arrows bounce off them and swords hardly scratch them. Crossbow bolts go through, and axes split steel. Remember: crossbows shoot straight, so keep friends out of their way.',
     fact: 'A man called al-Tarsusi wrote a book about weapons for Salahuddin. Crossbows have their place in it, with drawings: some were so strong that a man needed his feet to bend them.',
@@ -42,7 +47,7 @@ const LEVELS = [
     st: [.2, .4], hint: 'Two squads of scouts on each outside column, with the orders Around left and Around right. Swordsmen attack in front at the same time, two squads of archers behind them.'
   },
   {
-    name: 'King of the hill', gold: 1000, look: 'autumn', give: ['banner'], land: { hill: [{ x: 0, z: -20, r: 17, h: 4.2 }] },
+    name: 'King of the hill', gold: 1050, look: 'autumn', give: ['banner'], land: { hill: [{ x: 0, z: -20, r: 17, h: 4.2 }] },
     red: ['..xkx..', '.pcxap.', '..c1...'], ord: { p: 'guard', x: 'guard', k: 'guard', c: 'guard' },
     lesson: 'High ground: their archers shoot further and their men hit harder downhill. Iron men stand in the middle, and swords and shields hardly scratch them. Bring crossbows and axes, and a banner guard for courage. And give the crossbows an open lane, they shoot straight.',
     fact: 'Hattin, 1187. The last crusader knights stood on a hill around the tent of their king. Salahuddin\'s men came up from every side. When the tent fell, Salahuddin got off his horse and bowed down to thank Allah. His son saw it, and Ibn al-Athir wrote it down.',
@@ -56,7 +61,7 @@ const LEVELS = [
     st: [.3, .5], hint: 'Four squads of shield-bearers on Hold in the middle, lancers on both wings, told to go around. Blows from behind do much more damage.'
   },
   {
-    name: 'Keep something back', gold: 1080, look: 'dusk', give: ['knight'],
+    name: 'Keep something back', gold: 1050, look: 'dusk', give: ['knight'],
     red: ['L.xkx.L', '.rs.sr.', '..a3a..'], ord: { r: 'flank' },
     lesson: 'They hit the wings first, then the middle, then your back. If everything you have is in the first line, you cannot answer. Choose "When I tap" for some squads, and tap them when you see where the line bends.',
     fact: 'Yarmuk, 636. Khalid ibn al-Walid (may Allah be pleased with him) kept his best riders behind the line and sent them wherever it was about to break. After six days the bigger army was beaten.',
@@ -70,7 +75,7 @@ const LEVELS = [
     st: [.25, .48], hint: 'Place your squads like a checkered floor, so one stone never hits two. Lancers go around the wings to the machines, and your own catapults answer from the last line.'
   },
   {
-    name: 'Riders in the dust', gold: 1300, look: 'steppe', give: ['harcher'],
+    name: 'Riders in the dust', gold: 1280, look: 'steppe', give: ['harcher'],
     red: ['q.q.q.q', '.qxrxq.', 'L..3..L'], ord: { L: 'mflank' },
     lesson: 'Horse archers shoot and ride away, and when your line is busy, lancers come around both sides. Archers on foot shoot further than they do, shields give cover, and scouts are faster. But keep spears for the wings.',
     fact: 'Hattin, 1187. Salahuddin knew that archers are worth nothing without arrows. So camels stood behind his lines, loaded with more of them, and the shooting never stopped.',
@@ -84,7 +89,7 @@ const LEVELS = [
     st: [.2, .42], hint: 'A wide line of spearmen on Hold. Behind it three squads of archers in the middle, with crossbows on both sides of them. Axemen beside your commander finish what gets through.'
   },
   {
-    name: 'The trap', gold: 1760, look: 'dusk', give: [],
+    name: 'The trap', gold: 1820, look: 'dusk', give: [],
     red: ['.skkks.', 'L.sbs.L', '.aa1ac.'],
     lesson: 'The red army is much bigger than yours, and its middle is made of iron. Let it come. A middle that gives way slowly, strong wings that do not, and riders who close the door behind them.',
     fact: 'Balat, 1119. The army of Antioch camped in a valley and felt safe between the hills. In the night the riders from Mardin climbed over paths that nobody watched. In the morning they stood on three sides.',
@@ -94,7 +99,7 @@ const LEVELS = [
     name: 'The smell of fear', gold: 1280, look: 'steppe', give: ['camel'],
     red: ['L.LsL.L', '.rsxsr.', '..a3a..'],
     lesson: 'Four squads of lancers, and you cannot put spears everywhere. But horses cannot stand camels: near them they slow down, lose their courage and never charge. One squad of camels protects everyone around it. Just keep them away from spears.',
-    fact: 'Al-Qadisiyyah, 636. On the first day the elephants of Persia frightened the horses of the Muslims. The next day al-Qa\'qa\' ibn Amr and his cousins covered their camels with cloth and rode them at the Persian horses. Now it was those that ran, writes al-Tabari.',
+    fact: 'Al-Qadisiyyah, 636. On the first day the elephants of Persia frightened the horses of the Muslims. The next day al-Qa\'qa\' ibn Amr (may Allah be pleased with him) and his cousins covered their camels with cloth and rode them at the Persian horses. Now it was those that ran, writes al-Tabari.',
     st: [.35, .62], hint: 'Shield-bearers in the middle of line 1 with camels on both sides of them, spearmen on the far wings, on Hold. Three squads of archers in line 2.'
   },
   {
@@ -102,7 +107,7 @@ const LEVELS = [
     red: ['hhhhhhh', '..e.e..', '..s2s..'],
     lesson: 'A wall of shields from side to side. Arrows are useless against it, javelins are not: one that hits a shield stays in it, and that shield is worth nothing any more. Throw first, then finish it with axes. Elephants hate javelins too.',
     fact: 'Most of the Murabitun fought on foot, in rows. The first row held long spears, and the men behind it carried several javelins each. They did not run after anybody. They stood, and they threw.',
-    st: [.2, .42], hint: 'Javelin men and axemen side by side in line 1. In line 2 the other way round: axes behind javelins, javelins behind axes. Two catapults in line 3. The javelins go first, then the axes break through.'
+    st: [.2, .42], hint: 'Javelin men at both ends of line 1 and three squads of axemen between them. In line 2 two more squads of axemen outside and two of javelin men inside. Two catapults in line 3. The javelins go first, then the axes break through.'
   },
   {
     name: 'Over the shoulder', gold: 1600, look: 'autumn', give: ['pike'],
@@ -112,25 +117,25 @@ const LEVELS = [
     st: [.35, .65], hint: 'Shield-bearers in line 1 with spearmen on Hold on both far wings, pikemen behind the shields, and two catapults in line 3. Pikemen stand close together and walk slowly: that is what stones like.'
   },
   {
-    name: 'When beasts turn round', gold: 1680, look: 'steppe', give: ['fire'],
+    name: 'When beasts turn round', gold: 1800, look: 'steppe', give: ['fire'],
     red: ['e.ksk.e', '.c.e.c.', '.aa1aa.'],
     lesson: 'Elephants on both wings and one in the middle. No animal wants to go near smoke, and an elephant that panics runs over its own army. Smoke throwers stand in line 2 and throw over your men. Careful: smoke troubles everybody.',
     fact: 'Acre, 1190. Three siege towers, taller than the walls, and nothing would burn them. Then a young coppersmith from Damascus mixed something new, and all three went up in flames. He was offered a reward and refused it. He had done it for Allah, he said.',
     st: [.28, .55], hint: 'Shield-bearers and swordsmen in line 1, two squads of smoke throwers in line 2, two catapults in line 3. With Thabit, call Shield wall when the elephants arrive.'
   },
   {
-    name: 'Thunder without rain', gold: 1650, look: 'dusk', give: ['gunner', 'wagon'],
+    name: 'Thunder without rain', gold: 1620, look: 'dusk', give: ['gunner', 'wagon'],
     red: ['e.e.e.e', 'L.sss.L', 'q.x3x.q'],
     lesson: 'Four elephants, lancers and horse archers: far more than you can pay for. So you choose the place. War wagons never move, and riders cannot break them. Handgunners stand between them. They load slowly, but their thunder makes animals panic.',
     fact: 'Khanwa, 1527. Babur chained his carts together and put men with guns between them. Before the battle he broke his cups and gave up wine. Rana Sanga came with many more men and with elephants, and lost the day.',
-    st: [.35, .65], hint: 'Wagons near both ends of line 1, spearmen on Hold outside them, handgunners on the inside. Spearmen and shield-bearers in line 2, then archers and two more squads of handgunners.'
+    st: [.35, .65], hint: 'Wagons near both ends of line 1, spearmen on Hold outside them, handgunners on the inside. Three squads of shield-bearers in line 2. In line 3 archers next to your commander, and two more squads of handgunners outside them.'
   },
   {
     name: 'A long day', gold: 1600, look: 'autumn', give: ['surgeon', 'water'],
     red: ['.sxsxs.', '.ppppp.', '..kkk..', '..a2a..'],
     lesson: 'Four lines, one behind the other. When you have beaten the first, the second is fresh and you are not. So make your best men last: surgeons bandage the wounded, and water keeps men in iron on their feet.',
     fact: 'In the twelfth century a Seljuk sultan took a whole hospital with him when he went to war. It needed forty camels.',
-    st: [.28, .55], hint: 'One squad of knights in the middle of line 1, two squads of shield-bearers on each side of it. Right behind them two squads of surgeons with the water carriers between them. Two squads of archers, and two catapults in the last line. With Thabit, call Shield wall when the lines meet.'
+    st: [.28, .55], hint: 'One squad of knights between two squads of shield-bearers in line 1. Right behind them two squads of pikemen with the water carriers between them, and surgeons on both sides. Two squads of archers, and two catapults in the last line.'
   },
   {
     name: 'One deep breath', gold: 1500, look: 'dusk', give: ['rocket'], land: { hill: [{ x: 0, z: 22, r: 19, h: 4.2 }] },
@@ -151,7 +156,7 @@ const LEVELS = [
     red: ['.hxsxh.', '.acaca.', 'L.s2s.L'], ord: { L: 'mflank' },
     lesson: 'This time Red knows the trick. After a while its line will turn round and run. It is a lie. Squads that run after it lose their order, and then riders come around both sides. Squads on Hold stay where they are. And five squads of shooters stand behind that line, so put something in the way of their arrows.',
     fact: 'Manzikert, 1071. The Seljuk riders of Alp Arslan gave way all day, and the Roman army followed them. In the evening they closed around it and took the emperor prisoner. Alp Arslan let him go.',
-    st: [.45, .75], hint: 'Three rolling walls in line 1. Behind them shield-bearers in the middle and spearmen on both wings, all on Hold. Four squads of archers in line 3, and two catapults in the last line. When Red runs away, nobody follows.'
+    st: [.45, .75], hint: 'Three rolling walls in line 1. Behind them shield-bearers in the middle and spearmen on both wings, all on Hold. Two squads of archers in line 3, and two catapults in the last line. When Red runs away, nobody follows.'
   },
   {
     name: 'Out of sight', gold: 1700, look: 'steppe', give: [], land: { hill: [{ x: -19, z: 24, r: 10, h: 3.2 }, { x: 19, z: 24, r: 10, h: 3.2 }] },
@@ -168,11 +173,101 @@ const LEVELS = [
     st: [.4, .72], hint: 'Build on the left half: spearmen and shield-bearers on Hold in line 1, three squads of archers and two of axemen behind them, two catapults in the last line. The right half stays nearly empty.'
   },
   {
-    name: 'The open door', gold: 1800, look: 'dusk', give: ['staker'],
+    name: 'The open door', gold: 1850, look: 'dusk', give: ['staker'],
     red: ['L.L.L.L', '.kkskk.', '.ca3a..', '...b...'],
     lesson: 'Four squads of lancers, and iron men right behind them. No line stops that for long. So do not stop it everywhere. Close some of the roads with stakes, leave a door open, and have something waiting behind the door that does not move.',
     fact: 'Mohacs, 1526. The heavy riders of Hungary broke through the Ottoman middle, or so they thought. Behind it stood a row of cannons, chained together. The battle was over in about two hours.',
     st: [.5, .88], hint: 'Three squads of shield-bearers on Hold in the middle of line 1, stake setters on both sides of them, spearmen on the far wings. Behind the shields one squad of pikemen between two squads of handgunners. Then four squads of archers, and two catapults in the last line.'
+  },
+  { /* 25 */
+    name: 'Wet strings', gold: 1600, look: 'rain', give: [], mod: { rain: 1 }, ban: ['gunner', 'fire', 'rocket'],
+    red: ['.sxkxs.', 'j.hvh.j', '.t.1.t.'],
+    ri: 'rain', rt: 'New: rain.', rx: 'Bows and crossbows reach less far and do half the harm. Riders slip, so their charge is weak. Powder does not burn, so guns, smoke and rockets stay at home.', tw: 'Rain: wet bows, slippery ground',
+    lesson: 'It has rained all night. An archer with a wet string is only a man in the second line. Swords, axes, hooks, javelins and slings do not mind the water. Count on them today.', fact: 'Badr, year 2 of the Hijrah. The night before the battle it rained (Musnad Ahmad 948). Surah al-Anfal, verse 11, says what the rain was for: to make them clean, to strengthen their hearts, and to make their feet stand firm.', st: [.25, .46], hint: 'Two squads of knights at the ends of line 1 and two squads of spearmen behind them, a little further in, all on Hold. A squad of javelin men on each side of your commander, with the order Lines meet. Two catapults in each corner of the last line: stones do not mind the rain.'
+  },
+  { /* 26 */
+    name: 'What you have', gold: 0, look: 'steppe', give: [], own: { rows: ['lll.pha', 'a.t1b.r', '..i.f..'] },
+    red: ['L.sssxL', '.xxax..', '...1...'],
+    ri: 'bag', rt: 'New: no gold.', rx: 'You cannot buy anybody, and you cannot send anybody home. You only choose where they stand and what they do.', tw: 'No gold: these men are all you have',
+    lesson: 'Farmers, a few good men, one catapult, one smoke thrower. It is not the army you wanted. It is enough, if everyone stands where he is worth the most.', fact: 'Tabuk, year 9 of the Hijrah. There were not enough animals for everyone. Some men came and asked for one, and there was none left. They went home with tears in their eyes, because they had nothing to give. Surah at-Tawbah, verse 92, speaks of them.', st: [.4, .68], hint: 'Spearmen at the left end of line 1 and pikemen at the right end, for the riders. The shield-bearers between two squads of levies in the middle, all on Hold. Smoke throwers behind the shields, archers further back, the catapult in the last line.'
+  },
+  { /* 27 */
+    name: 'Who is over there?', gold: 1600, look: 'autumn', give: [], hide: 1,
+    plans: [{ red: ['L.sss.L', 'q.xax.q', 'L..3..L'] }, { red: ['kkkxkkk', '.xh.hx.', '..b1b..'] }, { red: ['shshshs', 'caaaaac', '.t.4.t.'] }],
+    ri: 'spy', rt: 'New: you cannot see them.', rx: 'Red has three different armies, and nobody knows which one is there today. One squad of scouts in your army shows you their first line. Two squads show you everyone.', tw: 'Take scouts to see who is there',
+    lesson: 'You can build an army that is good against everything, or you can pay for eyes. Both cost something. And after every try Red may have changed, so do not trust what you saw last time.', fact: 'Badr, year 2 of the Hijrah. The Muslims had caught a man who did not want to say how many the Quraysh were. So the Prophet ﷺ asked him how many camels they slaughtered. Ten every day, he said. Then they are a thousand (Musnad Ahmad 948).', st: [.22, .4], hint: 'One squad of scouts on each side, then you see everyone. Against riders: spearmen on Hold at both ends and archers in line 2. Against iron: five squads of shield-bearers on Hold, axes behind them and two catapults. Against shooters: lancers and your scouts around both sides.'
+  },
+  { /* 28 */
+    name: 'Let them come over', gold: 1550, look: 'meadow', give: [], land: { river: [{ x: 0, z: 0, r: 60, rz: 3.4 }], ford: [{ x: -12, z: 0, r: 5, rz: 7 }, { x: 12, z: 0, r: 5, rz: 7 }] },
+    red: ['.sssss.', 'xks.skx', 'aaa1aaa'],
+    ri: 'river', rt: 'New: a river.', rx: 'Men in deep water are slow and easy to hit, and no horse can charge. There are two shallow places, and every squad looks for the nearest one.', tw: 'Deep water, and two shallow places',
+    lesson: 'They are more than you. But first they have to get across, and only two roads are good. Wait for them on your side, and hit them while half of them are still in the water.', fact: 'Al-Buwayb, 634. The Euphrates lay between the armies. Who comes over, asked the Persians, you or we? The Muslims had just lost a battle because they had crossed a river. You come, said al-Muthanna (may Allah be pleased with him). They came, and they were beaten with the water behind them.', st: [.32, .58], hint: 'Two squads of spearmen at each end of line 1 with shield-bearers next to them, all on Hold. Four squads of archers in line 2, two catapults in the last line. Nobody goes into the water.'
+  },
+  { /* 29 */
+    name: 'Dust on the road', gold: 1050, look: 'steppe', give: [], later: [{ t: 26, side: 0, at: 'left', rows: ['..L.L..'] }, { t: 34, side: 0, at: 'right', rows: ['..L.L..'] }, { t: 42, side: 0, at: 'back', rows: ['..sks..'] }],
+    red: ['svsssvs', '.xkxkx.', '.aa1aa.', '...t...'],
+    ri: 'reserve', rt: 'New: help is coming.', rx: 'More of your men arrive during the battle. A clock under the title tells you when. If nobody of yours is left standing by then, you have lost.', tw: 'Help comes after 26, 34 and 42 seconds',
+    lesson: 'Nobody can beat this army with so little gold, and nobody asks you to. You only have to be there when the others arrive. Buy time, not victories.', fact: 'Al-Qadisiyyah, 636. Al-Qa\'qa\' ibn Amr (may Allah be pleased with him) came with a thousand riders, ahead of the big army. He sent them in small groups, one after the other, so that it looked as if help would never stop coming, writes al-Tabari.', st: [.28, .5], hint: 'One squad of knights between two squads of shield-bearers in line 1, spearmen on both sides in line 2, all on Hold. Archers behind the knights, two catapults in the last line. Nobody goes forward.'
+  },
+  { /* 30 */
+    name: 'Few against many', gold: 1450, look: 'dusk', give: [], mod: { king: 1 },
+    red: ['sskkkss', '.xhhhx.', '...1...', 'a.a.a.a'],
+    ri: 'crown', rt: 'New: one man holds them together.', rx: 'When their commander falls, all of Red runs, no matter how many are left.', tw: 'If their commander falls, Red runs',
+    lesson: 'You cannot beat them all, so do not try. They fight because of one man, and he stands behind his lines. Hold the front with little, and find a way to him.', fact: 'Talut marched with a small army against Jalut. Dawud (peace be upon him) killed Jalut, and the big army was beaten, by the permission of Allah. Surah al-Baqarah, verses 249 to 251, tells the story.', st: [.25, .46], hint: 'Three squads of shield-bearers on Hold in the middle, two catapults behind them. Three squads of lancers in the last line with two orders: around the edge, when the lines meet. With Faris they get there faster.'
+  },
+  { /* 31 */
+    name: 'The valley', gold: 1700, look: 'steppe', give: [], rear: 1, land: { hill: [{ x: -27, z: 6, r: 12, h: 4 }, { x: 27, z: 6, r: 12, h: 4 }] }, later: [{ t: 7, side: 1, at: 'left', z: 16, hush: 1, rows: ['..s.s..', '..aa...'] }, { t: 7, side: 1, at: 'right', z: 16, hush: 1, rows: ['..s.s..', '...aa..'] }],
+    red: ['..sss..', '.xh1hx.', '..aaa..'],
+    ri: 'side', rt: 'New: an ambush.', rx: 'Not all of them stand in front of you. After a few seconds the rest come down from both sides.', tw: 'Somebody is hiding on both sides',
+    lesson: 'The army in front of you is small. Too small. Look at the hills on both sides of your own men, and ask yourself where you would hide. Keep somebody who looks that way.', fact: 'Hunayn, year 8 of the Hijrah. Twelve thousand men, more than ever before, and some were proud of their number. At dawn they walked into a valley, and Hawazin were waiting on both sides. They were thrown back, and then they turned round and won. Surah at-Tawbah, verses 25 and 26.', st: [.22, .4], hint: 'Attack first. Four squads of knights in line 1, lancers around both sides, two squads of swordsmen on Hold in line 2. Spearmen on Hold at both ends of the last line. Beat the small army before the others are there.'
+  },
+  { /* 32 */
+    name: 'The wind turns', gold: 1550, look: 'steppe', give: [], mod: { wind: [[0, -1], [28, 1]] },
+    red: ['.hshsh.', 'acacaca', '.k.4.k.', '..a.a..'],
+    ri: 'wind', rt: 'New: wind.', rx: 'With the wind, arrows and sling stones fly further and hit harder. Against it, the other way round. Smoke goes where the wind goes. After 28 seconds the wind turns.', tw: 'Wind in your face for 28 seconds',
+    lesson: 'For now the wind helps them: their arrows reach you long before yours reach them. Do not answer. Hide, or run at them, or make them wait until the wind is yours.', fact: 'Al-Khandaq, year 5 of the Hijrah. After weeks of siege a cold wind came at night. It put out their fires and threw over their pots and tents, and in the morning they were gone. Surah al-Ahzab, verse 9.', st: [.33, .6], hint: 'Stones do not care about the wind. Three squads of shield-bearers on Hold in line 1 with gaps between them, surgeons behind the middle, four catapults in the last line. Javelin men next to your commander, with the order Lines meet.'
+  },
+  { /* 33 */
+    name: 'The caravan', gold: 1600, look: 'steppe', give: [], mod: { road: { from: [-29, 37], to: [27, 37] } }, later: [{ t: 14, side: 1, at: 'left', z: 32, rows: ['..r.r..'] }, { t: 25, side: 1, at: 'right', z: 32, rows: ['..r.r..'] }, { t: 36, side: 1, at: 'left', z: 32, rows: ['..L.L..'] }],
+    red: ['.sssss.', '.xaxax.', '...3...'],
+    ri: 'cart', rt: 'New: bring them through.', rx: 'Four loaded camels walk along behind your army, from left to right. If they reach the other side, you win. If they are lost, you lose.', tw: 'Bring the caravan to the other side',
+    lesson: 'You do not have to beat anybody today. You only have to be in the way. Their riders will not attack your front. They will ride around it.', fact: 'The road from Kufa to Makkah is more than a thousand kilometres of desert. Zubaydah, the wife of Harun al-Rashid, paid for wells, pools and places to rest along the way, for the pilgrims. People still call it Darb Zubaydah, the road of Zubaydah.', st: [.3, .55], hint: 'Shield-bearers and a squad of knights on Hold in line 1, two squads of archers behind them. Spearmen on Hold at both ends of lines 3 and 4, and a war wagon beside them in the last line.'
+  },
+  { /* 34 */
+    name: 'No way around', gold: 1550, look: 'autumn', give: [], cols: [2, 4], land: { pass: 10.5, hill: [{ x: -23, z: -8, r: 15, h: 7 }, { x: 23, z: -8, r: 15, h: 7 }, { x: -23, z: 14, r: 15, h: 7 }, { x: 23, z: 14, r: 15, h: 7 }] },
+    red: ['..hkh..', '..iii..', '..a1a..', '..ctc..'],
+    ri: 'pass', rt: 'New: a narrow valley.', rx: 'Only three squads fit next to each other, and nobody can go around. The men in front get tired, so it matters who stands behind them.', tw: 'Only three squads fit side by side',
+    lesson: 'No wings, no tricks. Here it only matters who lasts longer. Think in rows: who stands in front, who fights over his shoulder, who keeps him on his feet, and what falls on their heads.', fact: 'Myriokephalon, 1176. The emperor Manuel led a huge army with carts and siege engines into a narrow pass. The men of Sultan Kilij Arslan waited on the slopes. The carts blocked the road, and nobody could go forward or back.', st: [.32, .58], hint: 'Knights between two squads of shield-bearers on Hold in line 1, three squads of pikemen behind them. Water carriers and surgeons next to your commander. Two catapults and a squad of archers in the last line.'
+  },
+  { /* 35 */
+    name: 'Before they are ready', gold: 1600, look: 'dawn', give: [], wake: { s: 5, k: 13, L: 17, e: 22, a: 9, x: 11, t: 18 },
+    red: ['s.k.k.s', 'L.eke.L', '.a.x.a.', '..t1t..'],
+    ri: 'sun', rt: 'New: they are not ready yet.', rx: 'The number above a red squad says how many seconds it still needs. Until then it stands still and can hardly fight. If you attack it, it wakes up sooner.', tw: 'Red still needs time to get ready',
+    lesson: 'When this army is ready, it is far too strong for you. But it is early in the morning. Look at the numbers, decide who must never get that far, and be there in time.', fact: 'Khaybar, year 7 of the Hijrah. The Prophet ﷺ did not attack people at night. He waited for the morning. The people of Khaybar came out with their spades and baskets, and there stood the army (Sahih al-Bukhari 2945).', st: [.24, .43], hint: 'Everybody forward. Lancers at both ends of line 1, and between them spearmen and swordsmen in turn. Two squads of archers behind them, scouts around both sides, a catapult in the last line.'
+  },
+  { /* 36 */
+    name: 'He looks first', gold: 1900, look: 'dusk', give: [],
+    plans: [{ red: ['L.shs.L', '.xasax.', 'L..3..L', '...r...'] }, { red: ['.kkhkk.', '.xaxax.', '..b2b..'] }, { red: ['.hshsh.', 'caaaaac', 't..4..t', '..p.p..'], ord: { p: 'hold' } }],
+    ri: 'spy', rt: 'New: Red has three plans.', rx: 'Tap 1, 2 and 3 to see them. When you press Fight, Red looks at your army and takes the plan that hurts you most.', tw: 'Red\'s plans:',
+    lesson: 'Build something that only beats one plan, and he takes another one. So do not look for the best answer. Look for the army that never has a bad day.', fact: 'When the Prophet ﷺ planned an expedition, he spoke of it so that people thought of another place. Ka\'b ibn Malik (may Allah be pleased with him) tells it (Sahih al-Bukhari 2947). Only before Tabuk, a long way against a strong enemy, did he say openly where they were going.', st: [.2, .36], hint: 'Line 1 is full: spearmen at both ends, knights in the middle, and two squads of shield-bearers on each side of the knights, all on Hold. Archers on both sides behind them, one more squad of knights in line 3. Two catapults and two squads of surgeons in the last line.'
+  },
+  { /* 37 */
+    name: 'Three armies', gold: 2000, look: 'steppe', give: [], later: [{ t: 34, side: 1, at: 'back', rows: ['.ss.ss.', '..t.t..'] }, { t: 68, side: 1, at: 'back', rows: ['.skkks.', '..aaa..'] }],
+    red: ['.lllll.', '.sssss.', '..a1a..'],
+    ri: 'army', rt: 'New: one after the other.', rx: 'A second and a third army are on the way. If the army in front of you is gone, the next one comes at once. Nobody gives you new men or new arrows.', tw: 'Two more armies are on the way',
+    lesson: 'The first army is easy. That is the trap: it makes you spend what you need for the third. Arrows run out and iron men get tired. Bring somebody who heals, somebody who carries water, and patience.', fact: 'Iraq, 633. In one spring Khalid ibn al-Walid (may Allah be pleased with him) met four Persian armies, one after the other: at Kazima, at al-Madhar, at Walaja and at Ullays. He beat each of them in a different way.', st: [.2, .38], hint: 'Four squads of knights on Hold: two in line 1 and two further out in line 2, with two catapults between those. Archers next to your commander. In the last line water carriers in the middle and surgeons at both ends, so that the knights last until the third army.'
+  },
+  { /* 38 */
+    name: 'Against yourself', gold: 1750, look: 'meadow', give: [], mirror: .92,
+    red: ['.hshsh.', '.xaxax.', 'L..1..L'],
+    ri: 'twin', rt: 'New: Red has copied you.', rx: 'This is the army that you used before, in the same places and with the same orders. You have a little less gold than it cost.', tw: 'Red fights like you today',
+    lesson: 'Nobody knows this army better than you. Where is it thin? Who has nobody beside him? What would you hate to see on the other side? Buy exactly that.', fact: 'The strong man is not the one who throws others to the ground. The strong man is the one who keeps hold of himself when he is angry. The Prophet ﷺ said so (Sahih al-Bukhari 6114).', st: [.25, .5], hint: 'Tap every red squad and read what it is weak against. Buy that and put it opposite. And remember the orders you gave: Red goes where you sent it.'
+  },
+  { /* 39 */
+    name: 'Over the hill', gold: 2400, look: 'dusk', give: [], over: 30,
+    red: ['.w.s.w.', 'gip.pig', '.aa2aa.', '..t.t..'],
+    ri: 'over', rt: 'New: the long way.', rx: 'The squads in your last line do not fight in front. They walk around the hills and come out behind Red after 30 seconds.', tw: 'Line 4 comes out behind Red',
+    lesson: 'Wagons chained together, guns between them, pikes behind. Nobody gets through there from the front. So do not go through. Decide who takes the long way, and who has to stay alive until they arrive.', fact: 'Constantinople, 1453. A heavy chain closed the harbour, and no ship got past it. So Sultan Mehmed had about seventy ships pulled over a hill on greased logs. One morning they were behind the chain.', st: [.27, .48], hint: 'Knights between four squads of shield-bearers in line 1, all with the order Lines meet. Three squads of archers behind them and two catapults in line 3. In line 4 lancers at both ends and two squads of knights between them: they come out behind Red.'
   }
 ];
 LEVELS.forEach((l, i) => { l.n = i + 1; });
@@ -181,7 +276,18 @@ const CMDAT = { leon: 1, ren: 4, haru: 7, kaze: 9 }; // the battle in which a co
 const cmdsUpTo = n => CMDS.filter(k => CMDAT[k] <= n);
 /* the order in which the player gets his troops and commanders, and the battle that brings each of them */
 const QUEUE = LEVELS.flatMap(l => l.give), CQUEUE = CMDS.slice().sort((a, b) => CMDAT[a] - CMDAT[b]), comesAt = t => CMDAT[t] || LEVELS.find(l => l.give.includes(t)).n;
-const foesOf = l => [...new Set(readArmy(l.red).squads.map(s => s.t))];
+const foesOf = l => [...new Set([...(l.plans || [l]), ...(l.later || []).filter(g => g.side).map(g => ({ red: g.rows }))].flatMap(p => readArmy(p.red).squads.map(s => s.t)))];
+/* the red army (v: which of its plans) and the rules of a battle, ready for new Battle() */
+const redOf = (l, v = 0) => { const p = l.plans ? l.plans[v] : l; return readArmy(p.red, p.ord, l.wake); };
+const modOf = l => l.mod || l.later ? Object.assign({}, l.mod, l.later ? { later: l.later.map(g => ({ t: g.t, side: g.side, at: g.at, z: g.z, hush: g.hush, squads: readArmy(g.rows, g.ord).squads })) } : {}) : undefined;
+const rosterOf = l => [...l.give, ...troopsUpTo(l.n).filter(t => !l.give.includes(t))].filter(t => !(l.ban || []).includes(t));
+/* over: the squads in Blue's last line take the long way and come out behind Red */
+const setup = (l, blue, v, o) => {
+  let mod = modOf(l), A = blue; if (l.over) { const far = blue.squads.filter(q => q.r === 3 && !U[q.t].cmd); if (far.length) { A = { squads: blue.squads.filter(q => !far.includes(q)) }; mod = Object.assign({}, mod, { later: [...(mod && mod.later || []), { t: l.over, side: 0, at: 'far', squads: far.map(q => Object.assign({}, q, { c: 6 - q.c, r: 0 })) }] }); } }
+  return Object.assign({ armies: [A, redOf(l, v)], land: l.land || {}, feint: l.feint, mod }, o);
+};
+/* how well one of Red's plans does against this army: more is better for Red. The same answer every time */
+const judge = (l, blue, v) => { const B = new Battle(setup(l, blue, v, { seed: 77, auto: [true, true] })); while (!B.over && B.t < 190) { B.step(1 / 30); B.ev.length = 0; } return B.over && B.over.win ? 1 + B.power(1) / B.start[1] : -B.power(0) / B.start[0]; };
 /* said about a troop while only its shadow can be seen: no names, no looks */
 const TEASE = {
   spear: 'Stand still, they say, and let the horses come.', shield: 'Arrows fall like rain. These walk through it.', levy: 'They are no soldiers, but there are a lot of them.',

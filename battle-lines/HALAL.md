@@ -18,7 +18,8 @@ Ask a scholar you trust.
    (Sahih al-Bukhari 31, islamqa 2898)
 8. **No contempt for life.** Men are "out of the fight", there is no blood, and nobody is raised from the dead.
 9. **History notes must be true.** Say where it comes from, say "the historians say" when it is not certain, and never put words
-   in anybody's mouth. Verses and hadith are only named, with their number, never used as decoration.
+   in anybody's mouth. When a note tells what a verse or a hadith says, it gives the number, so that everybody can look it up. They
+   are never used as decoration.
 10. **Prayer comes first.** The game says so in its rules, and it reminds you after half an hour of play.
 
 ## What stays disputed, whatever we change

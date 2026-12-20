@@ -149,6 +149,9 @@ for i in range(3): put('tap', cut(rate(rec(WD[[11, 13, 2][i]]), 1.25), dur=.07, 
 for i in range(4): put('place', mix(.5, *[(cut(hi(rec(pick(GR)), 90), dur=.22, fade=.1), abs(R.normal(.02, .03)) + (k // 5) * .15, R.uniform(.4, 1)) for k in range(10)], (rate(cut(rec(WD[i * 3])), .7), .15, .9), (tail(steel(i * 4, .8)[0], .16), .16, .12)), dur=.5)
 put('no', mix(.3, (rate(cut(rec(WD[6])), .62), 0, 1), (rate(cut(rec(WD[12])), .6), .1, .8)), .8, dry=True)
 
+# the weather
+for i, (f, t0) in enumerate((('thunder_10', None), ('thunder_11', None))): x = rec(f'ambient/weather/{f}'); put('thunder', lo(cut(x, dur=5.2, fade=2.4), 5200), dry=True, dur=5.2)
+
 # ---------------------------------------------------------------- beds: long sounds that go round without a seam
 def ring(L):
     n = int(L * SR); return np.zeros((2, n))
@@ -220,13 +223,17 @@ def nature(L):
     w = rec('ambient/weather/wind_11'); d = rec('ambient/dayscape/day_temperate_14')
     for c in (0, 1): b[c] += loop(hi(w, 140), 30 + c * 40) * .9 + loop(hi(d, 900), 3 + c * 5) * .55
     return b
+def weather(L, f, at, lowcut, top):  # a piece of a long recording, its end laid over its start
+    b = ring(L); n = b.shape[1]; v = int(2 * SR); w = np.linspace(0, 1, v); y = lo(hi(rec(f), lowcut), top)
+    for c in (0, 1): s = y[int(at[c] * SR):int(at[c] * SR) + n + v].copy(); s[:v] = s[:v] * np.sqrt(w) + s[n:n + v] * np.sqrt(1 - w); b[c] += s[:n]
+    return b
 BED = {}
-for k, n, f in (('few', 186, lambda: fight(8, 2.14, 1.07, .68, .52, .21, .08, .86, .35, .24)), ('many', 861570, lambda: melee(8, 1.486, 1.765, 20.87, 1.048, .194, .469, .594, .434, 3.945, .929)), ('men', 55, lambda: crowd(10, 18.4)), ('feet', 22, lambda: feet(6.4, 5, 12)), ('hooves', 16, lambda: hooves(6.4, 10)), ('field', 1, lambda: nature(12))): seed(n); BED[k] = f()
+for k, n, f in (('few', 186, lambda: fight(8, 2.14, 1.07, .68, .52, .21, .08, .86, .35, .24)), ('many', 861570, lambda: melee(8, 1.486, 1.765, 20.87, 1.048, .194, .469, .594, .434, 3.945, .929)), ('men', 55, lambda: crowd(10, 18.4)), ('feet', 22, lambda: feet(6.4, 5, 12)), ('hooves', 16, lambda: hooves(6.4, 10)), ('field', 1, lambda: nature(12)), ('wet', 1, lambda: weather(10, 'ambient/weather/rain_11', (20, 61), 180, 9000)), ('gale', 1, lambda: weather(12, 'ambient/weather/windstorm_11', (8, 90), 140, 6000))): seed(n); BED[k] = f()
 
 # ---------------------------------------------------------------- loudness, files, map
 def loud(x):  # rough ear weighting: what the ear hears most counts most
     y = hi(x, 200); y = y + bell(y, 2500, .7, 5) - y; w = int(.05 * SR); e = np.convolve(y ** 2, np.ones(w) / w, 'same'); return 10 * np.log10(np.max(e) + 1e-9)
-WANT = {'arrowdirt': -19, 'tap': -19, 'place': -15, 'no': -17, 'throw': -17, 'sling': -16, 'growl': -14, 'arrowhit': -13, 'bow': -13, 'quake': -11}
+WANT = {'thunder': -14, 'arrowdirt': -19, 'tap': -19, 'place': -15, 'no': -17, 'throw': -17, 'sling': -16, 'growl': -14, 'arrowhit': -13, 'bow': -13, 'quake': -11}
 meta = {}; sprite = [np.zeros(int(.25 * SR))]; at = .25
 click = int(.1 * SR); sprite[0][click:click + 12] = .95  # a mark: every phone's decoder starts a little earlier or later, this tells how much
 for k, L in OUT.items():
