@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connection test</title>
+<body style="font:16px/1.5 system-ui;margin:20px;max-width:640px"><h1 style="font-size:22px">Connection test</h1><p>Does this browser reach the relays that online play uses?</p><pre id="o" style="white-space:pre-wrap"></pre>
+<script>
+const R = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://test.mosquitto.org:8081/mqtt'], rows = R.map(u => new URL(u).host + ': ...'), show = () => { o.textContent = rows.join('\n'); }; show();
+(async () => {
+  const src = await (await fetch('../src/net.js?' + Date.now())).text(), mk = u => new Function('window', src + '; return Net')({ RELAYS: u, crypto: window.crypto });
+  const one = async (u, i, name) => {
+    const A = mk(u), B = mk(u), c = A.code(), t = [], at = {}; let n = 0; const t0 = performance.now(); await A.open(c, m => { if (at[m.i]) { t.push(performance.now() - at[m.i]); delete at[m.i]; } }); await B.open(c, m => B.send({ i: m.i }));
+    while ((A.up() < u.length || B.up() < u.length) && performance.now() - t0 < 12000) await new Promise(r => setTimeout(r, 50)); const up = A.up() && B.up(), tc = performance.now() - t0; if (!up) { rows[i] = name + ': NO (' + A.up() + ', ' + B.up() + ')'; show(); A.close(); B.close(); return; }
+    for (let k = 0; k < 30; k++) { at[k] = performance.now(); A.send({ i: k }); n++; await new Promise(r => setTimeout(r, 250)); } await new Promise(r => setTimeout(r, 1500)); t.sort((a, b) => a - b);
+    rows[i] = `${name}: yes, connected after ${tc | 0} ms, ${t.length} of ${n} answers, there and back ${t[0] | 0} / ${t[t.length >> 1] | 0} / ${t[t.length - 1] | 0} ms (best, middle, worst)`; show(); A.close(); B.close();
+  };
+  rows.push('all together: ...'); show(); for (let i = 0; i < R.length; i++) await one([R[i]], i, new URL(R[i]).host); await one(R, R.length, 'all together'); rows.push('done'); show();
+})().catch(e => { rows.push('error ' + e); show(); });
+</script></body></html>
