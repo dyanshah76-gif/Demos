@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Two phones</title>
+<style>body{font:14px/1.45 system-ui;margin:10px}iframe{width:375px;height:620px;border:2px solid #171326;border-radius:10px}div{display:flex;gap:10px}pre{white-space:pre-wrap;margin:8px 0;max-width:780px}</style>
+<body><pre id="o"></pre><div><iframe id="a"></iframe><iframe id="b"></iframe></div>
+<script>
+// plays real online battles between two copies of the game in this page, over the real relays. ?n=3 battles
+const N = +new URLSearchParams(location.search).get('n') || 2, log = (...x) => { o.textContent += x.join(' ') + '\n'; }, wait = ms => new Promise(r => setTimeout(r, ms));
+const till = async (f, ms, what) => { const t = performance.now(); while (performance.now() - t < ms) { try { if (f()) return (performance.now() - t) / 1000; } catch { } await wait(60); } throw Error('not in time: ' + what); };
+(async () => {
+  const A = a.contentWindow, B = b.contentWindow, g = w => w.__game, q = (w, s) => w.document.querySelector(s), tap = (w, s) => q(w, s).click(), load = (el, u, w) => { el.src = u; return till(() => w.__game && w.__game.scr && w.eval('Save.state') !== 'load', 30000, 'load ' + u); };
+  await load(a, '../index.html?flat', A); tap(A, '[data-go=duel]'); tap(A, '#t1'); tap(A, '#omk'); const code = q(A, '.code').textContent; log('room', code, '| first line after', (await till(() => A.eval('Net.up()') > 0, 20000, 'a relay')).toFixed(1), 's');
+  sessionStorage.clear(); /* both copies share it here, two phones do not */ await load(b, '../index.html?flat#play=' + code, B); log('friend found after', (await till(() => /waiting for you|t’attend/.test(q(B, '#ost').textContent), 30000, 'friend')).toFixed(1), 's'); tap(B, '#oin');
+  for (let n = 1; n <= N; n++) {
+    await till(() => !q(A, '#ogo').disabled, 30000, 'Blue can start'); tap(A, '#ogo'); await till(() => g(A).scr === 'deploy' && g(B).scr === 'deploy', 20000, 'both place');
+    for (const [w, k] of [[A, 1], [B, 2]]) w.eval(`(() => { const G = __game; G.plan[G.me] = foeArmy(G.gold, 1, rng(${Date.now() % 1e6} * ${k} + ${n}), G.roster, G.cmds).squads.map((s, i) => Object.assign(s, { i: 7000 + i + G.me * 100 })); G.api.refresh(); })()`);
+    await wait(500); tap(A, '#fight'); tap(B, '#fight'); const s = await till(() => g(A).scr === 'battle' && g(B).scr === 'battle', 20000, 'both fight'); let k = 0; const iv = setInterval(() => { for (const w of [A, B]) if (g(w).scr === 'battle') { tap(w, '#bskill'); if (k++ % 9 === 4 && !q(w, '#fbk').hidden && !q(w, '#fbk').disabled) tap(w, '#fbk'); } }, 1500);
+    await till(() => g(A).scr === 'result' && g(B).scr === 'result', 240000, 'the end'); clearInterval(iv); const R = [A, B].map(w => { const B = g(w).B; return [B.over.win, B.over.t.toFixed(2)].join(); }), X = g(A).room.sums, Y = g(B).room.sums, K = Object.keys(X).filter(k => Y[k] !== undefined), bad = K.filter(k => X[k] !== Y[k]);
+    log(`battle ${n}: ${R[0] === R[1] && !bad.length ? 'the same on both (' + K.length + ' checks)' : 'DIFFERENT ' + R + ' from turn ' + bad[0]}, ${g(A).B.over.t.toFixed(0)} s, start after ${s.toFixed(1)} s, waited ${(g(A).room.waited / 1000).toFixed(1)} and ${(g(B).room.waited / 1000).toFixed(1)} s`); log('  lines', [A, B].map(w => w.eval("Net.lines.map(l => (l.ok ? '+' : '-') + l.url.replace(/^wss:..|:.*$/g, '') + ' ' + Math.round(l.first)).join(', ')")).join(' || ')); tap(A, '#ra'); tap(B, '#ra');
+  }
+  log('done');
+})().catch(e => { log(String(e)); log('done'); });
+</script></body></html>
