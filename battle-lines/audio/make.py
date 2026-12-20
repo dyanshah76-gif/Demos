@@ -179,6 +179,27 @@ for q in ((4, 1, 3, 1.495, 1.064, .573, .786, .739, .982, .359, 1.751, 237.4, .2
 for q in ((2, 1.474, .7, .736, 1308, .911, .001, .837, .161, 379.6, 3), (0, .32, .686, .509, 1850, .996, .013, .756, .109, 196.9, 3), (1, 2.02, .927, .477, 1894, .4, .024, .778, .199, 279.4, 0)): put('drg_wing', stroke(*q), dry=True)
 for q in ((0, 3, 0, .56, .714, .485, .44, .499, .493, .13, 23), (0, 3, 0, .591, .629, .784, .667, .694, .315, .408, 6), (0, 1, 1, .59, .809, .637, .756, .557, .489, .321, 19)): put('drg_slam', impact(*q), dry=True)
 
+# the one-man army: his swords come out, he is past you, they cut, he puts them away. Spears and arrows in flight, steel on steel, and a knock on wood
+JAVS = [f'attack/weapon/jav_attack_0{i}' for i in (1, 3, 4, 5, 6)]; SHAFT = [f'attack/weapon/arrowfly_0{i}' for i in (3, 4, 5, 6, 7, 8)]; HITS = [f'attack/weapon/swordhit_{b}' for b in BLADE]
+def rush(a, b, c, ra, rb, rc, ga, gb, gc, dur, att, hp, lp):
+    n = int(dur * SR); L = []
+    for k, q, g in ((JAVS[a], ra, ga), (SHAFT[b], rb, gb), (SW[c], rc, gc)): x = norm(lo(hi(rate(cut(rec(k), t0=0, dur=.7, fade=.2), q)[:n], hp), lp)); t = np.arange(len(x)) / SR; L.append((x * np.clip(t / att, 0, 1) ** 1.3 * np.clip((dur - t) / (dur - att), 0, 1) ** 1.4, 0, g))
+    return mix(dur, *L)
+def drawn(a, b, c, ra, rb, gr, gt, gw, at, k, hp):  # a ring that comes nearer instead of dying away: steel leaving the sheath
+    y = rate(cut(rec(HITS[a]), dur=.9), ra)[::-1]; y = norm(hi(y[-int(.42 * SR):], hp)); y = y * np.linspace(0, 1, len(y)) ** k; z = tail(norm(hi(rate(cut(rec(HITS[b]), dur=.9), rb), hp)), .9); return mix(1.25, (y, 0, gr), (rush(c % 5, c % 6, c, .8, .9, .9, .6, .4, .8, .4, .2, 200, 7000), at * .4, gw), (z, .378, gt), (y * .8, .16, gr * .7), (z, .54, gt * .6))
+def many(n, T, sd, gs, gb, rg, hp):
+    q = np.random.default_rng(sd); L = []
+    for i in range(n):
+        t = q.uniform(0, T) * (i / max(1, n - 1)) ** .7; j = int(q.integers(60)); L.append((blow(j), t, q.uniform(.5, 1) * gb))
+        if i % 2 == 0: L.append((tail(rate(clash(j), q.uniform(.95, 1.2)), rg), t + .01, q.uniform(.4, 1) * gs))
+    return hi(mix(.9, *L), hp)
+def away(a, b, c, ra, rw, gs, gw, gr, tl, hp):
+    z = tail(hi(rate(cut(rec(HITS[a]), dur=.5), ra), hp), tl); w = rate(cut(rec(WD[b]), dur=.25, fade=.1), rw); y = rate(cut(rec(HITS[c]), dur=.7), ra * .9)[::-1]; y = norm(hi(y[-int(.5 * SR):], hp * 1.5)); y = y * np.linspace(0, 1, len(y)) ** 2; return mix(1.05, (y, 0, gr), (norm(z), .47, gs), (norm(w), .47, gw))
+seed(5); put('solo_draw', drawn(17, 19, 12, 1.132, 1.02, .51, .23, .5, .16, 2.34, 1352), dry=True)
+for q in ((2, 1, 6, 1.048, .814, 1.222, .4, .92, .17, .385, .155, 445, 3500), (0, 1, 7, 1.148, .806, .967, .27, .8, .22, .379, .088, 202, 7473), (0, 1, 10, .749, .814, 1.312, .41, .79, .25, .332, .133, 273, 5541)): put('solo_dash', rush(*q), dry=True)
+for q in ((5, .235, 4694, .18, .87, .24, 124), (8, .183, 6243, .36, .71, .37, 114), (7, .096, 5553, .4, .92, .29, 166)): put('solo_cut', many(*q))
+put('solo_sheath', away(16, 14, 9, 1.335, .777, .59, .68, .12, .28, 1199))
+
 # ---------------------------------------------------------------- beds: long sounds that go round without a seam
 def ring(L):
     n = int(L * SR); return np.zeros((2, n))
@@ -266,7 +287,7 @@ for k, n, f in (('few', 186, lambda: fight(8, 2.14, 1.07, .68, .52, .21, .08, .8
 # ---------------------------------------------------------------- loudness, files, map
 def loud(x):  # rough ear weighting: what the ear hears most counts most
     y = hi(x, 200); y = y + bell(y, 2500, .7, 5) - y; w = int(.05 * SR); e = np.convolve(y ** 2, np.ones(w) / w, 'same'); return 10 * np.log10(np.max(e) + 1e-9)
-WANT = {'thunder': -14, 'arrowdirt': -19, 'tap': -19, 'place': -15, 'no': -17, 'throw': -17, 'sling': -16, 'growl': -14, 'arrowhit': -13, 'bow': -13, 'quake': -11, 'drg_roar': -8, 'drg_call': -9, 'drg_slam': -9, 'drg_wing': -13}
+WANT = {'thunder': -14, 'arrowdirt': -19, 'tap': -19, 'place': -15, 'no': -17, 'throw': -17, 'sling': -16, 'growl': -14, 'arrowhit': -13, 'bow': -13, 'quake': -11, 'drg_roar': -8, 'drg_call': -9, 'drg_slam': -9, 'drg_wing': -13, 'solo_draw': -10, 'solo_dash': -12, 'solo_cut': -9.5, 'solo_sheath': -10}
 meta = {}; sprite = [np.zeros(int(.25 * SR))]; at = .25
 click = int(.1 * SR); sprite[0][click:click + 12] = .95  # a mark: every phone's decoder starts a little earlier or later, this tells how much
 for k, L in OUT.items():

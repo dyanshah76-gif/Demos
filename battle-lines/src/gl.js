@@ -83,6 +83,22 @@ void main(){
     else if(b==44||b==45){ p-=aV; float a=(1.-ch)*(b==44?1.25:1.05); rx(p,a);rx(n,a);rx(o,a); p+=aV; }
     vec3 c=vec3(0.,2.7,0.); p-=c; rx(p,at);rx(n,at);rx(o,at); rz(p,pan);rz(n,pan);rz(o,pan); p+=c; p.y+=iC.x-.34*sin(ph)*wa+.03*sin(uT*1.9)*(1.-wa);
   }
+  else if(uAct==11){ // one man, two swords. ph,wa run, at arms forward (-) or back (+), gd arms out, sd wrists, aim lean, ch crouch, pan twist, iC.x height
+    if(b==1||b==2){ p-=aV; float a=(b==1?1.:-1.)*(sin(ph)*1.1*wa)+ch*(b==1?-1.05:.95); rx(p,a);rx(n,a);rx(o,a); p+=aV; }
+    else{
+      if(b==3||b==4||b==20||b==21){
+        float s=(b==3||b==20)?-1.:1.;
+        if(b>=20){ vec3 h=vec3(.57*s,.76,.05); p-=h; rx(p,sd);rx(n,sd);rx(o,sd); p+=h; }
+        vec3 c=vec3(.4*s,1.4,0.); p-=c; float z=gd*s; rz(p,z);rz(n,z);rz(o,z); rx(p,at);rx(n,at);rx(o,at); p+=c;
+      }
+      else if(b==5){ p-=aV; float a=-aim*.55+.04*sin(uT*1.7); rx(p,a);rx(n,a);rx(o,a); p+=aV; }
+      else if(b==6){ // the ends of his scarf: they hang and wave, and fly behind him when he runs
+        float l=max(-p.z-.3,0.),sg=p.x<0.?-1.:1.; p.x+=sg*l*.1+sin(uT*4.6-l*2.1+sg)*l*.13; p.y+=sin(uT*5.3-l*2.6+sg*.8)*l*(.09+.05*wa);
+        p-=aV; float a=-(1.-wa)*(.78+.1*sin(uT*1.9))-aim*.7*wa; rx(p,a);rx(n,a);rx(o,a); p+=aV; }
+      vec3 c=vec3(0.,.84,0.); p-=c; ry(p,pan);ry(n,pan);ry(o,pan); rx(p,aim);rx(n,aim);rx(o,aim); p+=c;
+    }
+    p.y+=iC.x-ch*.3+.025*sin(uT*2.3)*(1.-wa);
+  }
   else{
     float wu=smoothstep(0.,.26,at),st=smoothstep(.26,.4,at),rc=1.-smoothstep(.58,1.,at); if(at<=0.){wu=0.;st=0.;rc=0.;}
     bool rider=b>=14&&b<=18; int q=rider?(b==14?0:b==15?3:b==16?4:b==17?5:6):b; float bob=0.;

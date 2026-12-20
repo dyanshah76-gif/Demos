@@ -3,8 +3,8 @@
    Two kinds. Single sounds: something happens on the field and you hear it where it happens. Beds: long sounds that go round
    without a seam, as loud as the number of men who fight, run or ride at that moment. */
 const MIX = { // loudness of single sounds and beds, and how long a group of sounds takes a breath (seconds)
-  g: { clash: 2, cut: .42, stab: .5, shield: .36, arrowhit: .3, arrowdirt: .25, rain: .32, bow: .6, volley: .95, xbow: .6, throw: .6, sling: .6, fall: .95, roar: 1.65, crash: 1.25, quake: .8, neigh: .9, thunder: .8, drg_roar: 3, drg_call: 2.2, drg_fire: 2.1, drg_wing: 1.5, drg_slam: 2.1 },
-  gap: { arms: .42, land: .85, bows: .75, throws: .45, powder: .14, men: .66, horse: .8, charge: .32, weight: .35, wood: .4, calls: .9, smoke: .5 },
+  g: { clash: 2, cut: .42, stab: .5, shield: .36, arrowhit: .3, arrowdirt: .25, rain: .32, bow: .6, volley: .95, xbow: .6, throw: .6, sling: .6, fall: .95, roar: 1.65, crash: 1.25, quake: .8, neigh: .9, thunder: .8, drg_roar: 3, drg_call: 2.2, drg_fire: 2.1, drg_wing: 1.5, drg_slam: 2.1, solo_draw: 2, solo_dash: 1.7, solo_cut: 2, solo_sheath: 2.1 },
+  gap: { arms: .42, land: .85, bows: .75, throws: .45, powder: .14, men: .66, horse: .8, charge: .32, weight: .35, wood: .4, calls: .9, smoke: .5, blades: .07 },
   bed: { few: .35, many: 1, men: .8, feet: .19, hooves: .54, field: .22, wet: .32, gale: .3, blaze: .6 }, top: .42, make: .95
 };
 const snd = {
@@ -106,6 +106,14 @@ const snd = {
           else if (w === 'off') m('drg_wing', 1.7, .78); else if (w === 'flap') m('drg_wing', 1, .9);
           else if (w === 'breath') { this.hush(1.6, .4); m('drg_fire', 1.25, 1, .08); m('drg_call', .5, .82); q('calls', 'panic', 1.2); }
           else if (w === 'slam') { this.hush(.7, .45); m('drg_slam', 1.3); h('panic', 1.2, 1, .25); this.heat = 1; } else if (w === 'sweep') { m('drg_wing', 1.9, .68); m('drg_slam', .55, 1.2, .07); } else if (w === 'land') m('drg_slam', .7, .85);
+          break; }
+        case 'blade': {
+          const w = e.w, m = (k, g, r = 1, at = 0) => this.hit(k, { x: p[0], z: p[1], g, r, at, must: 1 });
+          if (w === 'draw') { this.hush(1.4, .25); m('solo_draw', 1.2, .96); } else if (w === 'dash') m('solo_dash', e.first ? 1.4 : 1.1, e.first ? .86 : 1); else if (w === 'cut') m('solo_dash', .85, 1.02 + R() * .2);
+          else if (w === 'fall') { if (e.big) { q('blades', 'solo_cut', 1.3); q('charge', 'crash', 1.5); } else m('solo_cut', 1.05); q('men', 'fall', 1.3); this.heat = 1; }
+          else if (w === 'leap') { m('solo_dash', 1.1, .66); h('panic', 1.1, 1, .3); } else if (w === 'dive') m('solo_dash', 1.4, .84); else if (w === 'land') { this.hush(.5, .45); m('drg_slam', 1.05, 1.18); m('solo_cut', .7, .9, .04); }
+          else if (w === 'whirl') for (let i = 0; i < 9; i++) { m('solo_dash', .75, .92 + R() * .3, i * .115 + R() * .05); if (i % 3 === 1) m('solo_cut', .6, 1, i * .115 + .04); }
+          else if (w === 'gone') { this.hush(1.9, .18); m('solo_dash', 1.1, .72); } else if (w === 'sheath') m('solo_sheath', 1.5, .97);
           break; }
         case 'blaze': q('smoke', 'smoke', 1.1, .8); break;
         case 'wreck': h('crack', 1.5, .8); h('boom', .8, .8, .05); break;

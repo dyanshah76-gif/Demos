@@ -30,7 +30,7 @@ const WYRM = ['x', 'z', 'h', 'yaw', 'pitch', 'roll', 'ph', 'wa', 'fold', 'legs',
 
 class Battle {
   constructor({ armies, land = {}, seed = 1, auto = [false, true], feint, mod = {} }) {
-    this.R = rng(seed); this.t = 0; this.tick = 0; this.sq = []; this.men = []; this.pr = []; this.ev = []; this.rains = []; this.q = []; this.fires = []; this.salvos = []; this.stakes = []; this.drgs = []; this.flames = [];
+    this.R = rng(seed); this.t = 0; this.tick = 0; this.sq = []; this.men = []; this.pr = []; this.ev = []; this.rains = []; this.q = []; this.fires = []; this.salvos = []; this.stakes = []; this.drgs = []; this.flames = []; this.cuts = [];
     this.land = land; this.over = null; this.blood = 0; this.mod = mod; this.hw = land.pass || F.hw; this.wind = mod.wind ? mod.wind[0][1] : 0; this.gust = 0;
     this.later = (mod.later || []).map(g => Object.assign({}, g, { cost: g.squads.reduce((n, q) => n + (U[q.t].cost || 180), 0) })).sort((a, b) => a.t - b.t);
     this.gs = new Int32Array(HW * HH + 2); this.gm = []; this.gc = new Int32Array(0); // the field cut into squares: who stands where
@@ -43,7 +43,7 @@ class Battle {
   }
 
   add(sd, { t, c, r, o, i: uid, w }, spot) { // w: the second at which they are ready. spot: [x, z, yaw] for squads that do not start on a square
-    const u = U[t], [x, z] = spot || cellXZ(sd, c, r), yaw = spot ? spot[2] : sd ? 0 : Math.PI; if (u.drg) { this.egg(sd, c, r); return; }
+    const u = U[t], [x, z] = spot || cellXZ(sd, c, r), yaw = spot ? spot[2] : sd ? 0 : Math.PI; if (u.drg) { this.egg(sd, c, r, u); return; }
     const s = {
       id: this.sq.length, nr: this.sq.filter(q => q.side === sd).length, side: sd, t, u, c, r, o: o || u.order || 'advance', o0: o || u.order || 'advance', state: 'ok',
       ax: x, az: z, x0: x, z0: z, yaw, fwd: sd ? 1 : -1, cx: x, cz: z, vx: 0, vz: 0, men: [], n: u.men, n0: u.men, eng: 0,
@@ -111,7 +111,7 @@ class Battle {
     this.fly(dt);
     if (this.fires.length) this.burn(dt);
     if (this.salvos.length) this.barrage();
-    this.skills(dt); if (this.drgs.length) { for (const d of this.drgs) this.wyrm(d, dt); if (this.flames.length) this.burning(dt); }
+    this.skills(dt); if (this.drgs.length) { for (const d of this.drgs) d.solo ? this.solo(d, dt) : this.wyrm(d, dt); if (this.flames.length) this.burning(dt); if (this.cuts.length) this.falling(dt); }
     if (this.tick % 10 === 0) this.check();
   }
   /* help, or a second army: they march onto the field from an edge */
@@ -692,7 +692,7 @@ class Battle {
   /* ================= the dragon =================
      A guest from outside the rules (U.dragon). Nobody can touch him. He burns the ground, engines and wagons, and he never burns a man:
      men run away from the fire, and the storm of his wings throws them over. d.m: what he is doing, d.t: for how long */
-  egg(side, c, r) { const [x, z] = cellXZ(side, c, r), d = { side, c, r, m: 'sit', t: 0, n: 0, v: 0, beat: 3, x, z, h: 0, yaw: side ? 0 : Math.PI, pitch: 0, roll: 0, ph: 0, wa: 0, fold: 1, legs: 1, neck: 0 }; for (const k of WYRM) d['_' + k] = d[k]; this.drgs.push(d); }
+  egg(side, c, r, u) { const [x, z] = cellXZ(side, c, r), d = { solo: u.solo ? 1 : 0, side, c, r, m: u.solo ? 'calm' : 'sit', t: 0, n: 0, v: 0, beat: 3, x, z, h: 0, yaw: side ? 0 : Math.PI, pitch: 0, roll: 0, ph: 0, wa: 0, fold: 1, legs: 1, neck: 0 }; for (const k of WYRM) d['_' + k] = d[k]; this.drgs.push(d); }
   prey(d) { return this.sq.filter(s => s.side !== d.side && s.n && s.state !== 'rout' && !s.u.cargo); }
   wyrm(d, dt) {
     for (const k of WYRM) d['_' + k] = d[k]; // for the picture: where he was one step ago
@@ -739,6 +739,48 @@ class Battle {
     for (const m of this.men) { if (m.side === d.side || m.dead || m.out) continue; const dx = m.x - d.x, dz = m.z - d.z, l = hyp(dx, dz) || .1; if (l > R) continue; if (m.u.siege || m.u.fort) { this.wreck(m); continue; } const k = (1.3 - l / R) * (m.u.mass > 4 ? .3 : 1), w = 7 + this.R() * 6; this.kill(m, null, 'gust'); m.fx = dx; m.fz = dz; m.toss = { x: dx / l * w * k, z: dz / l * w * k, y: (3 + this.R() * 4.5) * k, T: .7 + this.R() * .4 }; }
     for (const s of this.sq) if (s.side !== d.side && s.n && s.state !== 'rout' && !s.u.siege && !s.u.fort && hyp(s.cx - d.x, s.cz - d.z) < far) { s.rallied = 9; this.rout(s); }
   }
+  /* ---------- the other guest: one man with two swords ----------
+     No magic. He is only faster than the eye: first he is past you, and then you fall. He is no squad, nobody can aim at him, and nothing hurts him */
+  solo(d, dt) {
+    for (const k of WYRM) d['_' + k] = d[k]; d.t += dt; if (!this.over) for (const s of this.sq) if (s.side !== d.side && s.n && s.state === 'ok' && s.cour < 30) s.cour = 30; // it is over before anybody can think of running
+    const go = m => { d.m = m; d.t = 0; }, cry = (w, o) => this.emit('blade', Object.assign({ w, d, x: d.x, z: d.z }, o)), up = 13.5;
+    if (d.m === 'calm') { if (d.t > 1) { go('draw'); cry('draw', { big: 1 }); } }
+    else if (d.m === 'draw') { if (d.t > 1.25) this.plot(d); }
+    else if (d.m === 'dash') { const k = Math.min(1, d.t / d.T); d.x = d.x0 + (d.wx - d.x0) * k; d.z = d.z0 + (d.wz - d.z0) * k; if (k === 1) go('hold'); }
+    else if (d.m === 'hold') { if (d.t > d.H) this.plot(d); }
+    else if (d.m === 'leap') { const k = Math.min(1, d.t / .46), e = 1 - (1 - k) * (1 - k); d.h = up * e; d.x = d.x0 + (d.wx - d.x0) * .6 * e; d.z = d.z0 + (d.wz - d.z0) * .6 * e; if (d.t > .84) { go('drop'); d.x0 = d.x; d.z0 = d.z; cry('dive'); } }
+    else if (d.m === 'drop') { const k = Math.min(1, d.t / .17); d.h = up * (1 - k * k); d.x = d.x0 + (d.wx - d.x0) * k; d.z = d.z0 + (d.wz - d.z0) * k; if (k === 1) { d.h = 0; go('hold'); d.H = .6; d.low = 1; this.burst(d, 7.2); cry('land'); } }
+    else if (d.m === 'whirl') { // into the next one, and the next, and the next
+      let e = null, q = 22; for (const m of this.men) if (m.side !== d.side && !m.dead && !m.out && !m.doom && m.s.state !== 'rout') { const l = hyp(m.x - d.x, m.z - d.z); if (l < q) { q = l; e = m; } } if (e && q > .5) { const w = Math.min(q, 24 * dt); d.x += (e.x - d.x) / q * w; d.z += (e.z - d.z) / q * w; } d.yaw = wrapA(d.yaw + 27 * dt); this.burst(d, 3.1); if (d.t > 1.15 || !e) { go('hold'); d.H = .3; } }
+    else if (d.m === 'gone') { // he is nowhere, and everywhere
+      const Q = d.Q; while (d.q < Q.length && d.t > .3 + .1 * d.q) { const a = d.q ? Q[d.q - 1] : [d.x0, d.z0], b = Q[d.q], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, x = (b[0] - a[0]) / l * 4, z = (b[1] - a[1]) / l * 4; cry('cut', { x0: d.q ? a[0] - x : a[0], z0: d.q ? a[1] - z : a[1], x1: b[0] + x, z1: b[1] + z, x: b[0], z: b[1] }); d.q++; }
+      if (d.t > .6 + .1 * Q.length) { go('back'); d.x = d.bx; d.z = d.bz; d.yaw = d.side ? Math.PI : 0; for (const k of WYRM) d['_' + k] = d[k]; cry('back'); } }
+    else if (d.m === 'back') { if (!d.k && d.t > .85) { d.k = 1; cry('sheath'); } if (d.t > 1.9) this.plot(d); }
+  }
+  /* what next? */
+  plot(d) {
+    const L = this.over ? [] : this.prey(d).filter(s => s.men.some(m => !m.dead && !m.out && !m.doom)), go = m => { d.m = m; d.t = 0; d.x0 = d.x; d.z0 = d.z; }, cry = (w, o) => this.emit('blade', Object.assign({ w, d, x: d.x, z: d.z }, o)); d.low = 0; if (!L.length) { go('end'); return; }
+    const n = ++d.n;
+    if (n > 2 && L.length < 5 || n === 8 || n > 8 && L.length < 12) { // the last move: he cuts them all, comes back, puts his swords away, and only then do they fall
+      const Q = []; let x = d.x, z = d.z; while (L.length && Q.length < 11) { let b = 0, bl = 1e9; L.forEach((s, i) => { const l = hyp(s.cx - x, s.cz - z); if (l < bl) { bl = l; b = i; } }); const s = L.splice(b, 1)[0]; Q.push([s.cx, s.cz, s]); x = s.cx; z = s.cz; }
+      const T = .6 + .1 * Q.length + .95; let mx = 0, mz = d.side ? 99 : -99; for (const q of Q) { mx += q[0] / Q.length; mz = d.side ? Math.min(mz, q[1]) : Math.max(mz, q[1]); const M = q[2].men.filter(m => !m.dead && !m.out && !m.doom); for (const m of M) { m.doom = 1; m.stun = T + .2; } this.cuts.push({ t: T + this.R() * .12, L: M, dx: 0, dz: d.side ? -1 : 1, x: q[0], z: q[1], big: 1 }); }
+      d.Q = Q; d.q = d.k = 0; d.bx = clamp(mx, -18, 18); d.bz = clamp(mz + (d.side ? -8.5 : 8.5), -42, 42); go('gone'); cry('gone'); return;
+    }
+    if (n === 4) { let b = L[0], bq = 0; for (const s of L) { let q = 0; for (const e of L) if (hyp(e.cx - s.cx, e.cz - s.cz) < 8) q += e.n; if (q > bq) { bq = q; b = s; } } d.wx = clamp(b.cx, -26, 26); d.wz = clamp(b.cz, -42, 42); d.yaw = dAtan(d.wx - d.x, d.wz - d.z); go('leap'); cry('leap'); return; }
+    if (n === 7) { go('whirl'); cry('whirl'); return; }
+    // straight through the squad where most of them stand in a line
+    let b = null, bq = -1e9; for (const s of L) { const l = hyp(s.cx - d.x, s.cz - d.z), ux = l > 1.5 ? (s.cx - d.x) / l : dSin(d.yaw), uz = l > 1.5 ? (s.cz - d.z) / l : dCos(d.yaw), x = clamp(s.cx + ux * 5.5, -28, 28), z = clamp(s.cz + uz * 5.5, -44, 44); let q = s.n * .6 - l * .1; for (const e of L) { const a = (e.cx - d.x) * ux + (e.cz - d.z) * uz, w = Math.abs((e.cx - d.x) * uz - (e.cz - d.z) * ux); if (a > 0 && a < l + 5 && w < 3) q += e.n; } if (q > bq) { bq = q; b = [x, z, s]; } }
+    d.wx = b[0]; d.wz = b[1]; const l = hyp(d.wx - d.x, d.wz - d.z) || 1, ux = (d.wx - d.x) / l, uz = (d.wz - d.z) / l; d.yaw = dAtan(ux, uz); d.T = clamp(l / 115, .1, .24); d.H = n === 1 ? .9 : .3; const T = d.T + (n === 1 ? .5 : .16), M = [];
+    for (const m of this.men) { if (m.side === d.side || m.dead || m.out || m.doom) continue; const a = (m.x - d.x) * ux + (m.z - d.z) * uz, w = Math.abs((m.x - d.x) * uz - (m.z - d.z) * ux); if (m.s === b[2] || a > -1.5 && a < l + 2 && w < 2.5) { m.doom = 1; m.stun = T + .2; M.push(m); } }
+    this.cuts.push({ t: T, L: M, dx: ux, dz: uz, x: b[2].cx, z: b[2].cz }); go('dash'); cry('dash', { x1: d.wx, z1: d.wz, first: n === 1 ? 1 : 0 });
+  }
+  /* those who were cut fall, all at the same moment */
+  falling(dt) {
+    for (const c of this.cuts) { c.t -= dt; if (c.t > 0) continue; let k = 0; for (const m of c.L) { if (m.dead || m.out) continue; const w = k++ & 1 ? 1 : -1, v = 1.4 + this.R() * 3; this.kill(m, null, 'blade'); const x = c.dz * w * v + c.dx * 1.6, z = -c.dx * w * v + c.dz * 1.6; m.fx = x; m.fz = z; m.toss = { x, z, y: .7 + this.R() * 1.7, T: .4 + this.R() * .3 }; } if (k) this.emit('blade', { w: 'fall', x: c.x, z: c.z, n: k, big: c.big || 0 }); }
+    this.cuts = this.cuts.filter(c => c.t > 0);
+  }
+  /* everybody round him flies */
+  burst(d, R) { for (const m of this.men) { if (m.side === d.side || m.dead || m.out) continue; const dx = m.x - d.x, dz = m.z - d.z, l = hyp(dx, dz) || .1; if (l > R) continue; const v = 5 + this.R() * 5, k = m.u.mass > 4 ? .35 : 1, x = (dx / l + dz / l * .5) * v * k, z = (dz / l - dx / l * .5) * v * k; this.kill(m, null, 'blade'); m.fx = x; m.fz = z; m.toss = { x, z, y: (2 + this.R() * 3) * k, T: .55 + this.R() * .4 }; } }
   /* nobody stays in the fire, not even his own men */
   burning(dt) {
     for (const f of this.flames) f.t += dt; this.flames = this.flames.filter(f => f.t < f.T);
@@ -753,7 +795,7 @@ class Battle {
     if (!up[0] || !up[1]) { this.end(up[0] ? 0 : up[1] ? 1 : this.power(0) >= this.power(1) ? 0 : 1); return; }
     // an army that is clearly beaten leaves the field instead of dying to the last man
     const pw = [this.power(0), this.power(1)];
-    for (const sd of [0, 1]) if (this.t > 8 && !drg(sd) && pw[sd] < this.start[sd] * .22 && pw[1 - sd] > pw[sd] * 2.4) { this.emit('collapse', { side: sd }); for (const s of this.sq) if (s.side === sd && s.n && s.state !== 'rout') { s.state = 'rout'; s.routT = 0; s.shoot = false; s.rallied = 9; } this.end(1 - sd); return; }
+    for (const sd of [0, 1]) if (this.t > 8 && !drg(sd) && !this.drgs.some(d => d.solo) && pw[sd] < this.start[sd] * .22 && pw[1 - sd] > pw[sd] * 2.4) { this.emit('collapse', { side: sd }); for (const s of this.sq) if (s.side === sd && s.n && s.state !== 'rout') { s.state = 'rout'; s.routT = 0; s.shoot = false; s.rallied = 9; } this.end(1 - sd); return; }
     // both sides waiting: patience runs out
     if (this.t - this.blood > 22) { this.blood = this.t; this.emit('patience', {}); for (const s of this.sq) if (s.n && s.state !== 'rout') { if (!s.u.siege) s.o = 'advance'; if (s.u.kite) s.ammo = 0; } }
     if (this.t > (this.mod.long || 170)) { const a = this.power(0) / this.start[0] + (drg(0) ? 9 : 0), b = this.power(1) / this.start[1] + (drg(1) ? 9 : 0); this.end(a >= b ? 0 : 1, true); }

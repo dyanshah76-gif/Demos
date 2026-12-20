@@ -7,7 +7,7 @@ const PALETTE = [
   ['#2f6bff', '#1b3fb5', '#9cc6ff', '#cfd9e6', '#8391a8', '#ffdcba', '#2b2233', '#8a5a36', '#b98350', '#f7f3ea', '#ffc933', '#191528', '#94603c', '#2e2433', '#a3a8bd', '#7d8299', '#ffffff', '#58b84f', '#2f8f52', '#aeb2bf', '#ecd48f', '#7a5238', '#4a3528', '#ffffff', '#ffd34d', '#eef4ff', '#ff8420', '#dfae6c', '#e0a040', '#a9502f'],
   ['#ee2f38', '#a81424', '#ffab9d', '#dcd5d8', '#93878f', '#ffdcba', '#2b2233', '#8a5a36', '#b98350', '#f7f3ea', '#ffc933', '#191528', '#94603c', '#2e2433', '#a3a8bd', '#7d8299', '#ffffff', '#e8963a', '#cf6a2c', '#aeb2bf', '#ecd48f', '#7a5238', '#4a3528', '#ffe9a8', '#e9e4ee', '#fff0ee', '#ff8420', '#dfae6c', '#e0a040', '#a9502f']
 ];
-const ACT = { slash: 0, thrust: 1, over: 2, bow: 3, xbow: 4, lance: 5, stomp: 6, siege: 7, flag: 8, gun: 9, wyrm: 10 };
+const ACT = { slash: 0, thrust: 1, over: 2, bow: 3, xbow: 4, lance: 5, stomp: 6, siege: 7, flag: 8, gun: 9, wyrm: 10, solo: 11 };
 
 function buildModels(R) {
   /* the people and animals in this game have no faces, on purpose */
@@ -136,6 +136,20 @@ function buildModels(R) {
       under(M, C.HA); M.on(17, [0, 1.24, 0]); if (red) cap(M); else M.ball(0, 1.83, -.05, .65, .56, .62, C.CL, { seg: 12, ring: 6, a1: .55 }).tube([0, 1.98, -.04], [0, 2.1, -.05], .635, .6, C.P, { seg: 12 }).ball(0, 1.52, -.2, .6, .46, .44, C.CL, { seg: 10, ring: 6 }).tube([0, 1.6, -.4], [0, .85, -.62], .5, .42, C.CL, { seg: 8, fl: .35 }); cape(M, B, C.P, .9, .7);
       M.on(16, [.4, 1.1, 0]).tube([.5, .88, .34], [.54, .88, .42], .36, .36, C.P, { seg: 12 }).ball(.55, .88, .42, .12, .12, .08, C.GO, { seg: 7, ring: 4 }); M.on(15, [-.62, .86, .3]).tube([-.62, -.5, .3], [-.62, 2.5, .3], .05, .045, C.WO, { seg: 5 }).tube([-.62, 2.46, .3], [-.62, 3.05, .3], .13, .01, C.ST, { seg: 4, fl: .45 }).tube([-.62, 2.3, .3], [-.62, 2.44, .3], .1, .07, C.P, { seg: 6 });
     }, [0, 1.72, .04]);
+  });
+  /* the one-man army: a hood with nothing but shadow in it, a dark coat, a scarf in the colour of his team, and a long sword in each hand (bones 20, 21 turn in his hands) */
+  mk('solo', 'solo', M => {
+    for (const s of [-1, 1]) M.on(s < 0 ? 1 : 2, [.19 * s, .86, 0]).tube([.19 * s, .9, 0], [.2 * s, .14, 0], .18, .13, C.IN, { seg: 7 }).tube([.2 * s, .52, .01], [.2 * s, .16, 0], .185, .165, C.SD, { seg: 7 }).box(.2 * s, .1, .06, .27, .2, .46, C.IN, { tz: .7 });
+    M.on(0).tube([0, .72, 0], [0, 1.52, 0], .36, .32, C.IN, { fl: .84, seg: 10 }).tube([0, .4, 0], [0, 1.0, 0], .62, .38, C.IN, { fl: .88, seg: 12, open: 1 }).tube([0, .4, 0], [0, .47, 0], .635, .605, C.P, { fl: .88, seg: 12, open: 1 });
+    M.tube([0, .95, 0], [0, 1.1, 0], .42, .4, C.P, { fl: .86, seg: 10 }).ball(0, 1.02, .37, .11, .11, .07, C.GO, { seg: 7, ring: 4 }); for (const x of [-.14, .1]) M.sheet(1, 3, (u, v) => [x + (u - .5) * .15 + v * .05, .98 - v * .56, .39 + v * .2], C.P, .04); // the sash
+    M.tube([-.3, 1.46, .22], [.28, 1.1, .34], .055, .055, C.SD, { seg: 5 }); for (const s of [-1, 1]) M.ball(.45 * s, 1.48, 0, .25, .17, .26, C.ST, { seg: 9, ring: 5 }).tube([.34 * s, 1.42, 0], [.66 * s, 1.32, 0], .23, .14, C.SD, { seg: 8, fl: .9 });
+    for (const s of [-1, 1]) { M.on(s < 0 ? 3 : 4, [.4 * s, 1.4, 0]).tube([.4 * s, 1.4, 0], [.5 * s, 1.1, .01], .125, .11, C.IN, { seg: 7 }).tube([.5 * s, 1.1, .01], [.57 * s, .82, .05], .13, .105, C.ST, { seg: 7 }).ball(.57 * s, .76, .05, .12, .12, .12, C.IN, { seg: 7, ring: 4 });
+      M.on(s < 0 ? 20 : 21).tube([.57 * s, 1.0, .05], [.57 * s, .6, .05], .05, .05, C.P, { seg: 6 }).ball(.57 * s, 1.02, .05, .08, .07, .08, C.GO, { seg: 6, ring: 4 }).box(.57 * s, .58, .05, .12, .08, .46, C.GO); // a long blade with one edge, a little bent
+      const P = t => [.57 * s, .56 - t * 2.15, .05 + t * t * .3]; for (let i = 0; i < 5; i++) { const a = P(i / 5), q = P((i + 1) / 5), w = .25 * (1 - i * .05), w2 = i === 4 ? .02 : .25 * (1 - (i + 1) * .05), add = (x, y, z, nx, nz, c) => M.vert([x, y, z], V3.norm([nx, 0, nz]), V3.norm([nx, 0, nz]), c); for (const sd of [1, -1]) { M.quad(add(a[0] + .035 * sd, a[1], a[2] - w * .5, sd, -.5, C.SD), add(a[0] + .035 * sd, a[1], a[2], sd, .1, C.SD), add(q[0] + .035 * sd, q[1], q[2], sd, .1, C.SD), add(q[0] + .035 * sd, q[1], q[2] - w2 * .5, sd, -.5, C.SD)); M.quad(add(a[0] + .035 * sd, a[1], a[2], sd, .3, C.WH), add(a[0] + .004 * sd, a[1], a[2] + w * .55, sd * .6, 1, C.WH), add(q[0] + .004 * sd, q[1], q[2] + w2 * .55, sd * .6, 1, C.WH), add(q[0] + .035 * sd, q[1], q[2], sd, .3, C.WH)); } M.quad(add(a[0] + .035, a[1], a[2] - w * .5, 0, -1, C.ST), add(a[0] - .035, a[1], a[2] - w * .5, 0, -1, C.ST), add(q[0] - .035, q[1], q[2] - w2 * .5, 0, -1, C.ST), add(q[0] + .035, q[1], q[2] - w2 * .5, 0, -1, C.ST)); } }
+    M.on(5, [0, 1.54, 0]).ball(0, 1.9, .05, .39, .42, .36, C.IN, { seg: 12, ring: 8 }).ball(0, 1.96, -.08, .47, .54, .5, C.IN, { seg: 14, ring: 8, a1: .62, rot: [-.5, 0, 0] }).tube([0, 2.28, .16], [0, 2.52, .36], .2, .03, C.IN, { seg: 7, fl: .7 }).tube([0, 2.3, -.28], [0, 2.1, -.82], .25, .03, C.IN, { seg: 8 }).ball(0, 1.82, -.14, .48, .44, .42, C.IN, { seg: 12, ring: 6 }); // the hood, and the edge of it in his colour
+    for (let i = 0; i < 16; i++) { const q = t => { const a = t / 16 * 6.283, y = Math.cos(a), k = Math.max(0, y); return [Math.sin(a) * .41 * (1 - .22 * k * k), 1.9 + y * .46 + k * k * k * .16, .3 + k * .12 - Math.max(0, -y) * .06]; }; M.tube(q(i), q(i + 1), .05, .05, C.P, { seg: 5 }); }
+    M.on(0).tube([0, 1.46, 0], [0, 1.68, -.02], .45, .36, C.P, { seg: 12 }).tube([0, 1.56, .1], [0, 1.72, .06], .39, .32, C.PD, { seg: 12 });
+    M.on(6, [0, 1.6, -.28]); for (const s of [-1, 1]) M.sheet(2, 9, (u, v) => [s * .16 + (u - .5) * (.32 - v * .05), 1.62 - s * .05, -.28 - v * 2.9], (u, v) => v > .86 ? C.PL : s < 0 ? C.P : C.PD, .05);
   });
   /* the dragon: body 40, wings 41, neck and head 42, tail 43, hind legs 44, front legs 45. No eyes, no mouth, like everybody here: only horns and a smooth shield of bone */
   mk('dragon', 'wyrm', M => {

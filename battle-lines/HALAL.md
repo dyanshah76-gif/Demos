@@ -15,6 +15,7 @@ Ask a scholar you trust.
    his fire falls on the ground in front of the men, and on engines and wagons. The men run away from it and nobody stands in it.
    Those who fall are thrown over by the wind of his wings. He has no face either, only horns and a smooth shield of bone.
 5. **No magic, no luck, no omens, no gambling, no chests to open, nothing bought with money.** Two players never play for money.
+   The one-man army has no powers from anywhere: no lightning, no spells, no clones. He is a man who is faster than the eye, with two swords.
    Online there is no chat, no names and no strangers: only a friend who has the link.
 6. **No crosses, idols or signs of another religion** on flags, shields and tents. Men cover what must be covered. No women are shown.
 7. **Blue and Red are two teams, not two peoples.** Red has no Muslim names and no turbans. No battle between Muslims is played.
