@@ -3928,7 +3928,8 @@ const Net = (() => {
   const sheet = (h, o = {}) => { const s = $('sheet'); html(s, h); s.className = o.cls || ''; s.hidden = false; s.scrollTop = 0; $('veil').hidden = false; shut = o.shut === undefined ? closeSheet : o.shut; const b = s.querySelector('[data-first]') || s.querySelector('button'); if (b) b.focus({ preventScroll: true }); return s; };
   const closeSheet = () => { $('sheet').hidden = true; $('veil').hidden = true; G.prev = null; };
   $('veil').onclick = () => { if (shut) shut(); };
-  const page = (title, h, back) => { closeSheet(); const p = $('page'); html(p, `<header><button class="sq" id="pgb" aria-label="${TX`Back`}">${ic('back')}</button><h2>${title}</h2></header><div class="wrap">${h}</div>`); p.hidden = false; p.scrollTop = 0; $('pgb').onclick = () => { snd.play('tap'); (back || toMenu)(); }; return p; };
+  const page = (title, h, back) => { if ($('sheet').hidden || !$('sheet').querySelector('#ofn')) closeSheet(); const p = $('page'); html(p,  // a page takes the place of what was on the screen. Only the question "do you want this progress?" waits for its answer
+ `<header><button class="sq" id="pgb" aria-label="${TX`Back`}">${ic('back')}</button><h2>${title}</h2></header><div class="wrap">${h}</div>`); p.hidden = false; p.scrollTop = 0; $('pgb').onclick = () => { snd.play('tap'); (back || toMenu)(); }; return p; };
   const closePage = () => { $('page').hidden = true; G.prev = null; };
   const show = id => { for (const k of ['menu', 'hud']) $(k).hidden = k !== id; closePage(); closeSheet(); };
   const say = t => { t = tr(t); $('say').innerHTML = `<span class="out" data-t="${t}">${t}</span>`; };
