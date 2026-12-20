@@ -223,7 +223,7 @@ void main(){
 /* ---------- renderer ---------- */
 class GLR {
   constructor(cv) {
-    const gl = this.gl = cv.getContext('webgl2', { antialias: true, alpha: false, stencil: true, powerPreference: 'high-performance' }); if (!gl) throw new Error('no webgl2'); this.cv = cv;
+    const gl = this.gl = cv.getContext('webgl2', { antialias: true, alpha: false, stencil: true, powerPreference: 'high-performance' }) || (/[?&]flat\b/.test(location.search) ? new Proxy({}, { get: (t, k) => /^[A-Z_\d]+$/.test(k) ? 1 : () => ({ name: '' }), set: () => true }) : null); /* ?flat: without the picture, to test online play on a machine that has no graphics card */ if (!gl) throw new Error('no webgl2'); this.cv = cv;
     this.toon = this.prog(TOON_VS, TOON_FS); this.landP = this.prog(LAND_VS, LAND_FS); this.sky = this.prog(SKY_VS, SKY_FS); this.fx = this.prog(FX_VS, FX_FS); this.models = {}; this.none = gl.createVertexArray();
     const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     this.fxVao = gl.createVertexArray(); gl.bindVertexArray(this.fxVao); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); this.fxBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.fxBuf); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(1 + i); gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(1 + i, 1); } gl.bindVertexArray(null);

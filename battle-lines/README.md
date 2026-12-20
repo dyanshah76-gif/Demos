@@ -7,6 +7,16 @@ A war game about where you put your troops, blue against red. Play it: https://d
 - `node test/save_unit.mjs` checks the save rules.
 - `HALAL.md` is the list of rules that every change is checked against.
 
+## Playing online
+
+Two players, each on his own phone: one makes a room, the other one opens the link (`#play=CODE`). There is no server. The messages go
+through free public relays (Nostr, and MQTT as a reserve), several at the same time, locked with a key made from the room code. No names,
+no chat. Only the armies and the orders travel: both phones work out the same battle, step by step, and compare it every few seconds.
+That is why `src/sim.js` has its own sin, cos and atan2. See `src/net.js`.
+
+- `test/net.html` shows which relays a browser can reach.
+- `test/two.html` lets two copies of the game play against each other over the real relays.
+
 ## Where the progress is saved
 
 On this website: in the player's browser, twice (localStorage and IndexedDB). Nothing is sent anywhere.

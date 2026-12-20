@@ -2,6 +2,7 @@
 //   node build.mjs                      the website version -> index.html (with fonts/, the icons and preview.jpg next to it)
 //   node build.mjs claude <file>        the version for a Claude artifact, where progress is saved in the player's account
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 const here = f => new URL(f, import.meta.url), r = f => fs.readFileSync(here('src/' + f), 'utf8').trim();
 const [kind = 'web', out = 'index.html'] = process.argv.slice(2), WEB = kind === 'web', SITE = 'https://dyanshah76-gif.github.io/Demos/battle-lines/';
 const about = 'A war game about where you put your troops. Protect your archers, win battles, and find out who joins your army next. In English and French.';
@@ -47,8 +48,10 @@ ${r('style.css')}
 <body>
 ${r('body.html')}
 `;
-const js = ['data.js', 'sim.js', 'levels.js', 'save.js', 'ai.js', 'gl.js', 'models.js', 'scene.js', 'art.js', 'sound.js', 'fr.js', 'ui.js'];
+const js = ['data.js', 'sim.js', 'levels.js', 'save.js', 'ai.js', 'gl.js', 'models.js', 'scene.js', 'art.js', 'sound.js', 'fr.js', 'net.js', 'ui.js'];
+// Two phones can only play online when they follow exactly the same rules: this is the fingerprint of the rules.
+const VER = crypto.createHash('sha256').update(['data.js', 'sim.js', 'levels.js'].map(r).join('\n') + '|online 1').digest('hex').slice(0, 10);
 // The recordings come last: the game is already on the screen while they arrive.
 const b64 = f => fs.readFileSync(new URL('audio/' + f, import.meta.url)).toString('base64'), sound = `<script>\n/* Recordings: 0 A.D., (C) Wildfire Games, http://www.wildfiregames.com/, cut and layered, CC BY-SA 3.0, http://creativecommons.org/licenses/by-sa/3.0/ */\nsnd.data(${fs.readFileSync(new URL('audio/map.json', import.meta.url), 'utf8')}, "${b64('sounds.mp3')}", "${b64('loops.mp3')}");\n</script>`;
-fs.writeFileSync(here(out), head + js.map(f => `<script>\n${r(f)}\n</script>`).join('\n') + '\n' + sound + '\n</body>\n</html>\n');
+fs.writeFileSync(here(out), head + js.map(f => `<script>\n${r(f).replace('__VER__', VER)}\n</script>`).join('\n') + '\n' + sound + '\n</body>\n</html>\n');
 console.log(kind, out, (fs.statSync(here(out)).size / 1024 | 0) + ' KB');

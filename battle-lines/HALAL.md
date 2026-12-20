@@ -13,6 +13,7 @@ Ask a scholar you trust.
    (islamqa 85430)
 4. **No burning people.** No flames on anybody, ever. (Sahih al-Bukhari 3016, binbaz.org.sa/fatwas/21892)
 5. **No magic, no luck, no omens, no gambling, no chests to open, nothing bought with money.** Two players never play for money.
+   Online there is no chat, no names and no strangers: only a friend who has the link.
 6. **No crosses, idols or signs of another religion** on flags, shields and tents. Men cover what must be covered. No women are shown.
 7. **Blue and Red are two teams, not two peoples.** Red has no Muslim names and no turbans. No battle between Muslims is played.
    (Sahih al-Bukhari 31, islamqa 2898)

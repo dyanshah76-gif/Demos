@@ -5,6 +5,14 @@
    later: squads that come when the battle is on: [{ t: second, side, at: 'back' 'left' 'right', squads }].
    king: 1 = Red runs when its commander falls. road: the caravan that Blue has to bring through */
 const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+/* Two phones that play online both work out the whole battle, so it must come out the same to the last digit. Browsers disagree
+   about the last digit of sin, cos and atan2. These three only use + - * / and are the same everywhere. */
+const sinK = r => { const z = r * r; return r + r * z * (-1.66666666666666324348e-1 + z * (8.33333333332248946124e-3 + z * (-1.98412698298579493134e-4 + z * (2.75573137070700676789e-6 + z * (-2.50507602534068634195e-8 + z * 1.58969099521155010221e-10))))); };
+const cosK = r => { const z = r * r; return 1 - z * .5 + z * z * (4.16666666666666019037e-2 + z * (-1.38888888888741095749e-3 + z * (2.48015872894767294178e-5 + z * (-2.75573143513906633035e-7 + z * (2.08757232129817482790e-9 + z * -1.13596475577881948265e-11))))); };
+const dSin = x => { const k = Math.floor(x * .6366197723675814 + .5), r = x - k * 1.5707963267341256 - k * 6.077100506506192e-11, q = k & 3; return q === 0 ? sinK(r) : q === 1 ? cosK(r) : q === 2 ? -sinK(r) : -cosK(r); };
+const dCos = x => { const k = Math.floor(x * .6366197723675814 + .5), r = x - k * 1.5707963267341256 - k * 6.077100506506192e-11, q = k & 3; return q === 0 ? cosK(r) : q === 1 ? -sinK(r) : q === 2 ? -cosK(r) : sinK(r); };
+const atK = t => { const z = t * t; return t - t * z * (3.33333333333329318027e-1 + z * (-1.99999999998764832476e-1 + z * (1.42857142725034663711e-1 + z * (-1.11111104054623557880e-1 + z * (9.09088713343650656196e-2 + z * (-7.69187620504482999495e-2 + z * (6.66107313738753120669e-2 + z * (-5.83357013379057348645e-2 + z * (4.97687799461593236017e-2 + z * (-3.65315727442169155270e-2 + z * 1.62858201153657823623e-2)))))))))); };
+const dAtan = (y, x) => { const a = Math.abs(y), b = Math.abs(x), g = a > b ? a : b; if (g === 0) return 0; const t = (a > b ? b : a) / g; let r = t > .41421356 ? .7853981633974483 + atK((t - 1) / (t + 1)) : atK(t); if (a > b) r = 1.5707963267948966 - r; if (x < 0) r = 3.141592653589793 - r; return y < 0 ? -r : r; };
 const hyp = (a, b) => Math.sqrt(a * a + b * b);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const wrapA = a => { while (a > Math.PI) a -= 6.283185307; while (a < -Math.PI) a += 6.283185307; return a; };
@@ -29,7 +37,7 @@ class Battle {
     armies.forEach((a, sd) => { for (const q of a.squads) this.add(sd, q); });
     for (const s of this.sq) { this.passives(s); if (s.u.stakes) this.stakes.push({ x: s.x0, z: -s.fwd * (F.gap - 1.4), side: s.side }); }
     if (feint !== undefined) this.side[feint].feint = 1;
-    if (mod.road) { const w = mod.road; this.add(0, { t: 'caravan', c: 3, r: 3 }, [w.from[0], w.from[1], Math.atan2(w.to[0] - w.from[0], w.to[1] - w.from[1])]); this.cart = this.sq[this.sq.length - 1]; this.cart.cour0 = this.cart.cour; }
+    if (mod.road) { const w = mod.road; this.add(0, { t: 'caravan', c: 3, r: 3 }, [w.from[0], w.from[1], dAtan(w.to[0] - w.from[0], w.to[1] - w.from[1])]); this.cart = this.sq[this.sq.length - 1]; this.cart.cour0 = this.cart.cour; }
     this.start = [this.power(0), this.power(1)];
   }
 
@@ -50,12 +58,12 @@ class Battle {
         const [nc, sx, sz] = u.form, rows = Math.ceil(n / nc), row = i / nc | 0, inRow = Math.min(nc, n - row * nc);
         a = (i % nc - (inRow - 1) / 2) * sx; b = ((rows - 1) / 2 - row) * sz;
       }
-      const mu = i && u.mate ? U[u.mate] : u, fx = Math.sin(yaw), fz = Math.cos(yaw);
+      const mu = i && u.mate ? U[u.mate] : u, fx = dSin(yaw), fz = dCos(yaw);
       a += (this.R() - .5) * .16; b += (this.R() - .5) * .16; // nobody stands perfectly still
       const m = {
         id: this.men.length, s, u: mu, side: sd, a, b, x: x + fz * a + fx * b, z: z - fx * a + fz * b, vx: 0, vz: 0, yaw,
         hp: mu.hp, hp0: mu.hp, cd: this.R() * 1.2 + .2, atk: 0, sk: null, foe: null, stun: 0, kx: 0, kz: 0, run: 0, plough: 0, hit: null,
-        dead: false, out: false, fled: false, pin: 0, burn: -1, hl: 0, hc: 0, nx: 0.5, nz: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, fx: 0, fz: 0, hx: 0.5, hz: 0.5, hy: 0.5, wa: 0.5, aim: 0.5, pan: 0.5, ch: 0, dt: 0, still: 1, mel: 0, mv: 0, ph: this.R() * 6, fl: 0, guardT: 0, seed: Math.abs(Math.sin(((uid === undefined ? c * 7 + r * 31 + sd * 97 : uid) + 1) * 12.9898 + i * 78.233) * 43758.5453) % 1
+        dead: false, out: false, fled: false, pin: 0, burn: -1, hl: 0, hc: 0, nx: 0.5, nz: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, fx: 0, fz: 0, hx: 0.5, hz: 0.5, hy: 0.5, wa: 0.5, aim: 0.5, pan: 0.5, ch: 0, dt: 0, still: 1, mel: 0, mv: 0, ph: this.R() * 6, fl: 0, guardT: 0, seed: Math.abs(dSin(((uid === undefined ? c * 7 + r * 31 + sd * 97 : uid) + 1) * 12.9898 + i * 78.233) * 43758.5453) % 1
       };
       m.px = x; m.pz = z; m.pyaw = yaw; m.wa = m.aim = m.pan = 0; m.hl = 1 + m.seed * 2; s.men.push(m); this.men.push(m);
     }
@@ -232,7 +240,7 @@ class Battle {
       return;
     }
     s.shoot = false; s.fall = false;
-    if (u.pike) { const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw); s.past = pals.some(p => { if (p.u.pike || p.u.siege) return false; const ax = p.cx - s.cx, az = p.cz - s.cz, al = ax * fx + az * fz; return al > 1.2 && al < 7 && Math.abs(ax * fz - az * fx) < 4; }) ? F.over : 1; } // friends in front: they fight over their shoulders, and see less
+    if (u.pike) { const fx = dSin(s.yaw), fz = dCos(s.yaw); s.past = pals.some(p => { if (p.u.pike || p.u.siege) return false; const ax = p.cx - s.cx, az = p.cz - s.cz, al = ax * fx + az * fz; return al > 1.2 && al < 7 && Math.abs(ax * fz - az * fx) < 4; }) ? F.over : 1; } // friends in front: they fight over their shoulders, and see less
     if (o === 'lead') {
       if (nd < 6 || !pals.some(p => !p.u.soft)) { s.tgt = near; s.goal = { x: near.cx, z: near.cz }; }
       else { s.tgt = null; s.goal = this.behind(s, pals, u.horse ? 7 : 5); }
@@ -284,7 +292,7 @@ class Battle {
     while (Q.length) { const i = Q.shift(); inQ[i] = 0; const x = i % W, z = i / W | 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dz || x + dx < 0 || x + dx >= W || z + dz < 0 || z + dz >= H) continue; const j = i + dx + dz * W, c = G[i] + (dx && dz ? 4.24 : 3) * (C[i] + C[j]) * .5; if (c < G[j] - 1e-4) { G[j] = c; P[j] = i; if (!inQ[j]) { inQ[j] = 1; Q.push(j); } } } }
     let b = null, bq = 1e9; for (const e of foes) {
       let q = G[I(e.cx, e.cz)]; if (e === s.via) q -= 8; if (e.u.soft && !e.u.siege) q -= 12; else if (e.u.siege && !e.u.fort) q -= 9; if (e.eng > .2) q -= 4;
-      if (e.u.beast || e.u.fort) q += 30; if (e.u.brace) q += Math.cos(Math.atan2(s.cx - e.cx, s.cz - e.cz) - e.yaw) > .2 ? 22 : 4; if (e.u.stink && !s.u.camel) q += 14; if (e.u.cmd) q += 5;
+      if (e.u.beast || e.u.fort) q += 30; if (e.u.brace) q += dCos(dAtan(s.cx - e.cx, s.cz - e.cz) - e.yaw) > .2 ? 22 : 4; if (e.u.stink && !s.u.camel) q += 14; if (e.u.cmd) q += 5;
       for (const f of this.sq) if (f !== s && f.side === s.side && f.n && (f.via === e || f.tgt === e && !f.u.range)) q += 3.5; if (q < bq) { bq = q; b = e; }
     }
     if (!b || G[I(b.cx, b.cz)] > 170) { s.via = null; return false; }
@@ -400,9 +408,9 @@ class Battle {
       const lag = hyp(s.ax - s.cx, s.az - s.cz);
       if (s.eng > .22 && !s.fall && s.o !== 'flank') { s.ax += (s.cx - s.ax) * Math.min(1, dt * 3); s.az += (s.cz - s.az) * Math.min(1, dt * 3); }
       else if (d > .3 && !s.stuck && (lag < 3.4 || s.fall)) { const v = Math.min(u.speed * s.spd * (s.gal > 0 ? 1.4 : 1) * (s.fear ? .7 : 1) * (s.flee > 0 ? 1.6 : 1) * this.drag(s.cx, s.cz, u) * this.pace(s), d / dt); s.ax += dx / d * v * dt; s.az += dz / d * v * dt; }
-      if (d > 1.5) want = Math.atan2(dx, dz);
+      if (d > 1.5) want = dAtan(dx, dz);
       if (s.fall && !u.horse) want = s.yaw;
-    } else if (s.tgt && s.tgt.n && s.nd < 16 || s.shoot && s.tgt) want = Math.atan2(s.tgt.cx - s.cx, s.tgt.cz - s.cz);
+    } else if (s.tgt && s.tgt.n && s.nd < 16 || s.shoot && s.tgt) want = dAtan(s.tgt.cx - s.cx, s.tgt.cz - s.cz);
     const t = wrapA(want - s.yaw), k = (u.horse ? 2.6 : u.pike ? (s.eng > .15 ? .1 : .4) : 1.6) * dt; s.yaw = wrapA(s.yaw + clamp(t, -k, k));
     s.ax = clamp(s.ax, 1.5 - this.hw, this.hw - 1.5); s.az = clamp(s.az, -44, 44);
   }
@@ -416,7 +424,7 @@ class Battle {
 
   /* ---------- one man ---------- */
   seek(m, rad, cone) {
-    let b = null, bq = rad; const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
+    let b = null, bq = rad; const fx = dSin(m.yaw), fz = dCos(m.yaw);
     const x = m.x, z = m.z, S = this.gs, G = this.gm, r2 = rad * rad, side = m.side, x0 = clamp((x - rad + 36) / HC | 0, 0, HW - 1), x1 = clamp((x + rad + 36) / HC | 0, 0, HW - 1), z0 = clamp((z - rad + 56) / HC | 0, 0, HH - 1), z1 = clamp((z + rad + 56) / HC | 0, 0, HH - 1);
     for (let j = z0; j <= z1; j++) for (let k = S[x0 + j * HW], w = S[x1 + 1 + j * HW]; k < w; k++) {
       const e = G[k]; if (e.side === side || e.dead) continue; const dx = e.x - x, dz = e.z - z, d2 = dx * dx + dz * dz; if (!(d2 < r2)) continue; const d = Math.sqrt(d2) || .01; let q = d - e.u.r * .6;
@@ -439,7 +447,7 @@ class Battle {
 
     if (s.state === 'rout') {
       if (s.mad > 0) { // panicking elephant
-        s.mad -= dt; gx = m.x + Math.sin(s.madYaw) * 5; gz = m.z + Math.cos(s.madYaw) * 5; sp *= 1.35; go = true;
+        s.mad -= dt; gx = m.x + dSin(s.madYaw) * 5; gz = m.z + dCos(s.madYaw) * 5; sp *= 1.35; go = true;
         if (Math.abs(m.x) > this.hw - 3) s.madYaw = -s.madYaw;
         if (m.cd <= 0) { m.cd = .7; m.atk = .5; this.around(m.x, m.z, 3.4, (e, dx, dz) => { if (e !== m) this.hit(m, e, 40, 'crush', { knock: 7, wild: 1 }); }); this.emit('stomp', { x: m.x, z: m.z }); }
       } else { gx = m.x + clamp(m.x, -1, 1); gz = -s.fwd * 60; sp *= 1.28; go = true; }
@@ -450,19 +458,19 @@ class Battle {
       if (s.fall) rad = u.horse ? 0 : 1.9; else if (u.pike) rad = Math.max(rad, u.reach + 1.1); if (u.fort || u.roll || u.cargo || s.flee > 0) rad = 0; else if (s.w) rad = u.reach + .7;
       if ((this.tick + m.id) % 4 === 0 || m.foe && (m.foe.dead || m.foe.out)) m.foe = rad ? this.seek(m, rad, u.horse && s.eng < .5) : null;
       let e = m.foe; if (e && (e.dead || e.out || e.side === m.side)) e = m.foe = null;
-      const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), sx = s.ax + fz * m.a + fx * m.b, sz = s.az - fx * m.a + fz * m.b;
+      const fx = dSin(s.yaw), fz = dCos(s.yaw), sx = s.ax + fz * m.a + fx * m.b, sz = s.az - fx * m.a + fz * m.b;
       if (e && hold && hyp(e.x - sx, e.z - sz) > (u.pike ? u.reach + .8 : 5)) e = null;
       if (e) {
-        const dx = e.x - m.x, dz = e.z - m.z, d = hyp(dx, dz) || .01, rch = u.reach + Math.max(0, u.r - .95) + e.u.r; face = Math.atan2(dx, dz);
+        const dx = e.x - m.x, dz = e.z - m.z, d = hyp(dx, dz) || .01, rch = u.reach + Math.max(0, u.r - .95) + e.u.r; face = dAtan(dx, dz);
         if (u.charge && m.run > 6 && d < rch + .5) this.q.push(m, e, 1);
         if (u.pike) { // stays in its rank, and only fights what is straight ahead
-          if (d <= rch && Math.sin(m.yaw) * dx + Math.cos(m.yaw) * dz > d * .8) { m.mel = .9; if (!m.sk && m.cd <= 0) { m.cd = u.every * (.88 + this.R() * .24); m.atk = .5; m.sk = { e, t: .18 }; } }
+          if (d <= rch && dSin(m.yaw) * dx + dCos(m.yaw) * dz > d * .8) { m.mel = .9; if (!m.sk && m.cd <= 0) { m.cd = u.every * (.88 + this.R() * .24); m.atk = .5; m.sk = { e, t: .18 }; } }
           gx = sx; gz = sz; go = hyp(gx - m.x, gz - m.z) > .2; if (go) sp = Math.min(sp, hyp(gx - m.x, gz - m.z) * 3);
         } else if (d <= rch) { m.mel = .9; if (!m.sk && m.cd <= 0) { m.cd = u.every * (.88 + this.R() * .24); m.atk = .5; m.sk = { e, t: .18 }; } if (d < rch * .62 && u.reach > 2) { gx = m.x - dx / d; gz = m.z - dz / d; go = true; sp *= .4; } }
         else { gx = e.x - dx / d * rch * .8; gz = e.z - dz / d * rch * .8; go = true; }
         if (m.plough > 0) { gx = m.x + m.vx; gz = m.z + m.vz; go = true; }
       } else if (shooter && s.shoot && s.tgt && s.tgt.n) {
-        face = Math.atan2(s.tgt.cx - m.x, s.tgt.cz - m.z);
+        face = dAtan(s.tgt.cx - m.x, s.tgt.cz - m.z);
         if (m.cd <= 0 && (u.kite || m.mv < 1.2) && (u.kite || !s.fall) && !(s.flee > 0)) this.fire(m, s);
         gx = sx; gz = sz; go = hyp(gx - m.x, gz - m.z) > .5;
       } else { gx = sx; gz = sz; const d = hyp(gx - m.x, gz - m.z); go = d > .15; if (go) sp = Math.min(sp * 1.3, d * 3.2); if (d < .9) face = s.yaw; }
@@ -476,7 +484,7 @@ class Battle {
     m.ph += m.mv * dt * (u.horse ? 1.25 : u.beast ? 1.1 : 2.5);
     if (m.mv < .5) m.still += dt; else m.still = 0;
     if (u.charge) { if (m.mv > u.speed * .55 && m.mel <= 0 && dr > .7 && !s.fear) m.run += m.mv * dt; else if (m.mv < u.speed * .3) m.run = 0; }
-    if (face === null && m.mv > .4) face = Math.atan2(m.vx, m.vz);
+    if (face === null && m.mv > .4) face = dAtan(m.vx, m.vz);
     if (u.pike && face !== null && s.state !== 'rout') face = s.yaw + clamp(wrapA(face - s.yaw), -.4, .4); // the whole block has to turn
     if (face !== null && !u.fort) { const t = wrapA(face - m.yaw), k = (u.horse ? 5 : u.beast ? 2 : u.pike ? 1.7 : 8) * dt; m.yaw = wrapA(m.yaw + clamp(t, -k, k)); }
     m.nx = clamp(m.nx, .5 - this.hw, this.hw - .5); if (s.state !== 'rout') m.nz = clamp(m.nz, -F.hl + 2, F.hl - 2);
@@ -497,11 +505,11 @@ class Battle {
   }
 
   /* ---------- blows ---------- */
-  facing(d, x, z) { const dx = x - d.x, dz = z - d.z, l = hyp(dx, dz) || 1; return (Math.sin(d.yaw) * dx + Math.cos(d.yaw) * dz) / l; }
+  facing(d, x, z) { const dx = x - d.x, dz = z - d.z, l = hyp(dx, dz) || 1; return (dSin(d.yaw) * dx + dCos(d.yaw) * dz) / l; }
   strike(m, e) {
     const u = m.u;
     if (u.area) {
-      const x = m.x + Math.sin(m.yaw) * 1.8, z = m.z + Math.cos(m.yaw) * 1.8; let n = 0;
+      const x = m.x + dSin(m.yaw) * 1.8, z = m.z + dCos(m.yaw) * 1.8; let n = 0;
       this.around(x, z, u.area, q => { if (q.side !== m.side) { n++; this.hit(m, q, u.dmg, u.kind, { knock: 5 }); } });
       this.emit('stomp', { x, z }); return;
     }
@@ -512,7 +520,7 @@ class Battle {
   impact(m, e) {
     const u = m.u, eu = e.u, f = this.facing(e, m.x, m.z), ready = e.s.o === 'hold' || e.still > .45;
     if (eu.brace && f > (eu.pike ? .82 : .45) && e.stun <= 0) { // ridden into spears
-      m.run = 0; m.plough = 0; m.vx *= .1; m.vz *= .1; m.stun = .55; m.kx = -Math.sin(m.yaw) * 4; m.kz = -Math.cos(m.yaw) * 4;
+      m.run = 0; m.plough = 0; m.vx *= .1; m.vz *= .1; m.stun = .55; m.kx = -dSin(m.yaw) * 4; m.kz = -dCos(m.yaw) * 4;
       m.s.st.braced++; this.hit(e, m, eu.brace * (ready ? 1 : .5), 'spike', {}); this.scare(m.s, 5); this.emit('brace', { x: e.x, z: e.z, s: e.s, v: m.s }); e.atk = .5; return;
     }
     if (eu.fort) { m.run = 0; m.plough = 0; m.vx *= .1; m.vz *= .1; m.stun = .5; this.scare(m.s, 3); this.emit('crash', { x: e.x, z: e.z }); return; }
@@ -621,7 +629,7 @@ class Battle {
   }
   barrage() {
     for (const b of this.salvos) {
-      const u = b.a.u; b.t += 1 / 30; while (b.n < u.salvo && b.n < b.t * 42) { b.n++; const a = this.R() * 6.283, w = Math.sqrt(this.R()) * u.wide, x1 = b.x + Math.cos(a) * w, z1 = b.z + Math.sin(a) * w, d = hyp(x1 - b.a.x, z1 - b.a.z); this.pr.push({ k: 'rkt', side: b.side, a: b.a, x0: b.a.x + (this.R() - .5) * 1.6, z0: b.a.z, y0: this.h(b.a.x, b.a.z) + 2.6, x1, z1, y1: this.h(x1, z1) + .6, t: 0, T: d / u.pv * (.9 + this.R() * .25), arc: d * u.arc, dmg: u.shot, sp: 0 }); }
+      const u = b.a.u; b.t += 1 / 30; while (b.n < u.salvo && b.n < b.t * 42) { b.n++; const a = this.R() * 6.283, w = Math.sqrt(this.R()) * u.wide, x1 = b.x + dCos(a) * w, z1 = b.z + dSin(a) * w, d = hyp(x1 - b.a.x, z1 - b.a.z); this.pr.push({ k: 'rkt', side: b.side, a: b.a, x0: b.a.x + (this.R() - .5) * 1.6, z0: b.a.z, y0: this.h(b.a.x, b.a.z) + 2.6, x1, z1, y1: this.h(x1, z1) + .6, t: 0, T: d / u.pv * (.9 + this.R() * .25), arc: d * u.arc, dmg: u.shot, sp: 0 }); }
     }
     this.salvos = this.salvos.filter(b => b.n < b.a.u.salvo && !b.a.dead);
   }
@@ -664,7 +672,7 @@ class Battle {
   }
   skills(dt) {
     for (const r of this.rains) {
-      r.t += dt; while (r.n < 84 && r.n < r.t * 28) { r.n++; const a = this.R() * 6.283, d = Math.sqrt(this.R()) * 6.8, x1 = r.x + Math.cos(a) * d, z1 = r.z + Math.sin(a) * d, zz = r.side ? -1 : 1; this.pr.push({ k: 'arrow', side: r.side, a: r.a, x0: x1 + (this.R() - .5) * 6, z0: z1 + zz * 22, y0: 34, x1, z1, y1: this.h(x1, z1) + .9, t: 0, T: .75, arc: 0, dmg: 40, sp: 0 }); }
+      r.t += dt; while (r.n < 84 && r.n < r.t * 28) { r.n++; const a = this.R() * 6.283, d = Math.sqrt(this.R()) * 6.8, x1 = r.x + dCos(a) * d, z1 = r.z + dSin(a) * d, zz = r.side ? -1 : 1; this.pr.push({ k: 'arrow', side: r.side, a: r.a, x0: x1 + (this.R() - .5) * 6, z0: z1 + zz * 22, y0: 34, x1, z1, y1: this.h(x1, z1) + .9, t: 0, T: .75, arc: 0, dmg: 40, sp: 0 }); }
     }
     this.rains = this.rains.filter(r => r.n < 84);
     for (const sd of [0, 1]) {

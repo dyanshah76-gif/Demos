@@ -8,7 +8,9 @@
 
   const G = { scr: 'menu', mode: 'demo', lv: 1, turn: 0, plan: [[], []], gold: 0, land: {}, look: 'meadow', roster: SHOP, cmds: CMDS, B: null, acc: 0, al: 1, speed: 1, paused: false, slow: 0, pick: null, sel: -1, foe: -1, drag: null, hov: null, aim: -1, uid: 1, notes: [], note: 0, hint: 0, t: 0, over: 0, cur: null, see: 0, seed: 1 };
   let S; try { S = new Scene($('gl'), $('ov')); } catch (e) { document.body.innerHTML = '<p style="padding:24px;background:#fff;height:100%;margin:0">This game draws its battlefield with WebGL 2, and this browser does not offer it. An up-to-date Safari, Chrome or Firefox will run it.</p>'; throw e; }
+  const SITE = 'https://dyanshah76-gif.github.io/Demos/battle-lines/';
   const BACK = 8; // from this battle on you can fall back
+  const ME = () => G.mode === 'online' ? G.me : 0, ours = s => G.mode === 'duel' || s.side === ME(); // the side of the player in front of this screen
   const cname = (t, sd) => sd ? U[t].title : U[t].name, count = u => u.men + ' ' + tr(u.many || 'men'), name = t => U[t].name, coin = '<span class="coin"></span>';
   const landName = { hill: 'Hill', wood: 'Woods', marsh: 'Mud' };
   const LANDS = [null, { n: TX`Open field`, l: {}, k: 'meadow' }, { n: TX`Hill in the middle`, l: { hill: [{ x: 0, z: 0, r: 15, h: 3.6 }] }, k: 'meadow' }, { n: TX`Woods on the wings`, l: { wood: [{ x: -17, z: 0, r: 9 }, { x: 17, z: 0, r: 9 }] }, k: 'autumn' }, { n: TX`Mud in the middle`, l: { marsh: [{ x: 0, z: 0, r: 15, rz: 6 }] }, k: 'steppe' }, { n: TX`Snow`, l: {}, k: 'snow' }];
@@ -27,7 +29,7 @@
   /* ---------- what the player knows. Nothing is given away before its time ---------- */
   const reached = () => Math.max(save.seen, ...Object.keys(save.stars).map(Number)); // the furthest battle he has been in
   const mine = () => troopsUpTo(reached()), mineC = () => cmdsUpTo(reached());
-  const knows = t => U[t].hidden || mine().includes(t) || mineC().includes(t) || LEVELS.slice(0, reached()).some(l => foesOf(l).includes(t)); // his own, or met on the field
+  const knows = t => U[t].hidden || G.mode === 'online' && (G.roster.includes(t) || G.cmds.includes(t)) || mine().includes(t) || mineC().includes(t) || LEVELS.slice(0, reached()).some(l => foesOf(l).includes(t)); // his own, or met on the field
   /* own: he has it. shade: one of the next three (or the next commander), only its shadow. else a question mark */
   const look = t => { const Q = U[t].cmd ? CQUEUE : QUEUE, have = U[t].cmd ? mineC() : mine(), i = Q.indexOf(t) - have.length; return i < 0 ? 'own' : i < (U[t].cmd ? 1 : 3) ? 'shade' : 'dark'; };
   const whenText = t => { const n = comesAt(t), nx = nextLevel(); return nx && nx.n >= n ? TX`Waiting for you in battle ${n}` : TX`Win battle ${n - 1} to find out`; };
@@ -112,11 +114,116 @@
   };
   const setLand = (v, r) => { const L = LANDS[v || 1 + (r() * 5 | 0)]; G.land = L.l; G.look = v || r() < .5 ? L.k : ['meadow', 'autumn', 'steppe', 'dusk'][r() * 4 | 0]; };
   const openDuel = () => {
-    G.scr = 'duel'; const q = save.duel; page(TX`Two players, one phone`, `<p>${TX`Blue places troops first, then hands the phone to Red. Nobody sees the other army until the fight starts. Play for fun, never for money. During the battle each player has a button for his own commander: Blue at the bottom, Red at the top.`}</p>${armyNote(TX`Both players use them.`)}<h3>${TX`Gold for each army`}</h3>${seg('qg', GOLD, GOLD.indexOf(q.gold))}<h3>${TX`Battlefield`}</h3>${seg('ql', lands(), q.land)}<div class="foot"><button class="btn y" id="qgo"><b>${TX`Start with Blue`}</b></button></div>`);
+    G.scr = 'duel'; const q = save.duel; page(TX`Two players, one phone`, `<p>${TX`Blue places troops first, then hands the phone to Red. Nobody sees the other army until the fight starts. Play for fun, never for money. During the battle each player has a button for his own commander: Blue at the bottom, Red at the top.`}</p>${armyNote(TX`Both players use them.`)}<h3>${TX`Gold for each army`}</h3>${seg('qg', GOLD, GOLD.indexOf(q.gold))}<h3>${TX`Battlefield`}</h3>${seg('ql', lands(), q.land)}<div class="foot"><button class="btn y" id="qgo"><b>${TX`Start with Blue`}</b></button></div>`, openTwo);
     segOn('qg', v => q.gold = GOLD[v]); segOn('ql', v => q.land = v);
     $('qgo').onclick = () => { snd.wake(); const s = Math.random() * 1e6 | 0; setLand(q.land, rng(s)); Object.assign(G, { mode: 'duel', gold: q.gold, roster: mine(), cmds: mineC(), see: 2, seed: s }); G.plan = [[], []]; curtain(0); };
   };
   const curtain = side => { deploy(side, true); sheet(`<h2>${side ? TX`Red, your turn` : TX`Blue goes first`}</h2><p>${side ? TX`Blue, hand over the phone and look away.` : TX`Red, look away. You will place your army next.`}</p><div class="foot"><button class="btn y" id="cgo"><b>${side ? TX`I am Red` : TX`I am Blue`}</b></button></div>`, { shut: null }); $('cgo').onclick = () => { snd.wake(); closeSheet(); deploy(side); }; };
+
+  /* ---------- online with a friend (net.js carries the messages) ----------
+     Both phones work out the same battle. Only the armies and the orders travel. The one who makes the room is Blue and chooses gold and field. */
+  const VER = '__VER__', TURN = 10, LAG = 2; // an order travels for two turns of a third of a second, then both phones carry it out at the same moment
+  const CALL = /[#&]play=([a-z0-9]{6})/i.exec(location.hash), WANT = /[#&]online\b/.test(location.hash); // the link of an invitation, or somebody who comes from the Claude version
+  let O = null; // the room: code, host, me (my side), peer (his number), p (what I am doing), g (number of the battle), set (the rules), th (what he said last), at (when), score
+  const now = () => performance.now(), pal = () => O && O.th && O.th.p !== 'bye' && now() - O.at < 11000;
+  const both = () => O.th && O.th.g === O.g && (O.th.p === 'ready' || O.th.p === 'fight') && (O.p === 'ready' || O.p === 'fight');
+  const tell = () => { if (!O) return; const m = { k: 's', v: VER, h: O.host ? 1 : 0, to: O.peer || '', g: O.g, p: O.p, r: reached(), lim: O.lim || 0 }; if (O.host) { m.set = O.set; m.sc = O.score; } if (both()) m.a = G.plan[O.me].map(q => [q.t, q.c, q.r, q.o || '']); Net.send(m); };
+  const note = () => { try { O ? sessionStorage.setItem('bl-room', JSON.stringify({ c: O.code, h: O.host, m: O.id, s: O.score, l: O.lim, g: O.g, set: O.set, t: Date.now() })) : sessionStorage.removeItem('bl-room'); } catch { } };
+  const phase = p => { O.p = p; note(); tell(); };
+  const enter = (code, host, old) => {
+    if (O) leave(1); O = { code, host, me: host ? 0 : 1, id: old ? old.m : undefined, peer: null, p: host ? 'wait' : 'look', g: old ? old.g : 0, set: old && old.set || null, th: null, at: 0, last: 0, score: old ? old.s : [0, 0], lim: old ? old.l : 0, beat: 0 }; const o = O;
+    Net.open(code, hear, () => status(), O.id).then(() => { if (O !== o) return; O.id = Net.me; note(); tell(); }); clearInterval(G.beat); G.beat = setInterval(() => { if (!O) return; O.beat++; if (O.p !== 'fight' || O.beat % 2) tell(); look2(); }, 1200);
+  };
+  const leave = quiet => { if (!O) return; O.p = 'bye'; tell(); const c = O.code; O = null; note(); clearInterval(G.beat); setTimeout(() => { if (!O) Net.close(); }, 500); if (/play=/.test(location.hash)) try { history.replaceState(history.state, '', location.pathname + location.search); } catch { } if (!quiet) toMenu(); return c; };
+  const over1 = (h, p, btn, f) => { sheet(`<h2>${h}</h2><p>${p}</p><div class="foot"><button class="btn y" id="oo"><b>${btn}</b></button></div>`, { shut: null }); $('oo').onclick = () => { snd.play('tap'); closeSheet(); f(); }; };
+
+  /* something arrived from the other phone. Never trust it: everything is checked before it is used */
+  const hear = m => {
+    if (!O) return; if (m.k === 'full') { if (!O.host && m.to === O.id && !O.peer) { leave(); over1(TX`The room is full`, TX`Two people are already playing in this room. Ask your friend for a new link.`, TX`All right`, () => { }); } return; }
+    if (m.k === 't') { if (m.f === O.peer) turnIn(m); return; } if (m.k !== 's' || !!m.h === O.host) return;
+    if (O.peer !== m.f) { if (m.to && m.to !== O.id && !O.host) return; if (O.peer && pal() && now() - O.at < 8000) { if (O.host) Net.send({ k: 'full', to: m.f }); return; } O.peer = m.f; O.last = 0; O.th = null; if (O.host) { snd.play('roar'); } }
+    if (m.n <= O.last) return; O.last = m.n; O.at = now(); const was = O.th ? O.th.p : ''; O.th = { p: String(m.p), g: m.g | 0, r: clamp(m.r | 0, 1, LEVELS.length), lim: clamp(m.lim | 0, 0, LEVELS.length), set: m.set && typeof m.set === 'object' ? m.set : null, a: Array.isArray(m.a) ? m.a : null, v: m.v };
+    if (!O.host && Array.isArray(m.sc) && O.p !== 'fight' && O.p !== 'end') O.score = [m.sc[0] | 0, m.sc[1] | 0];
+    if (m.v !== VER && O.p !== 'old') { O.p = 'old'; over1(TX`Not the same version`, TX`One of the two phones has an older version of the game. Both of you: load the page again, then open the link again.`, TX`Load again`, () => location.reload()); return; }
+    if (O.th.p !== was) { if (O.th.p === 'bye') { gone(); return; } if (O.th.p === 'ready' && O.p === 'place') snd.play('ready'); tell(); }
+    look2();
+  };
+  const gone = () => { const p = O.p; O.th = null; O.peer = null; if (p === 'fight' && G.B && G.B.over) return; if (p === 'end') { status(); return; } closeSheet(); over1(TX`Your friend has left`, O.host ? TX`The room stays open. He can come back with the same link.` : TX`The room is closed for now.`, O.host ? TX`Back to the room` : TX`All right`, () => { if (O && O.host) openRoom(); else leave(); }); };
+
+  /* what follows from what he said last */
+  const look2 = () => {
+    if (!O || O.p === 'old') return; const t = O.th; status(); if (G.scr === 'deploy') twist();
+    if (!O.host && t && t.set && t.g > O.g && (t.p === 'place' || t.p === 'ready') && (O.p === 'wait' || O.p === 'end' && G.scr === 'result' && O.go)) { meet(t); return; }
+    if (O.p === 'ready' && both() && t.a) { const a = army(t.a); if (!a) { O.p = 'wait'; over1(TX`This army is not allowed`, TX`Your friend's army does not fit the rules of this battle, so it cannot start.`, TX`Back`, () => O.host ? openRoom() : hall()); return; } fight(a); return; }
+    if (O.p === 'fight' && G.B && !G.B.over && t && O.stall && now() - O.stall > 3000 && t.p !== 'fight' && t.p !== 'ready' && pal()) { phase('wait'); over1(TX`This battle does not count`, TX`Your friend's phone started the game again in the middle of it.`, TX`Once more`, () => O.host ? openRoom() : hall()); }
+  };
+  const army = L => { // his troops, only if they follow the rules
+    const R = troopsUpTo(O.set.lv), C = cmdsUpTo(O.set.lv), used = new Set(), A = []; let cm = 0; if (L.length > 28) return null;
+    for (const q of L) { if (!Array.isArray(q)) return null; const [t, c, r, o] = q; if (typeof t !== 'string' || !Object.prototype.hasOwnProperty.call(U, t) || U[t].hidden || !Number.isInteger(c) || !Number.isInteger(r) || c < 0 || c > 6 || r < 0 || r > 3 || used.has(c + ',' + r)) return null; used.add(c + ',' + r); if (U[t].cmd ? !C.includes(t) || cm++ : !R.includes(t)) return null; A.push({ t, c, r, o: ordersFor(t).includes(o) ? o : U[t].order || 'advance', i: G.uid++ }); }
+    return cm === 1 && A.length > 1 && billOf(A) <= O.set.gold ? A : null;
+  };
+
+  /* ---- the screens ---- */
+  const openTwo = () => {
+    G.scr = 'two'; page(TX`Two players`, `<button class="pick" id="t1">${ic('phone')}<span><b>${TX`Each on his own phone`}</b>${TX`Online. Send a friend a link, it does not matter where he is.`}</span></button><button class="pick" id="t2">${ic('two')}<span><b>${TX`Both on this phone`}</b>${TX`Blue places his troops, then he hands the phone to Red.`}</span></button>`);
+    $('t1').onclick = () => { snd.wake(); snd.play('tap'); openOnline(); }; $('t2').onclick = () => { snd.wake(); snd.play('tap'); openDuel(); };
+  };
+  const openOnline = () => {
+    G.scr = 'online'; const here = Save.where !== 'claude', ok = here && Net.CAN;
+    page(TX`Play online`, `<p>${TX`You and a friend, each on his own phone. Both place their troops at the same time, and nobody sees the other army until the fight starts. Play for fun, never for money.`}</p>` + (ok ? `<button class="btn y wide" id="omk"><b>${TX`Make a room`}</b></button><h3>${TX`Your friend made one?`}</h3><div class="join"><input id="oc" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="${TX`Code of the room`}"><button class="btn" id="oj">${TX`Go in`}</button></div><p class="bad" id="oe" role="alert"></p>`
+      : here ? `<p>${TX`This browser cannot do it. An up-to-date Safari or Chrome can.`}</p>` : `<p>${TX`A page inside Claude cannot reach another phone. The website can, and it is the same game. Your progress comes along.`}</p><a class="btn y wide" href="${SITE}#online&${Save.code()}" target="_blank" rel="noopener"><b>${TX`Open the website`}</b></a>`), openTwo);
+    if (!ok) return; $('omk').onclick = () => { snd.wake(); snd.play('tap'); enter(Net.code(), true); openRoom(); };
+    const go = () => { const c = Net.tidy($('oc').value); if (!c) { $('oe').textContent = TX`A code has six letters or digits.`; snd.play('no'); return; } snd.wake(); snd.play('tap'); enter(c, false); invite(1); }; $('oj').onclick = go; $('oc').onkeydown = e => { if (e.key === 'Enter') go(); };
+  };
+  const sure = () => { sheet(`<h2>${TX`Leave your friend?`}</h2><p>${TX`The room closes when you go.`}</p><div class="foot"><button class="btn" id="lq">${TX`Leave`}</button><button class="btn y" id="ls" data-first><b>${TX`Stay`}</b></button></div>`); $('ls').onclick = () => { snd.play('tap'); closeSheet(); }; $('lq').onclick = () => { closeSheet(); leave(); }; };
+  const score = () => O && O.score[0] + O.score[1] ? `<p class="score">${TX`You ${O.score[O.me]} : ${O.score[1 - O.me]} Your friend`}</p>` : '';
+  /* Blue waits here for his friend and chooses the rules */
+  const openRoom = () => {
+    G.scr = 'room'; if (O.p !== 'wait') phase('wait'); const q = save.duel; page(TX`Your room`, `<div class="code" aria-label="${TX`Code of the room`}">${O.code}</div><button class="btn y wide" id="osh"><b>${TX`Send the link`}</b></button><p class="stat" id="ost" role="status"></p>${score()}<h3>${TX`Gold for each army`}</h3>${seg('qg', GOLD, GOLD.indexOf(q.gold))}<h3>${TX`Battlefield`}</h3>${seg('ql', lands(), q.land)}<div class="foot"><button class="btn y" id="ogo" disabled><b>${TX`Place your troops`}</b></button></div>`, () => pal() ? sure() : (leave(1), openOnline()));
+    segOn('qg', v => q.gold = GOLD[v]); segOn('ql', v => q.land = v); $('osh').onclick = share;
+    $('ogo').onclick = () => { if (!pal() || !O.th || O.th.p === 'look') return; snd.wake(); O.g = Math.max(O.g, O.th.g) + 1; O.set = { gold: q.gold, land: q.land, seed: (Math.random() * 1e9 | 0) + 1, lv: O.th.lim ? Math.min(reached(), O.th.lim) : reached(), fb: reached() >= BACK ? 1 : 0 }; place(); }; status();
+  };
+  const share = async () => {
+    snd.wake(); snd.play('tap'); const url = location.origin + location.pathname + '#play=' + O.code, text = TX`Come and fight against me in Battle Lines!`;
+    if (navigator.share) try { await navigator.share({ title: 'Battle Lines', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text + ' ' + url); if (O) { O.msg = [TX`Link copied. Paste it in a message to your friend.`, now()]; status(); } } catch { sheet(`<h2>${TX`Send this link`}</h2><p class="url">${url}</p><div class="foot"><button class="btn y" id="oo"><b>${TX`All right`}</b></button></div>`); $('oo').onclick = closeSheet; }
+  };
+  const status = () => { // one line about the connection, wherever it is shown
+    const el = $('ost'), b = $('ogo'); if (!O || !el && !b) return; const t = O.th, here = pal(), up = Net.up();
+    if (el) { const [c, x] = O.msg && now() - O.msg[1] < 5000 ? ['ok', O.msg[0]] : here ? O.host ? t.p === 'look' ? ['wait', TX`Your friend has opened the link…`] : t.p === 'end' || t.p === 'fight' ? ['wait', TX`Your friend is still looking at the last battle…`] : ['ok', TX`Your friend is here!`] : ['ok', O.p === 'look' ? TX`Your friend is waiting for you.` : t.p === 'end' ? TX`Your friend is still looking at the last battle…` : TX`Your friend is choosing the gold and the field…`] : O.peer ? ['wait', TX`Your friend does not answer. Is the game still open on his phone?`] : up ? ['wait', O.host ? TX`Waiting for your friend…` : TX`Looking for your friend… Is the game open on his phone?`] : ['wait', TX`Connecting…`]; if (el.dataset.x !== x) { el.dataset.x = x; el.className = 'stat ' + c; el.innerHTML = (c === 'ok' ? ic('ok') : '<i class="spin"></i>') + `<span>${x}</span>`; } }
+    if (b) b.disabled = !(here && t && (t.p === 'wait' || t.p === 'end' && t.g === O.g && 0));
+  };
+  /* Red comes in through the link */
+  const invite = typed => {
+    const r = reached(), first = r < 3; G.scr = 'online'; sheet(`<h2>${TX`A friend wants to fight you`}</h2><p class="stat" id="ost" role="status"></p><p>${TX`You are Red. Both of you place your troops at the same time, and nobody sees the other army until the fight starts.`}</p>${first ? `<ol class="how"><li>${TX`Tap a troop, then a square.`}</li><li>${TX`Strong men in front, archers behind them.`}</li><li>${TX`Press Ready, then watch your men fight.`}</li></ol>` : ''}<div id="olim"></div><div class="foot"><button class="btn" id="ono">${TX`Not now`}</button><button class="btn y" id="oin" data-first><b>${TX`I am in`}</b></button></div>`, { shut: null });
+    O.lim = first ? 0 : r; $('ono').onclick = () => { closeSheet(); leave(); }; $('oin').onclick = () => { snd.wake(); snd.play('tap'); closeSheet(); phase('wait'); hall(); look2(); }; status();
+  };
+  /* Red waits here while Blue chooses the rules */
+  const hall = () => { G.scr = 'hall'; O.go = 1; if (O.p !== 'wait') phase('wait'); const r = reached(); page(TX`Online`, `<p class="stat" id="ost" role="status"></p>${score()}${r > 2 && r < LEVELS.length ? `<h3>${TX`Troops`}</h3>${seg('qt', [TX`Only troops that I know`, TX`All troops of my friend`], O.lim ? 0 : 1)}<p>${TX`Your friend may have met troops that you have not. Choose if you want to see them now.`}</p>` : ''}`, sure); if ($('qt')) segOn('qt', v => { O.lim = v ? 0 : reached(); note(); tell(); }); status(); };
+  const okSet = s => s && GOLD.includes(s.gold) && Number.isInteger(s.land) && s.land >= 0 && s.land < 6 && Number.isInteger(s.seed) && Number.isInteger(s.lv) && s.lv >= 1 && s.lv <= LEVELS.length;
+  const meet = t => { if (!okSet(t.set)) return; O.go = 0; O.g = t.g; O.set = { gold: t.set.gold, land: t.set.land, seed: t.set.seed, lv: t.set.lv, fb: t.set.fb ? 1 : 0 }; snd.play('ready'); place(); };
+  const place = () => {
+    const s = O.set; Object.assign(G, { mode: 'online', gold: s.gold, roster: troopsUpTo(s.lv), cmds: cmdsUpTo(s.lv), see: 2, me: O.me }); setLand(s.land, rng(s.seed)); G.plan = [[], []]; G.plan[O.me] = fitGold(save.forms['q' + s.gold] || []); phase('place'); deploy(O.me);
+  };
+  const ready = () => {
+    remember(); snd.play('ready'); phase('ready'); sheet(`<h2>${TX`You are ready`}</h2><p class="stat"><i class="spin"></i><span>${TX`Waiting for your friend…`}</span></p><div class="foot"><button class="btn" id="ono">${TX`Change something`}</button></div>`, { shut: null }); $('ono').onclick = () => { if (!O || O.p !== 'ready') return; snd.play('tap'); closeSheet(); phase('place'); }; look2();
+  };
+  const fight = a => { closeSheet(); G.plan[1 - O.me] = a; Object.assign(O, { acts: [], mine: new Map(), theirs: new Map(), to: LAG - 1, ack: LAG - 1, turn: -1, stall: 0, sent: 0, sums: {}, sum: null, far: null, bad: 0, waited: 0 }); phase('fight'); battle(); };
+
+  /* ---- the battle goes forward in turns of ten steps. A turn can only start when the orders of both sides for it are here ---- */
+  const sumUp = B => { let h = 2166136261; for (const m of B.men) { h = Math.imul(h ^ Math.round(m.x * 1e5), 16777619); h = Math.imul(h ^ Math.round(m.z * 1e5), 16777619); h = Math.imul(h ^ Math.round(m.hp * 1e3), 16777619); } return h >>> 0; };
+  const turnOut = () => { O.sent = now(); Net.send({ k: 't', g: O.g, u: O.turn + LAG, a: O.to, i: [...O.mine].filter(([n]) => n > O.ack), h: O.sum }); };
+  const turnIn = m => {
+    if (O.p !== 'fight' || m.g !== O.g || !Array.isArray(m.i) || !Number.isInteger(m.u) || !Number.isInteger(m.a) || m.u > O.turn + 3 * LAG + 2) return; O.at = now();
+    for (const q of m.i.slice(0, 60)) if (Array.isArray(q) && Number.isInteger(q[0]) && q[0] > O.to && q[0] <= m.u && Array.isArray(q[1])) O.theirs.set(q[0], q[1].slice(0, 12)); O.to = Math.max(O.to, m.u); O.ack = Math.max(O.ack, Math.min(m.a, O.turn + LAG)); if (Array.isArray(m.h)) { O.far = m.h; agree(); }
+  };
+  const agree = () => { const h = O.far; if (h && O.sums[h[0]] !== undefined && O.sums[h[0]] !== h[1] && !O.bad) { O.bad = 1; console.warn('battle differs at turn', h[0], O.sums[h[0]], h[1]); phase('wait'); over1(TX`This battle does not count`, TX`The two phones did not work out the same battle. Sorry about that.`, TX`Once more`, () => O.host ? openRoom() : hall()); } };
+  const turn = B => { // asked before every step: may it be done?
+    if (B.over) return true; if (!O || O.p !== 'fight' || O.bad) return false; if (B.tick % TURN) return true; const n = B.tick / TURN;
+    if (O.turn < n) { O.turn = n; if (O.acts.length) O.mine.set(n + LAG, O.acts); O.acts = []; if (n % 4 === 0) { O.sum = [n, O.sums[n] = sumUp(B)]; agree(); } turnOut(); }
+    if (O.to < n) { O.stall = O.stall || now(); if (now() - O.sent > 450) turnOut(); return false; } if (O.stall) { O.waited = (O.waited || 0) + now() - O.stall; O.stall = 0; }
+    for (const sd of [0, 1]) for (const a of (sd === O.me ? O.mine : O.theirs).get(n) || []) if (Array.isArray(a)) carry(sd, a); return !O.bad;
+  };
 
   /* ---------- battles with a rule of their own (from 25 on) ---------- */
   const LV = () => G.mode === 'camp' ? LEVELS[G.lv - 1] : null, has = k => { const l = LV(); return !!l && l[k] !== undefined && l[k]; };
@@ -130,8 +237,9 @@
   const again = () => { const L = LV(); if (L && L.hide) { G.fp = Math.random() * L.plans.length | 0; G.plan[1] = redPlan(L, G.fp); } deploy(0); };
   /* the line under the title. In the battle it counts down to what is coming */
   const twist = () => {
-    const L = LV(), el = $('tw'), B = G.B; if (!L || !L.tw) { el.hidden = true; return; } let h = '';
-    if (G.scr === 'deploy') h = L.plans && !L.hide ? `<span>${ic(L.ri)}${L.tw}</span>` + L.plans.map((_, v) => `<button data-v="${v}" class="${v === G.fp ? 'on' : ''}" aria-pressed="${v === G.fp}" aria-label="${TX`Plan ${v + 1}`}">${v + 1}</button>`).join('') : `<span>${ic(L.ri)}${L.mirror && G.mir ? TX`Red has your army from battle ${G.mir}.` : L.tw}</span>`;
+    const L = LV(), el = $('tw'), B = G.B, net = G.mode === 'online' && O; if (!net && (!L || !L.tw)) { el.hidden = true; G.twh = ''; return; } let h = '';
+    if (net) h = G.scr === 'deploy' ? `<span>${ic(!pal() ? 'warn' : O.th.p === 'ready' && O.th.g === O.g ? 'ok' : 'reserve')}${!pal() ? TX`Your friend does not answer…` : O.th.p === 'ready' && O.th.g === O.g ? TX`Your friend is ready!` : TX`Your friend is placing his troops`}</span>` : G.scr === 'battle' && !B.over && O.stall && now() - O.stall > 700 ? `<span>${ic('reserve')}${TX`Waiting for your friend…`}</span>` : '';
+    else if (G.scr === 'deploy') h = L.plans && !L.hide ? `<span>${ic(L.ri)}${L.tw}</span>` + L.plans.map((_, v) => `<button data-v="${v}" class="${v === G.fp ? 'on' : ''}" aria-pressed="${v === G.fp}" aria-label="${TX`Plan ${v + 1}`}">${v + 1}</button>`).join('') : `<span>${ic(L.ri)}${L.mirror && G.mir ? TX`Red has your army from battle ${G.mir}.` : L.tw}</span>`;
     else if (G.scr === 'battle' && !B.over) {
       const g = B.later.find(q => !q.hush), w = B.mod.wind && B.mod.wind[B.gust + 1], s = t => Math.max(0, Math.ceil(t - B.t)), T = [];
       if (g) T.push(['reserve', g.side ? TX`Red's next army: ${s(g.t)} s` : g.at === 'far' ? TX`Over the hill: ${s(g.t)} s` : TX`Help: ${s(g.t)} s`]); if (w) T.push(['wind', TX`The wind turns: ${s(w[0])} s`]); else if (B.wind > 0) T.push(['wind', TX`The wind is behind you`]);
@@ -140,7 +248,7 @@
     }
     if (h !== G.twh) { G.twh = h; el.innerHTML = h; for (const b of el.querySelectorAll('[data-v]')) b.onclick = e => { e.stopPropagation(); snd.play('tap'); G.fp = +b.dataset.v; G.plan[1] = redPlan(L, G.fp); G.foe = -1; refresh(); }; } const was = el.hidden; el.hidden = !h; el.classList.toggle('in', G.scr === 'battle'); if (was !== el.hidden && G.scr === 'deploy') cam(G.camSet ? 6 : 0);
   };
-  $('tw').onclick = () => { if (G.scr === 'deploy') brief(); };
+  $('tw').onclick = () => { if (G.scr === 'deploy' && G.mode === 'camp') brief(); };
   /* Red has several plans and looks at the army before he takes one */
   const ponder = go => {
     const L = LV(), me = { squads: G.plan[0].map(({ t, c, r, o }) => ({ t, c, r, o })) }; let v = 0, b = 0, bq = -9; G.busy = 1; sheet(`<h2>${TX`Red looks at your army…`}</h2><div class="dots">${L.plans.map(() => '<i></i>').join('')}</div>`, { shut: null });
@@ -154,7 +262,7 @@
   const deploy = (side, dark) => {
     G.scr = 'deploy'; G.turn = side; G.pick = G.undo = null; G.sel = G.foe = -1; G.drag = null; G.aim = -1; G.cur = null; show('hud'); S.look(G.look, G.land); S.stuck.length = S.parts.length = S.texts.length = S.rings.length = 0; $('tray').hidden = false; $('ctl').hidden = $('bar').hidden = $('rskill').hidden = true; $('tip').hidden = false; $('gold').hidden = false; $('ttl').hidden = false; $('snd2').hidden = $('fol').hidden = $('fbk').hidden = true; $('tray').classList.toggle('t1', side === 1);
     if (!G.plan[side].some(q => U[q.t].cmd)) G.plan[side].push({ t: G.cmds.includes(save.cmd) ? save.cmd : 'leon', c: 3, r: 2, o: 'lead', i: G.uid++ });
-    $('ttl').textContent = G.mode === 'camp' ? `${G.lv}. ${LEVELS[G.lv - 1].name}` : G.mode === 'duel' ? (side ? TX`Red army` : TX`Blue army`) : TX`Quick battle`;
+    $('ttl').textContent = G.mode === 'camp' ? `${G.lv}. ${LEVELS[G.lv - 1].name}` : G.mode === 'duel' ? (side ? TX`Red army` : TX`Blue army`) : G.mode === 'online' ? (side ? TX`You are Red` : TX`You are Blue`) : TX`Quick battle`;
     $('bk').innerHTML = ic('back'); $('clr').innerHTML = ic(has('own') ? 'redo' : 'trash'); $('clr').setAttribute('aria-label', has('own') ? TX`Everyone back to his first place` : TX`Send everyone home`);
     if (has('own')) html($('cards'), `<p class="own">${TX`No gold today. These men are all you have: drag them where you need them, and tap a squad to give it an order.`}</p>`); else html($('cards'), G.roster.map(t => `<button class="card" data-t="${t}" aria-label="${TX`${name(t)}, ${price(t)} gold`}">${cv(t, side)}<i>${price(t)}</i>${U[t].short}</button>`).join('')); $('cards').scrollLeft = 0;
     refresh(); cam(G.camSet ? 4 : 0); G.camSet = 1;
@@ -169,7 +277,7 @@
   const hudDeploy = () => {
     const l = left(), n = G.plan[G.turn].filter(q => !U[q.t].cmd).length; $('gold').innerHTML = coin + l; $('gold').hidden = !!has('own'); for (const b of $('cards').querySelectorAll('.card')) { b.classList.toggle('on', b.dataset.t === G.pick); const c = price(b.dataset.t), k = many1(b.dataset.t), tag = b.querySelector('i'); b.classList.toggle('no', c > l); b.setAttribute('aria-pressed', b.dataset.t === G.pick); if (tag.textContent !== '' + c) { tag.textContent = c; tag.classList.toggle('up', c > U[b.dataset.t].cost); b.setAttribute('aria-label', TX`${name(b.dataset.t)}, ${c} gold`); } let e = b.querySelector('em'); if (k && !e) { e = document.createElement('em'); b.append(e); } if (e) { if (k) e.textContent = k; else e.remove(); } }
     const c = G.plan[G.turn].find(q => U[q.t].cmd); if ($('cmd').dataset.k !== c.t + G.turn) { $('cmd').dataset.k = c.t + G.turn; html($('cmd'), `${cv(c.t, G.turn)}<span>${cname(c.t, G.turn)}<br>${SKILL[U[c.t].skill].name}</span>`); }
-    $('fight').disabled = !n || l < 0; $('fight').innerHTML = `<b>${G.mode === 'duel' && !G.turn ? TX`Done` : TX`Fight!`}</b>`; panel(); advise(); twist(); const th = $('tray').offsetHeight; if (th !== G.th) { G.th = th; cam(7); }
+    $('fight').disabled = !n || l < 0; $('fight').innerHTML = `<b>${G.mode === 'online' ? TX`Ready` : G.mode === 'duel' && !G.turn ? TX`Done` : TX`Fight!`}</b>`; panel(); advise(); twist(); const th = $('tray').offsetHeight; if (th !== G.th) { G.th = th; cam(7); }
   };
   const panel = () => { // the squad you tapped, yours or theirs
     const mine = G.sel >= 0 ? G.plan[G.turn][G.sel] : null, foe = G.foe >= 0 ? G.plan[1 - G.turn][G.foe] : null, q = mine || foe; $('cards').hidden = !!q; $('squad').hidden = !q; if (!q) { G.path = null; return; }
@@ -252,13 +360,13 @@
   addEventListener('pointerup', cardUp); addEventListener('pointercancel', cardUp);
   $('cards').addEventListener('click', e => { const b = e.target.closest('.card'); if (!b || performance.now() - (G.nocl || 0) < 350) return; snd.wake(); const t = b.dataset.t; if (price(t) > left()) { snd.play('no'); $('gold').classList.remove('low'); void $('gold').offsetWidth; $('gold').classList.add('low'); return; } snd.play('tap'); G.pick = G.pick === t ? null : t; G.sel = G.foe = -1; hudDeploy(); });
   $('clr').onclick = () => { snd.play('tap'); if (has('own')) { delete save.forms[G.lv]; G.plan[0] = given(LV()); G.sel = -1; refresh(); return; } if (G.plan[G.turn].length > 1) G.undo = G.plan[G.turn].slice(); G.plan[G.turn] = G.plan[G.turn].filter(q => U[q.t].cmd); G.sel = -1; G.pick = null; refresh(); };
-  $('bk').onclick = () => { snd.play('tap'); remember(); if (G.mode === 'camp') openList(); else if (G.mode === 'quick') openQuick(); else openDuel(); };
+  $('bk').onclick = () => { snd.play('tap'); remember(); if (G.mode === 'camp') openList(); else if (G.mode === 'quick') openQuick(); else if (G.mode === 'online') sure(); else openDuel(); };
   $('ttl').onclick = () => { if (G.mode === 'camp' && G.scr === 'deploy') brief(); };
   $('cmd').onclick = () => {
     snd.play('tap'); const q = G.plan[G.turn].find(p => U[p.t].cmd); sheet(`<h2>${TX`Choose your commander`}</h2>${CQUEUE.map(k => { const ok = G.cmds.includes(k), s = SKILL[U[k].skill], v = look(k); return `<button class="lv ${k === q.t ? 'now' : ''}" ${ok ? `data-c="${k}"` : 'disabled'} style="grid-template-columns:76px minmax(0,1fr);padding-left:4px"><span>${ok || v !== 'dark' ? cv(k, G.turn, !ok) : '<i class="qm">?</i>'}</span><div><strong>${ok ? G.turn ? U[k].title : `${name(k)}, ${U[k].title}` : '???'}</strong><span>${ok ? `<b>${s.name}:</b> ${s.desc}` : v === 'dark' ? TX`Nobody knows him yet.` : TEASE[k] + ' ' + whenText(k) + '.'}</span>${ok ? `<span>${U[k].passive}</span>` : ''}</div></button>`; }).join('')}`); for (const c of $('sheet').querySelectorAll('.lv canvas')) c.style.cssText = 'width:72px;height:72px;display:block'; for (const b of $('sheet').querySelectorAll('[data-c]')) b.onclick = () => { q.t = b.dataset.c; save.cmd = q.t; keep(); snd.play('place'); closeSheet(); refresh(); };
   };
-  const remember = () => { if (G.mode === 'camp' || G.mode === 'quick') { save.forms[G.mode === 'camp' ? G.lv : 'q' + G.gold] = G.plan[0].map(({ t, c, r, o }) => ({ t, c, r, o })); keep(); } };
-  $('fight').onclick = () => { snd.wake(); if (G.mode === 'duel' && !G.turn) { snd.play('tap'); curtain(1); return; } remember(); if (G.busy) return; if (has('plans') && !has('hide')) ponder(battle); else battle(); };
+  const remember = () => { if (G.mode === 'camp' || G.mode === 'quick' || G.mode === 'online') { save.forms[G.mode === 'camp' ? G.lv : 'q' + G.gold] = G.plan[ME()].map(({ t, c, r, o }) => ({ t, c, r, o })); keep(); } };
+  $('fight').onclick = () => { snd.wake(); if (G.mode === 'duel' && !G.turn) { snd.play('tap'); curtain(1); return; } if (G.mode === 'online') { ready(); return; } remember(); if (G.busy) return; if (has('plans') && !has('hide')) ponder(battle); else battle(); };
 
   /* ---------- fingers on the battlefield ---------- */
   const ov = $('ov'), pts = new Map(); const pos = e => { const r = ov.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -285,8 +393,8 @@
       G.hov = null; return;
     }
     if (G.scr === 'battle' && tap) {
-      if (G.aim >= 0) { const g = S.ground(p.x, p.y); if (g) { G.B.skill(G.aim, clamp(g[0], -28, 28), clamp(g[1], -40, 40)); G.aim = -1; } return; }
-      let b = null, bd = 46; for (const s of G.B.sq) if (s.o === 'reserve' && s.n && s.state === 'ok' && (s.side === 0 || G.mode === 'duel')) { const q = S.px(s.cx, 1.4, s.cz), d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < bd) { bd = d; b = s; } } if (b) { choose(null); G.B.release(b); snd.play('shout'); return; }
+      if (G.aim >= 0) { const g = S.ground(p.x, p.y); if (g) { act(G.aim, 's', Math.round(clamp(g[0], -28, 28) * 100) / 100, Math.round(clamp(g[1], -40, 40) * 100) / 100); G.aim = -1; } return; }
+      let b = null, bd = 46; for (const s of G.B.sq) if (s.o === 'reserve' && s.n && s.state === 'ok' && ours(s)) { const q = S.px(s.cx, 1.4, s.cz), d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < bd) { bd = d; b = s; } } if (b) { choose(null); act(b.side, 'r', b.id); snd.play('shout'); return; }
       b = null; bd = 40; for (const s of G.B.sq) if (canTell(s)) { const q = S.px(s.cx, 1.2, s.cz), d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < bd) { bd = d; b = s; } } if (b || G.ord) { snd.play('tap'); choose(b === G.ord ? null : b); return; }
       if (performance.now() - (G.tapT || 0) < 320) { G.free = false; } G.tapT = performance.now();
     }
@@ -304,42 +412,53 @@
   /* ---------- camera ---------- */
   const cam = sp => {
     if (G.scr === 'deploy') { const s = G.turn ? -1 : 1, w = wide(), yaw = w ? s * Math.PI / 2 : G.turn ? Math.PI : 0, blind = G.mode === 'duel' || G.see === 2, far = blind ? -13 : -34, P = []; for (const z of [far, (rules() || {}).road ? 40 : 34.5]) for (const x of [-21.5, 21.5]) P.push([x * s, 0, z * s], [x * s, z === far && !blind ? 3.4 : .4, z * s]); const tr = $('tray'), side = tr.offsetWidth < S.w * .9, it = $('hud').offsetTop, il = $('hud').offsetLeft; S.to(S.best(P, yaw, .74, 1.08, .6, side ? [60 + it, tr.offsetWidth + 8, 10, 8 + il] : [(w ? 62 : 104) + it + ($('tw').hidden ? 0 : $('tw').offsetHeight + 8), w ? 30 : 5, tr.offsetHeight + 8, w ? 30 : 5]), sp); }
-    if (G.scr === 'battle' && G.mode !== 'demo' && !G.free) { const A = G.B.sq.filter(s => s.n && s.state !== 'rout'); if (!A.length) return; let x0 = 99, x1 = -99, z0 = 99, z1 = -99; for (const s of A) { x0 = Math.min(x0, s.cx - 4); x1 = Math.max(x1, s.cx + 4); z0 = Math.min(z0, s.cz - 4); z1 = Math.max(z1, s.cz + 4); } const w = wide(), mx = w ? 17 : 13.5, mz = w ? 20 : 15, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; if (x1 - x0 < mx * 2) { x0 = cx - mx; x1 = cx + mx; } if (z1 - z0 < mz * 2) { z0 = cz - mz; z1 = cz + mz; } const P = []; for (const z of [z0, z1]) for (const x of [x0, x1]) P.push([x, 0, z], [x, 2.6, z]); const h = $('hud'), il = h.offsetLeft; S.to(S.best(P, w ? Math.PI / 2 : 0, .62, .86, .6, [58 + h.offsetTop, 4 + S.w - il - h.offsetWidth, Math.max(100, $('ctl').offsetHeight + 8), 4 + il]), sp); }
+    if (G.scr === 'battle' && G.mode !== 'demo' && !G.free) { const A = G.B.sq.filter(s => s.n && s.state !== 'rout'); if (!A.length) return; let x0 = 99, x1 = -99, z0 = 99, z1 = -99; for (const s of A) { x0 = Math.min(x0, s.cx - 4); x1 = Math.max(x1, s.cx + 4); z0 = Math.min(z0, s.cz - 4); z1 = Math.max(z1, s.cz + 4); } const w = wide(), mx = w ? 17 : 13.5, mz = w ? 20 : 15, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; if (x1 - x0 < mx * 2) { x0 = cx - mx; x1 = cx + mx; } if (z1 - z0 < mz * 2) { z0 = cz - mz; z1 = cz + mz; } const P = []; for (const z of [z0, z1]) for (const x of [x0, x1]) P.push([x, 0, z], [x, 2.6, z]); const h = $('hud'), il = h.offsetLeft; S.to(S.best(P, (w ? Math.PI / 2 : 0) + (ME() ? Math.PI : 0), .62, .86, .6, [58 + h.offsetTop, 4 + S.w - il - h.offsetWidth, Math.max(100, $('ctl').offsetHeight + 8), 4 + il]), sp); }
   };
   const resize = () => { const r = $('app').getBoundingClientRect(); if (!r.width || !r.height) return; S.size(r.width, r.height); if (G.scr === 'menu' || G.mode === 'demo') menuCam(0); else cam(0); };
   new ResizeObserver(resize).observe($('app'));
   $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); S.lost = true; }); $('gl').addEventListener('webglcontextrestored', () => { S.boot(); S.lost = false; resize(); });
 
   /* ---------- the battle ---------- */
+  /* every order of a player goes through here. Online it waits for its turn, so that both phones carry it out at the same moment */
+  const act = (sd, ...a) => { if (G.mode !== 'online') return carry(sd, a); if (!O || O.p !== 'fight' || O.acts.length > 10) return false; O.acts.push(a); return true; };
+  const carry = (sd, [k, x, y]) => {
+    const B = G.B, s = k === 'o' || k === 'r' ? B.sq[x] : null; if ((k === 'o' || k === 'r') && (!s || s.side !== sd)) return false;
+    if (k === 's') return typeof x === 'number' && typeof y === 'number' && isFinite(x) && isFinite(y) ? B.skill(sd, clamp(x, -28, 28), clamp(y, -40, 40)) : B.skill(sd); if (k === 'r') { B.release(s); return true; } if (k === 'R') { for (const q of B.sq) if (q.side === sd && q.n && !q.meet) B.release(q); return true; }
+    if (k === 'o') return (ordersFor(s.t).includes(y) || ordersFor(s.t).includes('flankl') && y === 'hold') && B.order(s, y); if (k === 'f') { const ok = B.fallBack(sd); if (ok && sd === ME()) say('Fall back!'); return ok; }
+    if (k === 'q' && !B.over) { for (const q of B.sq) if (q.side === sd && q.n && q.state !== 'rout') { q.state = 'rout'; q.routT = 0; q.shoot = false; q.rallied = 9; } B.end(1 - sd); return true; } return false;
+  };
   /* tap one of your squads in the middle of the fight to change its order. Time nearly stands still while you choose */
-  const canTell = s => s.n && s.state === 'ok' && !(s.flee > 0) && !s.u.fort && !s.u.cargo && s.o !== 'reserve' && (s.side === 0 || G.mode === 'duel') && !G.over && !(G.wait > 0);
+  const canTell = s => s.n && s.state === 'ok' && !(s.flee > 0) && !s.u.fort && !s.u.cargo && s.o !== 'reserve' && ours(s) && !G.over && !(G.wait > 0);
   const choose = s => {
     G.ord = s; const el = $('cho'); el.hidden = !s; if (!s) return; const cur = s.held ? 'hold' : s.o + (s.o === 'flank' ? s.way : ''), can = ordersFor(s.t).includes('flankl') ? has('cols') ? ['advance', 'hold'] : ['advance', 'hold', 'flankl', 'flankr'] : ordersFor(s.t);
     html(el, `<p><span>${TX`${s.u.cmd ? cname(s.t, s.side) : name(s.t)}: new order?`}</span><button class="sq" id="chx" aria-label="${TX`Close`}">${ic('close')}</button></p><div class="ord">${can.map(k => `<button data-n="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}">${ic(k)}${ORDERS[k].name}</button>`).join('')}</div>`);
-    $('chx').onclick = () => { snd.play('tap'); choose(null); }; for (const b of el.querySelectorAll('[data-n]')) b.onclick = () => { if (G.B.order(s, b.dataset.n)) snd.play('shout'); choose(null); };
+    $('chx').onclick = () => { snd.play('tap'); choose(null); }; for (const b of el.querySelectorAll('[data-n]')) b.onclick = () => { if (act(s.side, 'o', s.id, b.dataset.n)) snd.play('shout'); choose(null); };
   };
-  const start = (armies, auto) => { const L = LV(), sd = G.seed = (Math.random() * 1e6 | 0) + 1; G.B = new Battle(L ? Object.assign(setup(L, armies[0], 0, { seed: sd, auto }), { armies: [setup(L, armies[0], 0).armies[0], armies[1]] }) : { armies, land: G.land, seed: sd, auto }); for (const m of G.B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } G.acc = 0; G.al = 1; G.over = 0; G.slow = 0; G.paused = false; };
+  const start = (armies, auto, seed) => { const L = LV(), sd = G.seed = seed || (Math.random() * 1e6 | 0) + 1; G.B = new Battle(L ? Object.assign(setup(L, armies[0], 0, { seed: sd, auto }), { armies: [setup(L, armies[0], 0).armies[0], armies[1]] }) : { armies, land: G.land, seed: sd, auto }); for (const m of G.B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } G.acc = 0; G.al = 1; G.over = 0; G.slow = 0; G.paused = false; };
   const battle = () => {
-    G.scr = 'battle'; choose(null); G.free = false; G.aim = -1; G.drag = null; G.path = null; show('hud'); $('tray').hidden = true; $('tip').hidden = $('gold').hidden = true; $('ttl').hidden = false; $('ttl').textContent = ''; $('snd2').hidden = false; $('fol').innerHTML = ic('aim') + `<span>${TX`Back to the fight`}</span>`; $('fbk').innerHTML = ic('fallb') + `<span>${TX`Fall back`}</span>`; G.fbk = G.mode !== 'duel' && (reached() >= BACK || G.mode === 'camp' && G.lv >= BACK); $('ctl').hidden = $('bar').hidden = false; S.texts.length = 0;
-    start([{ squads: G.plan[0] }, { squads: G.plan[1] }], [false, G.mode !== 'duel']); G.wait = STILL ? .2 : 1.5; const c = S.goal, s = wide(); twist();
-    if (!STILL) { S.to({ T: [0, 1.5, 14], yaw: s ? 1.15 : .32, pitch: .26, d: s ? 46 : 44, fov: .66, ox: 0, oy: -.05 }, 3.4); } G.intro = G.wait; snd.play('ready'); setTimeout(() => say('Fight!'), STILL ? 0 : 900);
-    const B = G.B; $('bk').innerHTML = ic('close'); skillBtn($('bskill'), 0); $('rskill').hidden = G.mode !== 'duel'; if (G.mode === 'duel') skillBtn($('rskill'), 1); $('pau').innerHTML = ic('pause'); $('spd').textContent = G.speed + 'x'; G.hT = 0;
+    G.scr = 'battle'; choose(null); G.free = false; G.aim = -1; G.drag = null; G.path = null; show('hud'); $('tray').hidden = true; $('tip').hidden = $('gold').hidden = true; $('ttl').hidden = false; $('ttl').textContent = ''; $('snd2').hidden = false; $('fol').innerHTML = ic('aim') + `<span>${TX`Back to the fight`}</span>`; $('fbk').innerHTML = ic('fallb') + `<span>${TX`Fall back`}</span>`; const net = G.mode === 'online'; G.fbk = net ? O.set.fb : G.mode !== 'duel' && (reached() >= BACK || G.mode === 'camp' && G.lv >= BACK); $('spd').hidden = $('pau').hidden = net; $('ctl').classList.toggle('net', net); $('ctl').hidden = $('bar').hidden = false; S.texts.length = 0;
+    net ? start(G.plan.map(a => ({ squads: a.slice().sort((p, q) => p.r - q.r || p.c - q.c).map(({ t, c, r, o }) => ({ t, c, r, o })) })), [false, false], O.set.seed) : start([{ squads: G.plan[0] }, { squads: G.plan[1] }], [false, G.mode !== 'duel']); G.wait = STILL ? .2 : 1.5; const c = S.goal, s = wide(); twist();
+    if (!STILL) { S.to({ T: [0, 1.5, ME() ? -14 : 14], yaw: (s ? 1.15 : .32) + (ME() ? Math.PI : 0), pitch: .26, d: s ? 46 : 44, fov: .66, ox: 0, oy: -.05 }, 3.4); } G.intro = G.wait; snd.play('ready'); setTimeout(() => say('Fight!'), STILL ? 0 : 900);
+    const B = G.B; $('bk').innerHTML = ic('close'); skillBtn($('bskill'), ME()); $('bskill').classList.toggle('r', ME() === 1); $('rskill').hidden = G.mode !== 'duel'; if (G.mode === 'duel') skillBtn($('rskill'), 1); $('pau').innerHTML = ic('pause'); $('spd').textContent = G.speed + 'x'; G.hT = 0;
   };
-  const skillBtn = (b, sd) => { const p = G.B.side[sd], k = SKILL[p.skill]; html(b, `${cv(p.cmd.t, sd)}<span>${k.name}<small></small></span><i></i>`); b.onclick = () => { if (G.B.side[sd].fallen || G.paused) return; if (G.aim === sd) { G.aim = -1; return; } if (!G.B.ready(sd)) { snd.play('no'); return; } if (k.aim) { G.aim = sd; snd.play('tap'); } else G.B.skill(sd); }; };
+  const skillBtn = (b, sd) => { const p = G.B.side[sd], k = SKILL[p.skill]; html(b, `${cv(p.cmd.t, sd)}<span>${k.name}<small></small></span><i></i>`); b.onclick = () => { if (G.B.side[sd].fallen || G.paused) return; if (G.aim === sd) { G.aim = -1; return; } if (!G.B.ready(sd)) { snd.play('no'); return; } if (k.aim) { G.aim = sd; snd.play('tap'); } else { act(sd, 's'); if (G.mode === 'online') snd.play('tap'); } }; };
   $('fol').onclick = () => { G.free = false; snd.play('tap'); cam(3); $('fol').hidden = true; };
   const news = e => { if (e.k === 'arrive') { say(e.side ? e.at === 'back' ? 'Another army!' : 'An ambush!' : e.at === 'far' ? 'Over the hill!' : 'Help is here!'); snd.play('roar'); } else if (e.k === 'wind') { say('The wind turns!'); } else if (e.k === 'cartlost') say('The caravan is lost!'); else if (e.k === 'through') say('The caravan is through!'); };
   const hudBattle = () => {
     if (G.ord && !canTell(G.ord)) choose(null); twist(); $('fol').hidden = !G.free; const B = G.B, a = B.power(0) / B.start[0], b = B.power(1) / B.start[1]; $('bar').querySelector('.b i').style.width = clamp(a, 0, 1) * 100 + '%'; $('bar').querySelector('.r i').style.width = clamp(b, 0, 1) * 100 + '%'; const t = B.t | 0; $('bar').querySelector('time').textContent = `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}`;
-    for (const [id, sd] of [['bskill', 0], ['rskill', 1]]) { if (sd && G.mode !== 'duel') continue; const p = B.side[sd], el = $(id), cd = Math.max(0, p.cd), ok = B.ready(sd); el.classList.toggle('rdy', ok && G.aim !== sd); el.classList.toggle('aim', G.aim === sd); el.querySelector('i').style.transform = `scaleX(${p.fallen ? 1 : ok ? 0 : clamp(cd / SKILL[p.skill].cd, 0, 1)})`; el.querySelector('small').textContent = p.fallen ? TX`has fallen` : G.aim === sd ? TX`Tap the field` : ok ? TX`Ready` : Math.ceil(cd) + ' s'; }
-    const n = B.sq.filter(s => s.side === 0 && s.n && s.o === 'reserve' && !s.meet).length; $('fbk').hidden = !G.fbk || B.side[0].backed || !!B.over; $('fbk').disabled = !B.canBack(0); $('res').hidden = !n; if (n) $('res').textContent = n > 1 ? TX`Send ${n} reserves` : TX`Send the reserve`;
+    for (const [id, sd] of G.mode === 'duel' ? [['bskill', 0], ['rskill', 1]] : [['bskill', ME()]]) { const p = B.side[sd], el = $(id), cd = Math.max(0, p.cd), ok = B.ready(sd); el.classList.toggle('rdy', ok && G.aim !== sd); el.classList.toggle('aim', G.aim === sd); el.querySelector('i').style.transform = `scaleX(${p.fallen ? 1 : ok ? 0 : clamp(cd / SKILL[p.skill].cd, 0, 1)})`; el.querySelector('small').textContent = p.fallen ? TX`has fallen` : G.aim === sd ? TX`Tap the field` : ok ? TX`Ready` : Math.ceil(cd) + ' s'; }
+    const n = B.sq.filter(s => s.side === ME() && s.n && s.o === 'reserve' && !s.meet).length; $('fbk').hidden = !G.fbk || B.side[ME()].backed || !!B.over; $('fbk').disabled = !B.canBack(ME()); $('res').hidden = !n; if (n) $('res').textContent = n > 1 ? TX`Send ${n} reserves` : TX`Send the reserve`;
   };
-  $('res').onclick = () => { for (const s of G.B.sq) if (s.side === 0 && s.n && !s.meet) G.B.release(s); snd.play('shout'); };
-  $('fbk').onclick = () => { if (!G.paused && G.B.fallBack(0)) { $('fbk').hidden = true; say('Fall back!'); } };
+  $('res').onclick = () => { act(ME(), 'R'); snd.play('shout'); };
+  $('fbk').onclick = () => { if (!G.paused && G.B.canBack(ME()) && act(ME(), 'f')) $('fbk').hidden = true; };
   $('spd').onclick = () => { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 4 : 1; $('spd').textContent = G.speed + 'x'; snd.play('tap'); };
   $('pau').onclick = () => { if (G.over) return; G.paused = !G.paused; $('pau').innerHTML = ic(G.paused ? 'play' : 'pause', G.paused); snd.play('tap'); };
   const cutIn = (sd, k) => { snd.play('roar'); if (STILL) { say(SKILL[k].name); return; } $('cut').innerHTML = `<div class="ln"></div><div class="ci ${sd ? 'r' : ''}"><div class="eyes">${orderSVG(k, sd)}</div><b class="out" data-t="${SKILL[k].shout}">${SKILL[k].shout}</b></div>`; G.slow = 1.05; clearTimeout(G.ct); G.ct = setTimeout(() => { $('cut').innerHTML = ''; }, 1270); };
   // leaving a battle
-  const bkBattle = () => { if (G.over) return; G.paused = true; sheet(`<h2>${TX`Leave this battle?`}</h2><div class="foot"><button class="btn" id="lq">${TX`Change formation`}</button><button class="btn y" id="ls" data-first><b>${TX`Keep fighting`}</b></button></div>`, { shut: () => { closeSheet(); G.paused = false; } }); $('ls').onclick = () => shut(); $('lq').onclick = () => { closeSheet(); again(); }; };
+  const bkBattle = () => {
+    if (G.over) return; if (G.mode === 'online') { const dead = !pal() || O.stall && now() - O.stall > 4000; sheet(`<h2>${dead ? TX`Your friend does not answer` : TX`Give up this battle?`}</h2><p>${dead ? TX`Maybe he left the game for a moment.` : TX`Then your friend wins it.`}</p><div class="foot"><button class="btn" id="lq">${dead ? TX`Leave` : TX`Give up`}</button><button class="btn y" id="ls" data-first><b>${dead ? TX`Keep waiting` : TX`Keep fighting`}</b></button></div>`); $('ls').onclick = closeSheet; $('lq').onclick = () => { closeSheet(); if (dead) leave(); else act(ME(), 'q'); }; return; }
+    G.paused = true; sheet(`<h2>${TX`Leave this battle?`}</h2><div class="foot"><button class="btn" id="lq">${TX`Change formation`}</button><button class="btn y" id="ls" data-first><b>${TX`Keep fighting`}</b></button></div>`, { shut: () => { closeSheet(); G.paused = false; } }); $('ls').onclick = () => shut(); $('lq').onclick = () => { closeSheet(); again(); };
+  };
   $('bk').addEventListener('click', e => { if (G.scr === 'battle') { e.stopImmediatePropagation(); bkBattle(); } }, true);
 
   /* ---------- after the battle: what decided it ---------- */
@@ -379,11 +498,12 @@
     const g = out.filter(x => x.good).sort((a, b) => b.w - a.w), bad = out.filter(x => !x.good).sort((a, b) => b.w - a.w), r = won ? [...g.slice(0, 2), ...bad.slice(0, 1)] : [...bad.slice(0, 2), ...g.slice(0, 1)]; if (!r.length) r.push({ good: won, text: won ? TX`A fair fight, and your men held longer.` : TX`No single mistake: their mix of troops fitted yours better. Look at what each of their squads is weak against.` }); return r;
   };
   const finish = () => {
-    const B = G.B, win = B.over.win, duel = G.mode === 'duel', won = win === 0, far = reached(), lf = B.power(0) / B.start[0], L = G.mode === 'camp' ? LEVELS[G.lv - 1] : null, st = won ? 1 + (lf >= (L && L.st ? L.st[0] : .35)) + (lf >= (L && L.st ? L.st[1] : .6)) : 0; if (L && st > (save.stars[L.n] || 0)) { save.stars[L.n] = st; keep(); }
-    const me = duel ? win : 0, lost = sd => B.men.filter(m => m.side === sd && !m.u.cargo && (m.dead || m.fled || m.s.state === 'rout')).length, best = B.sq.filter(s => s.side === me && !U[s.t].cmd && !s.u.cargo).sort((a, b) => b.st.dealt / (U[b.t].cost + 60) - a.st.dealt / (U[a.t].cost + 60))[0], nx = L && won && LEVELS[L.n], soon = nx && nx.n > far ? arrivals(nx.n) : []; G.scr = 'result'; $('ctl').hidden = true;
+    const B = G.B, win = B.over.win, duel = G.mode === 'duel', net = G.mode === 'online' && O, won = win === ME(), far = reached(), lf = B.power(0) / B.start[0], L = G.mode === 'camp' ? LEVELS[G.lv - 1] : null, st = won ? 1 + (lf >= (L && L.st ? L.st[0] : .35)) + (lf >= (L && L.st ? L.st[1] : .6)) : 0; if (L && st > (save.stars[L.n] || 0)) { save.stars[L.n] = st; keep(); }
+    if (net) { O.score[win]++; phase('end'); O.go = 0; } const me = duel ? win : ME(), lost = sd => B.men.filter(m => m.side === sd && !m.u.cargo && (m.dead || m.fled || m.s.state === 'rout')).length, best = B.sq.filter(s => s.side === me && !U[s.t].cmd && !s.u.cargo).sort((a, b) => b.st.dealt / (U[b.t].cost + 60) - a.st.dealt / (U[a.t].cost + 60))[0], nx = L && won && LEVELS[L.n], soon = nx && nx.n > far ? arrivals(nx.n) : []; G.scr = 'result'; $('ctl').hidden = true;
     const brk = G.t - (G.rest || 0) > 1800; if (brk) G.rest = G.t;
-    sheet(`${brk ? `<p class="fact"><b>${TX`Half an hour of play`}</b>${TX`Rest your eyes for a moment, and look at the time. Prayer comes first.`}</p>` : ''}<div class="res ${duel ? (win ? 'lose' : 'win') : won ? 'win' : 'lose'}"><h2>${duel ? (win ? TX`Red wins` : TX`Blue wins`) : won ? TX`Victory` : TX`Defeat`}</h2>${L && won ? stars(st) : ''}</div>${L && won ? '<p class="sv" id="svd" role="status"></p>' : ''}${L && won && st < 3 ? `<p>${st === 1 ? TX`Save more of your army for more stars.` : TX`One more star if you lose even fewer men.`}</p>` : ''}<div class="num"><div><b>${lost(0)}</b>${TX`Blue men out of the fight`}</div><div><b>${lost(1)}</b>${TX`Red men out of the fight`}</div><div><b>${Math.round(B.over.t)} s</b>${TX`battle time`}</div></div><h3>${TX`What decided it`}</h3><ul class="why">${why(B, me).map(w => `<li class="${w.good ? 'g' : ''}">${ic(w.good ? 'ok' : 'warn')}<span>${w.text}</span></li>`).join('')}</ul>${soon.length ? `<div class="new soon">${cv(soon[0], 0, 1)}<span><b>${TX`Something new is waiting in battle ${nx.n}.`}</b> ${TEASE[soon[0]]}</span></div>` : best ? `<div class="new">${cv(best.t, me)}<span><b>${TX`Best squad: ${name(best.t)}.`}</b>${TX` ${best.st.kills} enemies beaten, ${best.st.lost} men lost.`}</span></div>` : ''}<div class="foot"><button class="btn ${nx ? '' : 'y'}" id="ra">${nx ? TX`Play again` : `<b>${TX`Change formation`}</b>`}</button>${nx ? `<button class="btn y" id="rn" data-first><b>${TX`Next battle`}</b></button>` : `<button class="btn" id="rm">${L ? TX`All battles` : TX`New battle`}</button>`}</div>`, { shut: null });
+    sheet(`${brk ? `<p class="fact"><b>${TX`Half an hour of play`}</b>${TX`Rest your eyes for a moment, and look at the time. Prayer comes first.`}</p>` : ''}<div class="res ${duel ? (win ? 'lose' : 'win') : won ? 'win' : 'lose'}"><h2>${duel ? (win ? TX`Red wins` : TX`Blue wins`) : won ? TX`Victory` : TX`Defeat`}</h2>${L && won ? stars(st) : ''}</div>${net ? score() : ''}${L && won ? '<p class="sv" id="svd" role="status"></p>' : ''}${L && won && st < 3 ? `<p>${st === 1 ? TX`Save more of your army for more stars.` : TX`One more star if you lose even fewer men.`}</p>` : ''}<div class="num"><div><b>${lost(0)}</b>${TX`Blue men out of the fight`}</div><div><b>${lost(1)}</b>${TX`Red men out of the fight`}</div><div><b>${Math.round(B.over.t)} s</b>${TX`battle time`}</div></div><h3>${TX`What decided it`}</h3><ul class="why">${why(B, me).map(w => `<li class="${w.good ? 'g' : ''}">${ic(w.good ? 'ok' : 'warn')}<span>${w.text}</span></li>`).join('')}</ul>${soon.length ? `<div class="new soon">${cv(soon[0], 0, 1)}<span><b>${TX`Something new is waiting in battle ${nx.n}.`}</b> ${TEASE[soon[0]]}</span></div>` : best ? `<div class="new">${cv(best.t, me)}<span><b>${TX`Best squad: ${name(best.t)}.`}</b>${TX` ${best.st.kills} enemies beaten, ${best.st.lost} men lost.`}</span></div>` : ''}<div class="foot"><button class="btn ${nx ? '' : 'y'}" id="ra">${nx ? TX`Play again` : `<b>${TX`Change formation`}</b>`}</button>${nx ? `<button class="btn y" id="rn" data-first><b>${TX`Next battle`}</b></button>` : `<button class="btn" id="rm">${L ? TX`All battles` : TX`New battle`}</button>`}</div>`, { shut: null });
     $('ra').onclick = () => { snd.play('tap'); if (duel) curtain(0); else again(); }; if ($('rn')) $('rn').onclick = () => { snd.play('tap'); level(L.n + 1); }; if ($('rm')) $('rm').onclick = () => { snd.play('tap'); L ? openList() : duel ? openDuel() : openQuick(); };
+    if (net) { $('ra').innerHTML = `<b>${TX`Next battle`}</b>`; $('ra').onclick = () => { snd.play('tap'); closeSheet(); if (!O) toMenu(); else if (O.host) openRoom(); else { hall(); look2(); } }; $('rm').textContent = TX`Leave`; $('rm').onclick = () => { snd.play('tap'); closeSheet(); if (O) leave(); else toMenu(); }; return; }
     if (duel) $('ra').innerHTML = `<b>${TX`Rematch`}</b>`; saved(Save.state);
   };
 
@@ -486,7 +606,7 @@
     put($('svd'), { load: TX`Saving…`, busy: TX`Saving…`, ok: acc ? TX`Saved to your Claude account` : here, slow: TX`Not saved yet. Still trying…`, off: acc ? TX`Can't be saved to your account here` : TX`Can't be saved here` }[st], bad);
     lang(); if (changed) { snd.on = !!save.snd; sndIcon(); } if (G.scr === 'list' && $('sheet').hidden && (changed || was === 'load' && st !== 'load')) openList(); was = st; if (G.scr === 'menu') names();
   };
-  $('menu').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; snd.wake(); snd.play('tap'); ({ next: goNext, quick: openQuick, duel: openDuel, list: openList, book: () => openBook(0) })[b.dataset.go](); });
+  $('menu').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; snd.wake(); snd.play('tap'); ({ next: goNext, quick: openQuick, duel: openTwo, list: openList, book: () => openBook(0) })[b.dataset.go](); });
 
   /* ---------- marks on the field and badges above squads ---------- */
   const marks = () => {
@@ -513,7 +633,7 @@
     if (G.scr !== 'battle' || G.mode === 'demo') return;
     for (const s of B.sq) {
       if (!s.n || s.state === 'dead') continue; const h = s.u.beast ? 6.6 : s.u.camel ? 5.6 : s.u.horse ? 4.6 : s.t === 'banner' ? 6.4 : s.u.fort ? 4.6 : 3.4, p = S.px(s.cx, landH(G.land, s.cx, s.cz) + h, s.cz); if (p[2] < 1) continue; const c = s.side ? '#ee2f38' : '#2f6bff';
-      if (s.state === 'rout') { badge(cx, p[0], p[1], 'flag', '#fff', c, 10); continue; } if (s.w && s.side) { clock(cx, p[0], p[1], Math.max(1, s.w - B.t)); continue; } if (s.side && s.u.cmd && B.mod.king) badge(cx, p[0], p[1] - 16, 'crown', '#ffd400', '#171326', 13); if (s.o === 'reserve' && (s.side === 0 || G.mode === 'duel')) { const k = 1 + .12 * Math.sin(G.t * 6); s.meet ? badge(cx, p[0], p[1] - 4, 'meet', '#fff', '#171326', 12) : badge(cx, p[0], p[1] - 4, 'reserve', '#ffd400', '#171326', 14 * k); continue; }
+      if (s.state === 'rout') { badge(cx, p[0], p[1], 'flag', '#fff', c, 10); continue; } if (s.w && s.side) { clock(cx, p[0], p[1], Math.max(1, s.w - B.t)); continue; } if (s.side && s.u.cmd && B.mod.king) badge(cx, p[0], p[1] - 16, 'crown', '#ffd400', '#171326', 13); if (s.o === 'reserve' && ours(s)) { const k = 1 + .12 * Math.sin(G.t * 6); s.meet ? badge(cx, p[0], p[1] - 4, 'meet', '#fff', '#171326', 12) : badge(cx, p[0], p[1] - 4, 'reserve', '#ffd400', '#171326', 14 * k); continue; }
       let hp = 0, h0 = 0; for (const m of s.men) { h0 += m.hp0; if (!m.dead && !m.out) hp += m.hp; } const v = hp / h0, cr = s.u.cmd || s.u.siege ? 1 : clamp(s.cour / (s.cour0 || 1), 0, 1); if (v > .995 && cr > .97) continue; const w = U[s.t].cmd ? 40 : 26, x = p[0] - w / 2, y = p[1]; cx.fillStyle = '#171326'; cx.fillRect(x - 2, y - 2, w + 4, 11); cx.fillStyle = c; cx.fillRect(x, y, w * v, 4); cx.fillStyle = cr < .35 ? (G.t * 5 % 1 < .5 ? '#fff' : '#ffd400') : '#ffd400'; cx.fillRect(x, y + 5, w * cr, 2.5);
     }
   };
@@ -527,23 +647,27 @@
     if (G.scr === 'deploy') { for (const s of B.sq) s.pop = Math.min(1, (s.pop || 0) + dt * 4.2); if (G.drag) { const g = S.ground(G.drag.x, G.drag.y); if (g) { const u = U[G.drag.t], yaw = G.turn ? 0 : Math.PI, n = u.men, sl = u.slots; extra = []; for (let i = 0; i < n; i++) { let a, b; if (sl) [a, b] = sl[i]; else { const [nc, sx, sz] = u.form, rows = Math.ceil(n / nc), row = i / nc | 0, ir = Math.min(nc, n - row * nc); a = (i % nc - (ir - 1) / 2) * sx; b = ((rows - 1) / 2 - row) * sz; } const k = G.turn ? 1 : -1; extra.push({ id: i && u.mate ? u.mate : u.id, x: g[0] + a * k, z: g[1] + b * k, y: landH(G.land, g[0], g[1]) + .8, yaw, team: G.turn, sd: (i * .377) % 1, s: U[i && u.mate ? u.mate : u.id].size, ph: G.t * 9, wa: .5 }); } } } G.al = 1; }
     else if (G.scr === 'battle' || G.scr === 'menu' || G.scr === 'result') {
       if (G.wait > 0) { G.wait -= dt; if (G.wait <= 0) cam(2.4); } else if (!G.paused) {
-        let k = (G.scr === 'menu' ? .8 : G.speed) * .86; if (G.slow > 0) { G.slow -= dt; k = .05; } if (G.aim >= 0 || G.ord) k = .12; G.acc += dt * k; let n = 0;
-        while (G.acc >= DT && n++ < 8) { for (const m of B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } B.step(DT); G.acc -= DT; if (B.ev.length) { for (const e of B.ev) { if (e.k === 'skill' && G.scr === 'battle') cutIn(e.side, e.skill); if (e.k === 'collapse' && G.scr === 'battle') say(e.side ? 'Red breaks!' : 'Blue breaks!'); if (e.k === 'patience' && G.scr === 'battle') say('Forward!'); if (G.scr === 'battle') news(e); } S.events(B.ev); if (G.scr === 'battle') snd.hear(B.ev); B.ev.length = 0; } }
+        const net = G.mode === 'online' && G.scr !== 'menu'; let k = (G.scr === 'menu' ? .8 : net ? 1 : G.speed) * .86; if (G.slow > 0) { G.slow -= dt; k = .05; } if (!net && (G.aim >= 0 || G.ord)) k = .12; G.acc += dt * k; let n = 0;
+        while (G.acc >= DT && n++ < 8) { if (net && !turn(B)) { G.acc = Math.min(G.acc, DT); break; } for (const m of B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } B.step(DT); G.acc -= DT; if (B.ev.length) { for (const e of B.ev) { if (e.k === 'skill' && G.scr === 'battle') cutIn(e.side, e.skill); if (e.k === 'collapse' && G.scr === 'battle') say(e.side ? 'Red breaks!' : 'Blue breaks!'); if (e.k === 'patience' && G.scr === 'battle') say('Forward!'); if (G.scr === 'battle') news(e); } S.events(B.ev); if (G.scr === 'battle') snd.hear(B.ev); B.ev.length = 0; } }
         if (n >= 8) G.acc = 0; G.al = clamp(G.acc / DT, 0, 1);
       }
-      if (B.over) { for (const m of B.men) if (m.side === B.over.win && !m.dead && m.s.state !== 'rout') m.ch = Math.min(1, (m.ch || 0) + dt * 1.5); G.over += dt; if (G.scr === 'menu' && G.over > 3.4) demo(); if (G.scr === 'battle') { if (G.over < .1 && !G.snd) { G.snd = 1; snd.play(G.mode === 'duel' || B.over.win === 0 ? 'win' : 'lose'); } if (G.over > 2.3) { G.snd = 0; finish(); } } }
+      if (B.over) { for (const m of B.men) if (m.side === B.over.win && !m.dead && m.s.state !== 'rout') m.ch = Math.min(1, (m.ch || 0) + dt * 1.5); G.over += dt; if (G.scr === 'menu' && G.over > 3.4) demo(); if (G.scr === 'battle') { if (G.over < .1 && !G.snd) { G.snd = 1; snd.play(G.mode === 'duel' || B.over.win === ME() ? 'win' : 'lose'); } if (G.over > 2.3) { G.snd = 0; finish(); } } }
       if (G.scr === 'battle') { G.hT -= dt; if (G.hT <= 0) { hudBattle(); G.hT = .1; } if (!(G.wait > 0)) { G.cT = (G.cT || 0) - dt; if (G.cT <= 0) { G.cT = .4; cam(1.3); } } }
       if (G.scr === 'menu' && !STILL) { G.demoT += dt; S.goal.yaw = (wide() ? .5 : .24) + Math.sin(G.demoT * .12) * .22; }
     }
     S.frame(dt, { battle: B, al: G.al, marks: marks(), over, extra, clear: G.scr === 'deploy', line: G.scr === 'menu' ? 0 : 1, hide: G.drag && G.drag.i !== undefined ? G.plan[G.turn][G.drag.i].i : -1 });
-    snd.frame(dt, B, S, { scr: G.scr, paused: G.paused, slow: !G.over && (G.slow > 0 || G.aim >= 0 || G.ord) });
+    snd.frame(dt, B, S, { scr: G.scr, paused: G.paused, slow: !G.over && (G.slow > 0 || G.mode !== 'online' && (G.aim >= 0 || G.ord)) });
     // slower phones get fewer pixels instead of fewer frames
     ft += dt; if (++fr === 50) { const a = ft / fr; fr = ft = 0; if (a > .027 && G.t > 4) { if (S.q > .58) { S.q *= .84; S.size(S.w, S.h); } else if (a > .034) S.lite = true; } }
   };
   /* keep the plan when a new version of the page arrives */
-  const hot = window.claude && window.claude.hot; let up1 = false; const boot = d => { if (up1) return; up1 = true; if (d && d.plan && d.mode && d.mode !== 'demo') { Object.assign(G, { mode: d.mode, lv: d.lv, gold: d.gold, land: d.land, look: d.look, see: d.see, fp: d.fp || 0, roster: d.mode === 'camp' ? rosterOf(LEVELS[d.lv - 1]) : mine(), cmds: d.mode === 'camp' ? cmdsUpTo(d.lv) : mineC() }); G.plan = d.plan.map(a => a.map(q => Object.assign({}, q, { i: G.uid++ }))); resize(); deploy(d.turn || 0); } else { resize(); toMenu(); } requestAnimationFrame(loop); };
+  const hot = window.claude && window.claude.hot; let up1 = false; const boot = d => { if (up1) return; up1 = true; if (d && d.plan && d.mode && d.mode !== 'demo' && d.mode !== 'online') { Object.assign(G, { mode: d.mode, lv: d.lv, gold: d.gold, land: d.land, look: d.look, see: d.see, fp: d.fp || 0, roster: d.mode === 'camp' ? rosterOf(LEVELS[d.lv - 1]) : mine(), cmds: d.mode === 'camp' ? cmdsUpTo(d.lv) : mineC() }); G.plan = d.plan.map(a => a.map(q => Object.assign({}, q, { i: G.uid++ }))); resize(); deploy(d.turn || 0); } else { resize(); toMenu(); } requestAnimationFrame(loop); };
   if (hot && hot.snapshot) hot.snapshot(() => G.scr === 'deploy' || G.scr === 'battle' || G.scr === 'result' ? { mode: G.mode, lv: G.lv, gold: G.gold, land: G.land, look: G.look, see: G.see, fp: G.fp, turn: G.scr === 'deploy' ? G.turn : 0, plan: G.plan } : {});
-  window.__game = G; window.__scene = S; G.api = { skip: sec => { for (let i = 0; i < sec * 30 && !G.B.over; i++) { for (const m of G.B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } G.B.step(DT); if (i < sec * 30 - 12) G.B.ev.length = 0; } }, level, deploy, battle, put, move, refresh, openQuick, openDuel, openList, openBook, reveal, secret, reached, look, knows, openSave, openHome, openLoad, troop, finish, closeSheet, toMenu, choose };
+  window.__game = G; window.__scene = S; Object.defineProperty(G, 'room', { get: () => O }); G.api = { skip: sec => { for (let i = 0; i < sec * 30 && !G.B.over; i++) { for (const m of G.B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } G.B.step(DT); if (i < sec * 30 - 12) G.B.ev.length = 0; } }, level, deploy, battle, put, move, refresh, openQuick, openDuel, openList, openBook, reveal, secret, reached, look, knows, openSave, openHome, openLoad, troop, finish, closeSheet, toMenu, choose };
   if (hot && hot.ready) { hot.ready(boot); setTimeout(() => boot(), 1500); } else boot(hot && hot.data);
   Save.on(saved, offered); Save.start();
+  /* a friend's link, a room that was open a moment ago, or a visitor from the Claude version */
+  Save.ready.then(() => { if (Save.where === 'claude' || !Net.CAN) return; let old = null; try { old = JSON.parse(sessionStorage.getItem('bl-room') || 'null'); } catch { } if (old && !(Date.now() - old.t < 18e5 && Net.tidy(old.c) && Array.isArray(old.s))) old = null;
+    const c = CALL && Net.tidy(CALL[1]); if (c && !(old && old.h && old.c === c)) { enter(c, false, old && old.c === c ? old : null); invite(); } else if (old) { sheet(`<h2>${TX`Back to your friend?`}</h2><p>${TX`You were in a room a moment ago.`}</p><div class="foot"><button class="btn" id="ono">${TX`No`}</button><button class="btn y" id="oin" data-first><b>${TX`Back to the room`}</b></button></div>`, { shut: null }); $('ono').onclick = () => { closeSheet(); try { sessionStorage.removeItem('bl-room'); } catch { } }; $('oin').onclick = () => { snd.wake(); closeSheet(); enter(old.c, !!old.h, old); if (old.h) openRoom(); else { phase('wait'); hall(); } }; } else if (WANT) openOnline(); });
+  addEventListener('hashchange', () => { const m = /[#&]play=([a-z0-9]{6})/i.exec(location.hash), c = m && Net.tidy(m[1]); if (c && Net.CAN && Save.where !== 'claude' && !(O && O.code === c)) { if (O) leave(1); toMenu(); enter(c, false); invite(); } });
 }
