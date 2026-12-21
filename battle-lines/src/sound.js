@@ -44,6 +44,8 @@ const snd = {
   },
   /* older iPhones: a silent clip that plays in a loop does the same as "I am a player" */
   loud() { if (this.el || !/iP(hone|ad|od)/.test(navigator.userAgent)) return; const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0)); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44); const a = this.el = document.createElement('audio'); a.loop = true; a.setAttribute('playsinline', ''); a.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); const p = a.play(); if (p && p.catch) p.catch(() => { this.el = null; }); },
+  /* the sound of the field for a video of the film */
+  tap() { if (!this.ready() || !this.x.createMediaStreamDestination) return []; if (!this.out || this.out.context !== this.x) { this.out = this.x.createMediaStreamDestination(); this.end.connect(this.out); } return this.out.stream.getAudioTracks(); },
   /* sound off, or the game is out of sight: silence, and another app may play again */
   sleep() { try { if (this.el) { this.el.pause(); this.el = null; } if (this.x && this.x.state === 'running') this.x.suspend(); if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { } },
 

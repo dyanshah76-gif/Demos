@@ -38,3 +38,8 @@ Ask a scholar you trust.
 - Time. Any game becomes wrong when it takes the time of prayer, study, work or family (islamqa 98769).
 
 So nobody should write "100% halal" on this game.
+
+## Shapes checked again (21 December 2026)
+- Arrows have three feathers and sparks five points: with four they looked like small crosses.
+- The last two cuts of the one-man army slant, for the same reason.
+- The film of a battle shows only what happened in the battle: no faces, no music, only the recorded sounds of the field.

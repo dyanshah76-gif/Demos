@@ -4,15 +4,16 @@
    19 flag 20 throwing arm 21 wheel 22 trunk 23,24 ears 25 never moves 26 sways in the wind */
 const C = { P: 0, PD: 1, PL: 2, ST: 3, SD: 4, SK: 5, HA: 6, LE: 7, WO: 8, CL: 9, GO: 10, IN: 11, HO: 12, MA: 13, EL: 14, ED: 15, WH: 16, G1: 17, G2: 18, RO: 19, SW: 20, TR: 21, BO: 22, AC: 23, H2: 24, GL: 25, FI: 26, CA: 27, BR: 28, PO: 29 };
 const PALETTE = [
-  ['#2566ff', '#1536a6', '#94c4ff', '#d6e1ee', '#7e8da8', '#ffdcba', '#2b2233', '#754929', '#b27a46', '#f7f2e6', '#ffca2c', '#181426', '#8d5836', '#2a2030', '#9ea4ba', '#767b94', '#ffffff', '#4ab848', '#257d46', '#9ea4b4', '#e8cd82', '#6b462e', '#3e2b20', '#ffffff', '#ffd34d', '#eef5ff', '#ff8420', '#daa762', '#dc9936', '#a44a2a'],
-  ['#ec2832', '#9e1020', '#ffa698', '#e0d8dc', '#8e818a', '#ffdcba', '#2b2233', '#754929', '#b27a46', '#f7f2e6', '#ffca2c', '#181426', '#8d5836', '#2a2030', '#9ea4ba', '#767b94', '#ffffff', '#e48d30', '#c05c22', '#9ea4b4', '#e8cd82', '#6b462e', '#3e2b20', '#ffe9a8', '#e9e4ee', '#fff0ee', '#ff8420', '#daa762', '#dc9936', '#a44a2a']
+  ['#2566ff', '#1536a6', '#7ab2ff', '#d6e1ee', '#7e8da8', '#ffdcba', '#2b2233', '#754929', '#b27a46', '#f7f2e6', '#ffca2c', '#181426', '#8d5836', '#2a2030', '#9ea4ba', '#767b94', '#ffffff', '#4ab848', '#257d46', '#9ea4b4', '#e8cd82', '#6b462e', '#3e2b20', '#ffffff', '#ffd34d', '#eef5ff', '#ff8420', '#daa762', '#dc9936', '#a44a2a'],
+  ['#ec2832', '#9e1020', '#ff9285', '#e0d8dc', '#8e818a', '#ffdcba', '#2b2233', '#754929', '#b27a46', '#f7f2e6', '#ffca2c', '#181426', '#8d5836', '#2a2030', '#9ea4ba', '#767b94', '#ffffff', '#e48d30', '#c05c22', '#9ea4b4', '#e8cd82', '#6b462e', '#3e2b20', '#ffe9a8', '#e9e4ee', '#fff0ee', '#ff8420', '#daa762', '#dc9936', '#a44a2a']
 ];
 const ACT = { slash: 0, thrust: 1, over: 2, bow: 3, xbow: 4, lance: 5, stomp: 6, siege: 7, flag: 8, gun: 9, wyrm: 10, solo: 11 };
 
 function buildModels(R) {
   /* the people and animals in this game have no faces, on purpose */
   /* small metallic rivet stud */
-  const rivet = (M, x, y, z, r = .042, col = C.GO) => M.ball(x, y, z, r, r, r, col, { seg: 4, ring: 2 });
+  const fine = (M, fn) => { const q = M.fine; M.fine = 1; fn(); M.fine = q; return M; };
+  const rivet = (M, x, y, z, r = .042, col = C.GO) => fine(M, () => M.ball(x, y, z, r, r, r, col, { seg: 4, ring: 2 }));
 
   /* a chibi man in loose clothing from shoulders to below the knees, with rivets, straps, belt & pouch, folded cloth, layered armour, laced boots & wrapped wrists. o.ride: sits on a horse/camel */
   const person = (M, o = {}) => {
@@ -32,10 +33,8 @@ function buildModels(R) {
          .tube([.2 * s, .38, 0], [.2 * s, .14, 0], .17, .15, boot, { seg: 6, open: 1 })
          .tube([.2 * s, .34, 0], [.2 * s, .41, 0], .185, .19, C.LE, { seg: 6, open: 1 })
          .box(.2 * s, .10, .06, .29, .21, .45, boot, { tz: .74 })
-         .box(.2 * s, .08, .24, .24, .13, .12, boot === C.SD ? C.ST : C.TR)
-         .box(.2 * s, .24, .155, .16, .035, .04, C.SW, { rot: [0, 0, .42] })
-         .box(.2 * s, .24, .155, .16, .035, .04, C.SW, { rot: [0, 0, -.42] })
-         .box(.2 * s, .32, .16, .16, .035, .04, C.SW, { rot: [0, 0, .42] });
+         .box(.2 * s, .08, .24, .24, .13, .12, boot === C.SD ? C.ST : C.TR);
+        fine(M, () => { for (const y of [.2, .26, .32]) M.box(.2 * s, y, .157, .16, .035, .04, C.SW, { rot: [0, 0, .3] }); }); // laces, all in one direction
       }
     }
     /* loose tunic from shoulders down to below the knees with vertical cloth folds & hem trim */
@@ -43,15 +42,15 @@ function buildModels(R) {
      .tube([0, .33, 0], [0, .39, 0], .555, .54, o.hem === undefined ? (t === C.P ? C.PD : C.P) : o.hem, { fl: .84, seg: 10, open: 1 });
     /* cloth fold pleats around the lower tunic skirt */
     for (const [fx, fz, ry] of [[-.22, .38, -.35], [.22, .38, .35], [-.20, -.37, .35], [.20, -.37, -.35]]) {
-      M.box(fx, .54, fz, .085, .42, .06, t === C.P ? C.PD : t, { tx: .65, rot: [.16 * Math.sign(fz), ry, 0] });
+      fine(M, () => M.box(fx, .54, fz, .085, .42, .06, t === C.P ? C.PD : t, { tx: .65, rot: [.16 * Math.sign(fz), ry, 0] }));
     }
     /* waist belt with metallic buckle, hanging strap, and leather hip pouch */
     if (!o.nobelt) {
-      M.tube([0, .69, 0], [0, .82, 0], .475, .455, belt, { fl: .85, seg: 10, open: 1 })
-       .box(0, .755, .405, .16, .14, .06, o.buckle === undefined ? C.GO : o.buckle)
+      M.tube([0, .69, 0], [0, .82, 0], .475, .455, belt, { fl: .85, seg: 10, open: 1 });
+      fine(M, () => M.box(0, .755, .405, .16, .14, .06, o.buckle === undefined ? C.GO : o.buckle)
        .box(.08, .58, .41, .08, .26, .04, belt)
        .box(-.44, .68, .12, .16, .20, .22, C.LE)
-       .box(-.46, .75, .12, .18, .08, .24, C.TR);
+       .box(-.46, .75, .12, .18, .08, .24, C.TR));
       rivet(M, -.52, .71, .12, .035, C.GO);
     }
     /* diagonal chest baldric strap */
@@ -65,8 +64,8 @@ function buildModels(R) {
       M.ball(0, 1.02, .04, .42, .29, .38, pc, { seg: 9, ring: 5 })
        .box(0, 1.03, .40, .09, .34, .05, pt)
        .tube([0, .78, .02], [0, .87, .02], .44, .42, pt, { fl: .86, seg: 9, open: 1 })
-       .tube([0, .60, .01], [0, .70, .01], .49, .465, pc, { fl: .86, seg: 9, open: 1 })
-       .tube([0, .50, .01], [0, .60, .01], .52, .495, pt, { fl: .86, seg: 9, open: 1 });
+       .tube([0, .60, .01], [0, .70, .01], .49, .465, o.goldTrim ? pc : C.LE, { fl: .86, seg: 9, open: 1 })
+       .tube([0, .50, .01], [0, .60, .01], .52, .495, o.goldTrim ? pt : C.TR, { fl: .86, seg: 9, open: 1 }); // leather below the steel: with steel all the way down they look striped
       for (const s of [-1, 1]) { rivet(M, .24 * s, 1.12, .30, .04, o.goldTrim ? C.GO : C.ST); rivet(M, .28 * s, .84, .34, .036, o.goldTrim ? C.GO : C.ST); }
     }
     /* layered shoulder pauldrons with lower lame & rivets */
@@ -83,7 +82,7 @@ function buildModels(R) {
     const AR = o.arms || 'slash', sh = [-.4, 1.1, 0], sh2 = [.4, 1.1, 0];
     const wristWrap = (a, b) => {
       const m1 = V3.add(V3.mul(a, .42), V3.mul(b, .58)), m2 = V3.add(V3.mul(a, .16), V3.mul(b, .84)), m3 = V3.add(V3.mul(a, .28), V3.mul(b, .72));
-      M.tube(m1, m2, .13, .12, wrap, { seg: 6, open: 1 }).tube(m3, V3.add(V3.mul(a, .22), V3.mul(b, .78)), .138, .138, o.goldTrim ? C.GO : C.SW, { seg: 6, open: 1 });
+      fine(M, () => M.tube(m1, m2, .13, .12, wrap, { seg: 6, open: 1 }).tube(m3, V3.add(V3.mul(a, .22), V3.mul(b, .78)), .138, .138, o.goldTrim ? C.GO : C.SW, { seg: 6, open: 1 }));
     };
     if (AR === 'pole') {
       const h = [-.58, .86, .3];
@@ -151,9 +150,9 @@ function buildModels(R) {
       const a = (u - .5) * 2.5;
       const rad = r + v * .12;
       return [Math.sin(a) * rad, y1 - v * (y1 - y0), -Math.cos(a) * rad - .04];
-    }, col, .05);
+    }, col === C.ST || col === C.SD ? (u, v) => v > .8 ? col : C.P : col, .05); // cloth in the colour of the army, with a steel edge: from behind you see at once whose men they are
   };
-  const kettle = (M, B, c = C.ST, dome = C.PL) => {
+  const kettle = (M, B, c = C.ST, dome = C.P) => {
     M.on(B[3], [0, 1.24, 0])
      .ball(0, 1.9, -.02, .6, .44, .58, dome, { seg: 10, ring: 5, a1: .52 })
      .box(0, 2.12, -.02, .10, .38, .92, c, { tz: .45 })
@@ -307,7 +306,7 @@ function buildModels(R) {
   };
 
   let red = false; // the red side wears helmets where blue wears a turban: its men are only the other team
-  const mk = (id, act, fn) => { for (const k of ['leon', 'kaze', 'surgeon', 'camel', 'water'].includes(id) ? [0, 1] : [0]) { red = !!k; const M = new Mesh(); fn(M); R.model(id + (k ? '_r' : ''), M, ACT[act] === undefined ? act : ACT[act]); } red = false; };
+  const mk = (id, act, fn) => { for (const k of ['leon', 'kaze', 'surgeon', 'camel', 'water'].includes(id) ? [0, 1] : [0]) { red = !!k; const M = new Mesh(); fn(M); let L = null; if (M.n > 150 && id !== 'solo' && id !== 'dragon') { L = new Mesh(); L.low = 1; fn(L); } R.model(id + (k ? '_r' : ''), M, ACT[act] === undefined ? act : ACT[act], L); } red = false; };
 
   /* ---------- infantry ---------- */
   mk('levy', 'thrust', M => { // conical straw hat, loose tunic, pitchfork
@@ -952,7 +951,7 @@ function buildModels(R) {
   const fly = (id, fn) => mk(id, 100, fn);
   fly('pebble', M => { M.ball(0, 0, 0, .12, .12, .12, C.SD, { seg: 5, ring: 3 }); });
   mk('stake', 100, M => { for (let i = 0; i < 6; i++) { const x = -2.9 + i * 1.16; M.tube([x, 0, -.5], [x, 1.5, .62], .13, .11, C.WO, { seg: 6 }).tube([x, 1.5, .62], [x, 1.88, .92], .11, .01, C.SW, { seg: 6 }); } M.tube([-3.2, .5, -.16], [3.2, .5, -.16], .09, .09, C.TR, { seg: 5 }); });
-  fly('arrow', M => { M.tube([0, 0, -.75], [0, 0, .7], .04, .04, C.WO, { seg: 4 }).tube([0, 0, .66], [0, 0, 1.0], .1, .01, C.ST, { seg: 4 }).box(0, 0, -.66, .24, .04, .28, C.WH).box(0, 0, -.66, .04, .24, .28, C.WH); });
+  fly('arrow', M => { M.tube([0, 0, -.75], [0, 0, .7], .04, .04, C.WO, { seg: 4 }).tube([0, 0, .66], [0, 0, 1.0], .1, .01, C.ST, { seg: 4 }); for (const a of [0, 2.094, 4.189]) M.box(Math.sin(a) * .06, Math.cos(a) * .06, -.68, .03, .12, .24, C.WH, { rot: [0, 0, -a] }); }); // three feathers: four would look like a cross
   fly('bolt', M => { M.tube([0, 0, -.5], [0, 0, .45], .055, .055, C.WO, { seg: 4 }).tube([0, 0, .42], [0, 0, .8], .12, .01, C.SD, { seg: 4 }).box(0, 0, -.42, .22, .04, .22, C.P); });
   fly('jav', M => { M.tube([0, 0, -1.1], [0, 0, .85], .05, .05, C.WO, { seg: 5 }).tube([0, 0, .82], [0, 0, 1.4], .1, .01, C.ST, { seg: 5 }).box(0, 0, -.1, .13, .13, .3, C.P); });
   fly('ball', M => { M.ball(0, 0, 0, .13, .13, .17, C.IN, { seg: 6, ring: 4 }); M.ink = 0; M.tube([0, 0, -1.7], [0, 0, -.12], .01, .08, C.GO, { seg: 5 }); });

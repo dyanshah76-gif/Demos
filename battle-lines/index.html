@@ -152,6 +152,12 @@ h1 span:first-child{background:var(--blue);margin-right:.75em;z-index:1}h1 span:
 @keyframes cinr{0%{transform:translateX(110%)}16%{transform:translateX(0)}82%{transform:translateX(-1.5%)}100%{transform:translateX(-115%)}}
 @keyframes lns{0%,100%{opacity:0}15%,80%{opacity:1}}
 
+/* the film of a battle: black bars, a title, and nothing else */
+#film{position:absolute;inset:0;z-index:5;color:#fff}#film::before,#film::after{content:"";position:absolute;left:0;right:0;height:9.5%;background:#0b0912;animation:fba .5s ease-out both}#film::before{top:0;--f:-100%}#film::after{bottom:0;--f:100%}@keyframes fba{from{transform:translateY(var(--f))}}
+#film #ftx{position:absolute;left:4%;right:4%;top:20%;text-align:center;font:400 clamp(30px,9vw,64px)/1.05 var(--head);opacity:0;transition:opacity .35s}#film #ftx.on{opacity:1}
+#fsk{position:absolute!important;z-index:1;right:calc(12px + var(--sr));top:calc(10px + var(--st));color:var(--ink)}#frc{position:absolute;z-index:1;left:calc(16px + var(--sl));top:calc(22px + var(--st));margin:0;font-weight:800;font-size:14px}#frc::before{content:"";display:inline-block;width:11px;height:11px;margin-right:7px;border-radius:50%;background:var(--red);vertical-align:-1px}
+#fnd{position:absolute;z-index:1;left:0;right:0;bottom:calc(9.5% + 14px);padding:0 16px;display:grid;gap:10px;max-width:460px;margin:0 auto;color:var(--ink)}#fnd[hidden]{display:none}#fnd .two{margin:0}#fnd p{margin:0;color:#fff;text-align:center;font-weight:700;text-shadow:0 1px 4px #000}
+
 /* pages and sheets */
 #page{position:absolute;z-index:4;inset:0;background:var(--paper);overflow-y:auto;-webkit-overflow-scrolling:touch}
 #page>header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;padding:calc(10px + var(--st)) calc(12px + var(--sr)) 12px calc(12px + var(--sl));background:var(--blue);color:#fff;border-bottom:4px solid var(--ink)}#page>header .sq{color:var(--ink)}
@@ -259,6 +265,13 @@ h1{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.card.dr
       <button class="btn" id="res" hidden></button>
       <button class="sq" id="pau" data-la aria-label="Pause"></button>
     </footer>
+  </section>
+
+  <section id="film" hidden>
+    <b id="ftx" class="out"></b>
+    <div id="fnd" hidden></div>
+    <button class="sq" id="fsk" data-la aria-label="Close"></button>
+    <p id="frc" hidden></p>
   </section>
 
   <section id="page" hidden></section>
@@ -1921,25 +1934,25 @@ const M4 = {
 
 /* ---------- mesh builder ---------- */
 class Mesh {
-  constructor() { this.v = []; this.ix = []; this.n = 0; this.b = 0; this.p = [0, 0, 0]; this.ink = 1; this.T = null; }
+  constructor() { this.v = []; this.ix = []; this.fine = 0; this.low = 0; /* low: the light twin for men far away, rounder parts get fewer corners */ /* small parts (rivets, laces, folds): only drawn when the camera is close */ this.n = 0; this.b = 0; this.p = [0, 0, 0]; this.ink = 1; this.T = null; }
   /* following shapes belong to this bone, turning around this pivot */
   on(b, p) { p = p || [0, 0, 0]; this.b = b; this.p = this.T ? this.T.p(p) : p; return this; }
   /* move / turn / scale the shapes added inside fn */
   put(pos, rot, fn, sc = 1) { const old = this.T, [a, b, c] = rot || [0, 0, 0]; const rotv = v => { let [x, y, z] = v, s, k, t; s = Math.sin(a); k = Math.cos(a); t = k * y - s * z; z = s * y + k * z; y = t; s = Math.sin(c); k = Math.cos(c); t = k * x - s * y; y = s * x + k * y; x = t; s = Math.sin(b); k = Math.cos(b); t = k * x + s * z; z = -s * x + k * z; x = t; return [x, y, z]; }; this.T = { p: v => { const r = V3.add(rotv(V3.mul(v, sc)), pos); return old ? old.p(r) : r; }, d: v => { const r = rotv(v); return old ? old.d(r) : r; } }; fn(this); this.T = old; return this; }
-  vert(p, n, o, c) { if (this.T) { p = this.T.p(p); n = this.T.d(n); o = this.T.d(o); } const k = this.ink; this.v.push(p[0], p[1], p[2], n[0], n[1], n[2], o[0] * k, o[1] * k, o[2] * k, c, this.b, this.p[0], this.p[1], this.p[2]); return this.n++; }
+  vert(p, n, o, c) { if (this.fine && this.low) return 0; if (this.T) { p = this.T.p(p); n = this.T.d(n); o = this.T.d(o); } const k = this.ink; this.v.push(p[0], p[1], p[2], n[0], n[1], n[2], o[0] * k, o[1] * k, o[2] * k, c, this.b, this.p[0], this.p[1], this.p[2]); return this.n++; }
   tri(a, b, c) { // always wound outwards
     const g = i => this.v.slice(i * 14, i * 14 + 6), A = g(a), B = g(b), C = g(c), f = V3.cross(V3.sub(B, A), V3.sub(C, A)), s = f[0] * (A[3] + B[3] + C[3]) + f[1] * (A[4] + B[4] + C[4]) + f[2] * (A[5] + B[5] + C[5]);
-    if (Math.abs(f[0]) + Math.abs(f[1]) + Math.abs(f[2]) < 1e-9) return; if (s < 0) this.ix.push(a, c, b); else this.ix.push(a, b, c);
+    if (Math.abs(f[0]) + Math.abs(f[1]) + Math.abs(f[2]) < 1e-9) return; if (this.fine && this.low) return; const L = this.ix; if (s < 0) L.push(a, c, b); else L.push(a, b, c);
   }
   quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
   ball(x, y, z, rx, ry, rz, col, o = {}) {
-    const sg = o.seg || 10, rg = o.ring || 6, a0 = (o.a0 || 0) * Math.PI, a1 = (o.a1 === undefined ? 1 : o.a1) * Math.PI, id = [];
+    const lo = this.low, s0 = o.seg || 10, r0 = o.ring || 6, sg = lo && s0 > 5 ? Math.max(5, Math.round(s0 * .76)) : s0, rg = lo && r0 > 3 ? Math.max(3, Math.round(r0 * .6)) : r0, a0 = (o.a0 || 0) * Math.PI, a1 = (o.a1 === undefined ? 1 : o.a1) * Math.PI, id = [];
     const add = () => { for (let j = 0; j <= rg; j++) { const th = a0 + (a1 - a0) * j / rg, sy = Math.cos(th), sr = Math.sin(th); id.push([]); for (let i = 0; i <= sg; i++) { const f = i / sg * 6.28318, cx = Math.sin(f) * sr, cz = Math.cos(f) * sr, n = V3.norm([cx / rx, sy / ry, cz / rz]); id[j].push(this.vert([x + cx * rx, y + sy * ry, z + cz * rz], n, n, col)); } } for (let j = 0; j < rg; j++) for (let i = 0; i < sg; i++) this.quad(id[j][i], id[j + 1][i], id[j + 1][i + 1], id[j][i + 1]); };
     if (o.rot) { const c = [x, y, z]; x = y = z = 0; this.put(c, o.rot, add); } else add(); return this;
   }
   /* cylinder or cone from a to b. fl flattens it along its side axis */
   tube(a, b, r0, r1, col, o = {}) {
-    const sg = o.seg || 8, d = V3.norm(V3.sub(b, a)), len = Math.hypot(...V3.sub(b, a)); let s = Math.abs(d[1]) > .9 ? [1, 0, 0] : V3.norm(V3.cross([0, 1, 0], d)); const t = V3.norm(V3.cross(d, s)); s = V3.cross(t, d);
+    const s0 = o.seg || 8, sg = this.low && s0 > 5 ? Math.max(5, Math.round(s0 * .76)) : s0, d = V3.norm(V3.sub(b, a)), len = Math.hypot(...V3.sub(b, a)); let s = Math.abs(d[1]) > .9 ? [1, 0, 0] : V3.norm(V3.cross([0, 1, 0], d)); const t = V3.norm(V3.cross(d, s)); s = V3.cross(t, d);
     const fl = o.fl || 1, sl = (r0 - r1) / len, A = [], B = [], ring = (c, r, arr, e) => { for (let i = 0; i <= sg; i++) { const f = i / sg * 6.28318 + (o.tw || 0), u = Math.cos(f), w = Math.sin(f) * fl, q = V3.add(c, V3.add(V3.mul(s, u * r), V3.mul(t, w * r))), n = V3.norm(V3.add(V3.add(V3.mul(s, u * fl), V3.mul(t, Math.sin(f))), V3.mul(d, sl))); arr.push(this.vert(q, n, V3.norm(V3.add(n, V3.mul(d, e))), col)); } };
     ring(a, r0, A, -.8); ring(b, r1, B, .8); for (let i = 0; i < sg; i++) this.quad(A[i], A[i + 1], B[i + 1], B[i]);
     const cap = (c, r, dir) => { if (r < .03) return; const ids = [], n = V3.mul(d, dir); for (let i = 0; i < sg; i++) { const f = i / sg * 6.28318 + (o.tw || 0), u = Math.cos(f), w = Math.sin(f) * fl, out = V3.add(V3.mul(s, u), V3.mul(t, w)); ids.push(this.vert(V3.add(c, V3.mul(out, r)), n, V3.norm(V3.add(V3.mul(out, 1), V3.mul(n, .8))), o.cap === undefined ? col : o.cap)); } for (let i = 1; i < sg - 1; i++) this.tri(ids[0], ids[i], ids[i + 1]); };
@@ -1953,6 +1966,7 @@ class Mesh {
   }
   /* thin curved sheet: f(u,v) gives a point, u and v from 0 to 1. Used for capes, flags, big shields */
   sheet(nu, nv, f, col, th = .05, col2) {
+    if (this.low) { nu = Math.ceil(nu * .6); nv = Math.ceil(nv * .6); }
     const P = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(f(i / nu, j / nv)); const at = (i, j) => P[clamp(i, 0, nu) + clamp(j, 0, nv) * (nu + 1)];
     for (const sd of [1, -1]) { const id = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const du = V3.sub(at(i + 1, j), at(i - 1, j)), dv = V3.sub(at(i, j + 1), at(i, j - 1)), n = V3.mul(V3.norm(V3.cross(du, dv)), sd), e = V3.add(V3.mul(V3.norm(du), i === 0 ? -1 : i === nu ? 1 : 0), V3.mul(V3.norm(dv), j === 0 ? -1 : j === nv ? 1 : 0)); id.push(this.vert(V3.add(at(i, j), V3.mul(n, th / 2)), n, V3.norm(V3.add(n, V3.mul(e, 1.2))), typeof col === 'function' ? col(i / nu, j / nv, sd) : sd > 0 || col2 === undefined ? col : col2)); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = i + j * (nu + 1); this.quad(id[a], id[a + 1], id[a + nu + 2], id[a + nu + 1]); } }
     return this;
@@ -1966,7 +1980,8 @@ const AVG = {'grass': [0.461, 0.638, 0.238], 'dry': [0.869, 0.689, 0.48], 'snow'
 const NOISE = `
 float hsh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec2 hsh2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y);}`;
+uniform highp sampler2D uNs; // four random numbers per texel, those of the four corners of a square: one look instead of four long sums
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 c=textureLod(uNs,(i+.5)/256.,0.);return mix(mix(c.x,c.y,f.x),mix(c.z,c.w,f.x),f.y);}`;
 
 const TOON_VS = `#version 300 es
 precision highp float; precision highp int;
@@ -2108,13 +2123,14 @@ void main(){
   if(k==5)col=pick4(hs,vec3(1.,.86,.73),vec3(.94,.74,.58),vec3(.76,.53,.37),vec3(.55,.36,.25));
   else if(k==6)col=pick4(fract(sd*3.7),vec3(.16,.13,.22),vec3(.37,.22,.14),vec3(.72,.46,.2),vec3(.13,.2,.36));
   else if(k==12)col=pick4(fract(sd*5.1),vec3(.58,.36,.22),vec3(.36,.22,.17),vec3(.82,.72,.6),vec3(.25,.21,.26));
+  if(k==3||k==4||k==25)col=mix(col,uPal[tm*${NC}],k==4?.30:.20)*.90; // steel mirrors the colours of its own army
   vC=uPass==1?mix(col*.14,tm==0?vec3(.04,.06,.20):vec3(.20,.03,.07),.68):col;
 }`;
 
 const TOON_FS = `#version 300 es
 precision highp float; precision highp int;
 in vec3 vN; in vec3 vW; in vec3 vLP; flat in vec3 vC; flat in int vK; flat in int vB; in float vF; in float vAO;
-uniform int uPass; uniform vec3 uL,uE,uShade,uFog,uSun,uSkyA,uSkyB,uG0; uniform float uFogD;
+uniform int uPass; uniform vec3 uL,uE,uShade,uFog,uSun,uSkyA,uSkyB,uG0; uniform float uFogD,uSnowT;
 out vec4 O;
 void main(){
   float dist=length(vW-uE);
@@ -2217,20 +2233,20 @@ void main(){
     vec3 envCol=R.y<0.?envGround:envSky;
     float horBand=smoothstep(.16,0.,abs(R.y-.04));
     envCol=mix(envCol,mix(uSkyB,vec3(1.),.45),horBand*.55);
-    float reflStr=(k==4)?.24:.36;
+    float reflStr=(k==4)?.12:.20;
     c=mix(c,envCol*(.72+.45*s1),reflStr);
-    float sheen=smoothstep(.66,.74,ndh)*.28;
-    float glint=smoothstep(.88,.92,ndh)*.96;
-    float moveStreak=smoothstep(.76,.83,ndh+.04*sin(vLP.y*24.+ndv*5.))*.18;
+    float sheen=smoothstep(.66,.74,ndh)*.13;
+    float glint=smoothstep(.93,.96,ndh)*.62;
+    float moveStreak=smoothstep(.76,.83,ndh+.04*sin(vLP.y*24.+ndv*5.))*.09;
     c+=uSun*(sheen+moveStreak)+vec3(1.,.99,.95)*glint;
   }
   /* gold & bronze: warm shine */
   else if(isGold){
     vec3 R=reflect(-v,n);
     vec3 envWarm=mix(vec3(.58,.36,.16),mix(uSkyB,vec3(1.,.86,.48),.6),smoothstep(-.35,.55,R.y));
-    c=mix(c,envWarm*(.78+.38*s1),.30);
-    float broad=smoothstep(.62,.72,ndh)*.42;
-    float crisp=smoothstep(.88,.93,ndh)*.98;
+    c=mix(c,envWarm*(.78+.38*s1),.20);
+    float broad=smoothstep(.62,.72,ndh)*.17;
+    float crisp=smoothstep(.88,.93,ndh)*.46;
     c+=vec3(1.,.82,.34)*broad+vec3(1.,.97,.82)*crisp;
   }
   /* cloth: soft grazing light */
@@ -2253,7 +2269,7 @@ void main(){
     float rimFres=smoothstep(.54,.78,1.-ndv);
     float rimDir=.38+.62*smoothstep(-.28,.45,d);
     float rimUp=smoothstep(-.40,.22,n.y);
-    float rimAmt=(isSteel||isGold)?.34:(isLeather?.16:.28);
+    float rimAmt=(isSteel||isGold)?.16:(isLeather?.14:.20);
     vec3 rimCol=mix(uSun*vec3(1.12,1.05,.92),uSkyB*1.12,.30);
     c+=rimCol*rimFres*rimDir*rimUp*rimAmt*(1.-fog*.7);
   }else if(k==11){
@@ -2264,7 +2280,8 @@ void main(){
     c+=uSun*vec3(1.,.96,.78)*rimFres*.12*(1.-fog);
   }
 
-  c=mix(c,vec3(1.),clamp(vF,0.,1.)*.85);
+  if(uSnowT>0.&&isScenery&&!isWood)c=mix(c,mix(vec3(.66,.79,.98),vec3(.97,.99,1.),s1),smoothstep(.22,.50,n.y+(length(vLP)<12.?.16*sin(vLP.x*4.+vLP.y*3.+vLP.z*4.):0.))*.88*uSnowT);
+  c=mix(c,vec3(1.),clamp(vF,0.,1.)*.62);
   O=vec4(mix(c,uFog,fog*fog),1.);
 }`;
 
@@ -2311,15 +2328,16 @@ void main(){
 
   /* small painted grass blades swaying slightly with the wind */
   vec2 bladeOff=vec2(sin(windPhase)*.14,cos(windPhase)*.08)*(1.-isSnow);
-  float bladeA=ns((p+bladeOff)*vec2(3.6,1.35)+3.1);
-  float bladeB=ns((p-bladeOff*.6)*vec2(1.9,4.2)+11.7);
-  float blades=(step(.62,bladeA)-step(.68,bladeB)*.65)*detailFade*(1.-isSnow);
-  c*=1.+blades*.055;
+  if(detailFade*(1.-isSnow)>.02){
+    float bladeA=ns((p+bladeOff)*vec2(3.6,1.35)+3.1);
+    float bladeB=ns((p-bladeOff*.6)*vec2(1.9,4.2)+11.7);
+    c*=1.+(step(.62,bladeA)-step(.68,bladeB)*.65)*detailFade*(1.-isSnow)*.055;
+  }
 
   /* the painted ground: only its light and dark is used, so every landscape keeps its own colours */
   if(uPicOn>0.){
-    vec3 g1=texture(uPic,p/17.).rgb,g2=texture(uPic,vec2(p.x*.96+p.y*.28,p.y*.96-p.x*.28)/29.+.37).rgb;
-    vec3 gd=mix(g1,g2,smoothstep(.42,.58,ns(p*.07+31.)))/uAvg;
+    float gk=smoothstep(.42,.58,ns(p*.07+31.)); vec2 q1=p/17.,q2=vec2(p.x*.96+p.y*.28,p.y*.96-p.x*.28)/29.+.37,dx1=dFdx(q1),dy1=dFdy(q1),dx2=dFdx(q2),dy2=dFdy(q2);
+    vec3 gd=(gk<=0.?textureGrad(uPic,q1,dx1,dy1).rgb:gk>=1.?textureGrad(uPic,q2,dx2,dy2).rgb:mix(textureGrad(uPic,q1,dx1,dy1).rgb,textureGrad(uPic,q2,dx2,dy2).rgb,gk))/uAvg;
     c*=mix(vec3(1.),clamp(gd,.45,1.7),.9*uPicOn);
   }
 
@@ -2336,13 +2354,16 @@ void main(){
   }
 
   /* worn earth lane in the middle */
+  float earthAmt=0.;
+  if(abs(p.x)<31.&&abs(p.y)<23.){
   float laneN=ns(p*.28)*6.8+ns(p*.72)*2.1;
   float lane=smoothstep(23.,3.,abs(p.y)+laneN)*smoothstep(31.,19.,abs(p.x)+ns(p*.36)*5.);
   float wornPatch=smoothstep(.56,.64,ns(p*.16+2.4))*lane;
   vec3 earthDark=uG[3]*vec3(.82,.78,.75);
   vec3 earthCol=mix(uG[3],earthDark,smoothstep(.45,.58,ns(p*.55+5.)));
-  float earthAmt=clamp(lane*.38+wornPatch*.28,0.,.65);
+  earthAmt=clamp(lane*.38+wornPatch*.28,0.,.65);
   c=mix(c,earthCol,earthAmt);
+  }
 
   /* small pebbles along worn earth and slopes */
   if(fineFade>.02){
@@ -2521,6 +2542,8 @@ void main(){
   float az=atan(r.x,-r.z);
   float ed=smoothstep(2.42,3.14159,abs(az))*.5;
 
+  float m=0.;
+  if(uPicOn<1.){
   /* layer 1: high sweeping cirrus wisps */
   vec2 qh=vec2(az*1.8+uT*.0045,h*7.5);
   float wn=cloud(qh*vec2(1.4,.85)+vec2(19.2,4.1));
@@ -2542,7 +2565,7 @@ void main(){
     nDeep=mix(nDeep,cloud(g*vec2(1.05,1.25)+vec2(3.14,2.82)),ed);
   }
   float dCloud=n*base+.02;
-  float m=smoothstep(.495,.518,dCloud);
+  m=smoothstep(.495,.518,dCloud);
   float clLight=smoothstep(-.025,.035,n-nLit+.012);
   float clTop=smoothstep(.58,.65,n);
   vec3 clMid=mix(uC2,uC1,.58);
@@ -2555,6 +2578,7 @@ void main(){
   vec3 edgeCol=mix(uC1*1.12,vec3(1.12,1.06,.92),.55);
   cl=mix(cl,edgeCol,edgeBand*rimBoost*.92);
   c=mix(c,cl,m*.97);
+  }
 
   /* the painted sky goes round twice, mirrored, so its ends always meet */
   float elev=asin(clamp(h,-1.,1.));
@@ -2687,7 +2711,7 @@ void main(){
     else if(k==1){
       /* sharp steel impact spark: blazing core + star flash */
       float an=atan(u.y,u.x);
-      float star4=pow(abs(cos(an*2.)),5.)*.55+pow(abs(cos(an*2.5+.4)),4.)*.45;
+      float star4=pow(abs(cos(an*2.5)),5.)*.6+pow(abs(cos(an*3.5+.4)),4.)*.4; // five and seven points: four would look like a cross
       float s=r/(.24+.76*star4);
       float R=1.-t*.55;
       float body=smoothstep(R,R-.10,s);
@@ -2807,7 +2831,7 @@ const BLOOM_EXT_FS = `#version 300 es
 precision highp float; precision highp int;
 in vec2 vU;
 uniform sampler2D uTex;
-uniform vec2 uPx;
+uniform vec2 uPx,uKeep; // uKeep: bright parts only, or the whole picture (for the film)
 out vec4 O;
 void main(){
   vec3 c=(
@@ -2819,7 +2843,7 @@ void main(){
   float lum=dot(c,vec3(.2126,.7152,.0722));
   float mx=max(c.r,max(c.g,c.b));
   float br=mix(lum,mx,.36);
-  float w=smoothstep(.76,1.02,br);
+  float w=smoothstep(.86,1.04,br)*uKeep.x+uKeep.y;
   O=vec4(c*w,1.);
 }`;
 
@@ -2842,10 +2866,12 @@ void main(){
 const POST_COMP_FS = `#version 300 es
 precision highp float; precision highp int;
 in vec2 vU;
-uniform sampler2D uTex,uBloom;
+uniform sampler2D uTex,uBloom,uSoft;
+uniform vec3 uFoc; // film: height of the sharp band, half its size, how strong
 out vec4 O;
 void main(){
   vec3 base=texture(uTex,vU).rgb;
+  if(uFoc.z>0.)base=mix(base,texture(uSoft,vU).rgb,smoothstep(uFoc.y,uFoc.y+.30,abs(vU.y-uFoc.x))*uFoc.z);
   vec3 glow=texture(uBloom,vU).rgb;
   /* soft glow on bright parts only */
   vec3 c=base+glow*.44*(1.-base*.32);
@@ -2875,6 +2901,8 @@ class GLR {
     const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     this.fxVao = gl.createVertexArray(); gl.bindVertexArray(this.fxVao); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); this.fxBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.fxBuf); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(1 + i); gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(1 + i, 1); } gl.bindVertexArray(null);
     this.env = {};
+    { const N = 256, a = new Uint8Array(N * N), b = new Uint8Array(N * N * 4); let s = 9241; for (let i = 0; i < N * N; i++) { s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; a[i] = (s ^ s >>> 13) >>> 11 & 255; } for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = (i + j * N) * 4, i1 = i + 1 & 255, j1 = (j + 1 & 255) * N; b[o] = a[i + j * N]; b[o + 1] = a[i1 + j * N]; b[o + 2] = a[i + j1]; b[o + 3] = a[i1 + j1]; }
+      this.nsT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.nsT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindTexture(gl.TEXTURE_2D, null); }
     this._mar = new Float32Array(12); this._wod = new Float32Array(16); this._frd = new Float32Array(8);
     this._skyA = new Float32Array([.28, .62, .98]); this._skyB = new Float32Array([.84, .93, 1]); this._g0 = new Float32Array([.52, .74, .40]);
     const ms = gl.getParameter(gl.MAX_SAMPLES);
@@ -2882,6 +2910,7 @@ class GLR {
     this.noPost = typeof ms !== 'number';
     this.post = null; this._postOn = false; this.pics = {};
   }
+  noise(u) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + 2); gl.bindTexture(gl.TEXTURE_2D, this.nsT); gl.uniform1i(u.uNs, 2); gl.activeTexture(gl.TEXTURE0); }
   /* the painted pictures arrive while the game already runs; without them the drawn sky and ground stay */
   pic(unit, name, loc, on, mirror) {
     const gl = this.gl; let q = name && this.pics[name];
@@ -2903,9 +2932,9 @@ class GLR {
     if (this.post && this.post.w === w && this.post.h === h) return this.post.ok;
     if (this.post) {
       const P = this.post;
-      for (const f of [P.msFbo, P.resFbo, P.bFbo0, P.bFbo1]) if (f) gl.deleteFramebuffer(f);
+      for (const f of [P.msFbo, P.resFbo, P.bFbo0, P.bFbo1, P.bFbo2]) if (f) gl.deleteFramebuffer(f);
       for (const r of [P.msCol, P.msDS]) if (r) gl.deleteRenderbuffer(r);
-      for (const t of [P.resTex, P.bTex0, P.bTex1]) if (t) gl.deleteTexture(t);
+      for (const t of [P.resTex, P.bTex0, P.bTex1, P.bTex2]) if (t) gl.deleteTexture(t);
       this.post = null;
     }
     const mkTex = (tw, th) => {
@@ -2950,8 +2979,12 @@ class GLR {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bTex1, 0);
     ok = ok && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
 
+    const bTex2 = mkTex(bw, bh), bFbo2 = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bFbo2);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bTex2, 0);
+
     gl.bindTexture(gl.TEXTURE_2D, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    this.post = { w, h, bw, bh, smp, msFbo, msCol, msDS, resFbo, resTex, bFbo0, bTex0, bFbo1, bTex1, ok };
+    this.post = { bFbo2, bTex2, w, h, bw, bh, smp, msFbo, msCol, msDS, resFbo, resTex, bFbo0, bTex0, bFbo1, bTex1, ok };
     return ok;
   }
   /* called by scene.js at the start of frame(): switches off post-processing when lite is true */
@@ -2986,7 +3019,7 @@ class GLR {
     gl.bindFramebuffer(gl.FRAMEBUFFER, P.bFbo0); gl.viewport(0, 0, P.bw, P.bh);
     gl.useProgram(this.postExt.p);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P.resTex);
-    gl.uniform1i(this.postExt.u.uTex, 0); gl.uniform2f(this.postExt.u.uPx, 1 / P.w, 1 / P.h);
+    gl.uniform1i(this.postExt.u.uTex, 0); gl.uniform2f(this.postExt.u.uPx, 1 / P.w, 1 / P.h); gl.uniform2f(this.postExt.u.uKeep, 1, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     /* 2. horizontal blur */
@@ -3002,36 +3035,46 @@ class GLR {
     gl.uniform2f(this.postBlur.u.uDir, 0, 1 / P.bh);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
+    /* 3b. film: the whole picture out of focus */
+    const F = this.focus; if (F && F[2] > 0) {
+      const go = (f, p, t) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.useProgram(p.p); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.u.uTex, 0); };
+      go(P.bFbo1, this.postExt, P.resTex); gl.uniform2f(this.postExt.u.uPx, 1.8 / P.w, 1.8 / P.h); gl.uniform2f(this.postExt.u.uKeep, 0, 1); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      go(P.bFbo2, this.postBlur, P.bTex1); gl.uniform2f(this.postBlur.u.uDir, .9 / P.bw, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      go(P.bFbo1, this.postBlur, P.bTex2); gl.uniform2f(this.postBlur.u.uDir, 0, .9 / P.bh); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
     /* 4. composite + contrast + subtle vignette to screen */
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, P.w, P.h);
     gl.useProgram(this.postComp.p);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P.resTex); gl.uniform1i(this.postComp.u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, P.bTex0); gl.uniform1i(this.postComp.u.uBloom, 1);
+    gl.activeTexture(gl.TEXTURE0 + 2); gl.bindTexture(gl.TEXTURE_2D, P.bTex1); gl.uniform1i(this.postComp.u.uSoft, 2); gl.uniform3f(this.postComp.u.uFoc, ...(F || [0, 0, 0]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
     gl.enable(gl.DEPTH_TEST);
   }
-  model(id, mesh, act) {
-    const gl = this.gl, vao = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer(), nb = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.v), gl.STATIC_DRAW);
+  /* low: its twin with fewer corners. Both read the same list of men */
+  model(id, mesh, act, low) {
+    const gl = this.gl, vao = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer(), nb = this.nb0 || gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.v), gl.STATIC_DRAW);
     [[0, 3, 0], [1, 3, 12], [2, 3, 24], [3, 2, 36], [4, 3, 44]].forEach(([l, s, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl.FLOAT, false, 56, o); });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mesh.ix), gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, nb); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(5 + i); gl.vertexAttribPointer(5 + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(5 + i, 1); }
-    gl.bindVertexArray(null); this.models[id] = { vao, nb, n: mesh.ix.length, act, data: new Float32Array(16 * 16), c: 0, tris: mesh.ix.length / 3, verts: mesh.n };
+    gl.bindVertexArray(null); if (this.nb0) return { vao, n: mesh.ix.length }; this.models[id] = { vao, nb, n: mesh.ix.length, lo: null, near: 0, act, data: new Float32Array(16 * 16), c: 0, tris: mesh.ix.length / 3, verts: mesh.n }; if (low) { this.nb0 = nb; this.models[id].lo = this.model(id, low, act); this.nb0 = null; }
   }
-  begin() { for (const k in this.models) this.models[k].c = 0; }
+  begin(eye) { this.eye = eye; for (const k in this.models) { this.models[k].c = 0; this.models[k].near = eye ? 1e9 : 0; } }
   inst(id, x, y, z, yaw, ph, wa, at, gd, death, flash, sc, team, aim, seed, pan, ch) {
-    const m = team && this.models[id + '_r'] || this.models[id]; if (!m) return; if ((m.c + 1) * 16 > m.data.length) { const d = new Float32Array(m.data.length * 2); d.set(m.data); m.data = d; } const d = m.data, o = m.c++ * 16;
+    const m = team && this.models[id + '_r'] || this.models[id]; if (!m) return; if ((m.c + 1) * 16 > m.data.length) { const d = new Float32Array(m.data.length * 2); d.set(m.data); m.data = d; } const d = m.data, o = m.c++ * 16; if (this.eye) { const q = (x - this.eye[0]) ** 2 + (y - this.eye[1]) ** 2 + (z - this.eye[2]) ** 2; if (q < m.near) m.near = q; }
     d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = yaw; d[o + 4] = ph; d[o + 5] = wa; d[o + 6] = at; d[o + 7] = gd; d[o + 8] = death; d[o + 9] = flash; d[o + 10] = sc; d[o + 11] = team; d[o + 12] = aim; d[o + 13] = seed; d[o + 14] = pan; d[o + 15] = ch;
   }
   toonPass(cam, pass, skip) {
-    const gl = this.gl, { p, u } = this.toon, e = this.env; gl.useProgram(p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform1f(u.uT, e.t); gl.uniform1i(u.uPass, pass); gl.uniform3fv(u.uL, e.L); gl.uniform3fv(u.uPal, this.pal); gl.uniform3fv(u.uE, cam.eye); gl.uniform3fv(u.uShade, e.shade); gl.uniform3fv(u.uFog, e.fog); gl.uniform3fv(u.uSun, e.sun); gl.uniform1f(u.uFogD, e.fogD); gl.uniform1f(u.uInk, cam.ink);
+    const gl = this.gl, { p, u } = this.toon, e = this.env; gl.useProgram(p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform1f(u.uT, e.t); gl.uniform1i(u.uPass, pass); gl.uniform3fv(u.uL, e.L); gl.uniform3fv(u.uPal, this.pal); gl.uniform3fv(u.uE, cam.eye); gl.uniform3fv(u.uShade, e.shade); gl.uniform3fv(u.uFog, e.fog); gl.uniform3fv(u.uSun, e.sun); gl.uniform1f(u.uFogD, e.fogD); gl.uniform1f(u.uInk, cam.ink); gl.uniform1f(u.uSnowT, e.fogD > 400 ? 0 : e.snow || 0);
     const thumb = e.fogD > 400;
     if (thumb || !e.sky) { this._skyA[0] = .28; this._skyA[1] = .62; this._skyA[2] = .98; this._skyB[0] = .84; this._skyB[1] = .93; this._skyB[2] = 1; }
     else { this._skyA[0] = e.sky[0][0]; this._skyA[1] = e.sky[0][1]; this._skyA[2] = e.sky[0][2]; this._skyB[0] = e.sky[1][0]; this._skyB[1] = e.sky[1][1]; this._skyB[2] = e.sky[1][2]; }
     if (thumb || !e.g) { this._g0[0] = .52; this._g0[1] = .74; this._g0[2] = .40; }
     else { this._g0[0] = e.g[0]; this._g0[1] = e.g[1]; this._g0[2] = e.g[2]; }
     gl.uniform3fv(u.uSkyA, this._skyA); gl.uniform3fv(u.uSkyB, this._skyB); gl.uniform3fv(u.uG0, this._g0);
-    for (const id in this.models) { const m = this.models[id]; if (!m.c || skip && skip(id)) continue; gl.uniform1i(u.uAct, m.act); gl.bindVertexArray(m.vao); if (m.dirty !== false) { gl.bindBuffer(gl.ARRAY_BUFFER, m.nb); gl.bufferData(gl.ARRAY_BUFFER, m.data.subarray(0, m.c * 16), gl.DYNAMIC_DRAW); m.dirty = false; } gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, m.c); }
+    for (const id in this.models) { const m = this.models[id]; if (!m.c || skip && skip(id)) continue; gl.uniform1i(u.uAct, m.act); const q = m.lo && (!pass || m.near > 1500) ? m.lo : m; gl.bindVertexArray(q.vao); if (m.dirty !== false) { gl.bindBuffer(gl.ARRAY_BUFFER, m.nb); gl.bufferData(gl.ARRAY_BUFFER, m.data.subarray(0, m.c * 16), gl.DYNAMIC_DRAW); m.dirty = false; } gl.drawElementsInstanced(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0, m.c); }
   }
   toonAll(cam, noShadow) {
     const gl = this.gl; for (const k in this.models) this.models[k].dirty = true; gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
@@ -3040,7 +3083,7 @@ class GLR {
   }
   /* list of 12 numbers per item, see FX_VS */
   fxPass(cam, arr, n, flat) {
-    if (!n) return; const gl = this.gl, { p, u } = this.fx; gl.useProgram(p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uR, cam.right); gl.uniform3fv(u.uU, cam.up); gl.uniform1i(u.uFlat, flat ? 1 : 0); gl.uniform1f(u.uT, this.env.t);
+    if (!n) return; const gl = this.gl, { p, u } = this.fx; gl.useProgram(p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uR, cam.right); gl.uniform3fv(u.uU, cam.up); this.noise(u); gl.uniform1i(u.uFlat, flat ? 1 : 0); gl.uniform1f(u.uT, this.env.t);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); if (flat) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -2); }
     gl.bindVertexArray(this.fxVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.fxBuf); gl.bufferData(gl.ARRAY_BUFFER, arr.subarray(0, n * 12), gl.DYNAMIC_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.POLYGON_OFFSET_FILL);
   }
@@ -3054,12 +3097,12 @@ class GLR {
     const gl = this.gl, e = this.env, { p, u } = this.landP, L = this.landO; gl.useProgram(p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uL, e.L); gl.uniform3fv(u.uE, cam.eye); gl.uniform3fv(u.uFog, e.fog); gl.uniform3fv(u.uShade, e.shade); gl.uniform3fv(u.uSun, e.sun); gl.uniform3fv(u.uG, e.g);
     if (e.sky) { this._skyA[0] = e.sky[0][0]; this._skyA[1] = e.sky[0][1]; this._skyA[2] = e.sky[0][2]; this._skyB[0] = e.sky[1][0]; this._skyB[1] = e.sky[1][1]; this._skyB[2] = e.sky[1][2]; }
     else { this._skyA[0] = .28; this._skyA[1] = .62; this._skyA[2] = .98; this._skyB[0] = .84; this._skyB[1] = .93; this._skyB[2] = 1; }
-    gl.uniform3fv(u.uSkyA, this._skyA); gl.uniform3fv(u.uSkyB, this._skyB); gl.uniform1f(u.uFogD, e.fogD); gl.uniform1f(u.uT, e.t); gl.uniform1f(u.uLine, line);
+    gl.uniform3fv(u.uSkyA, this._skyA); gl.uniform3fv(u.uSkyB, this._skyB); gl.uniform1f(u.uFogD, e.fogD); gl.uniform1f(u.uT, e.t); gl.uniform1f(u.uLine, line); this.noise(u);
     const a = this._mar, b = this._wod, fd = this._frd; a.fill(0); b.fill(0); fd.fill(0);
     (L.marsh || []).slice(0, 3).forEach((m, i) => a.set([m.x, m.z, m.r, m.rz || m.r], i * 4)); (L.wood || []).slice(0, 4).forEach((m, i) => b.set([m.x, m.z, m.r, 0], i * 4)); gl.uniform4fv(u.uMar, a); gl.uniform4fv(u.uWod, b); const rv = (L.river || [])[0]; (L.ford || []).slice(0, 2).forEach((m, i) => fd.set([m.x, m.z, m.r, m.rz || m.r], i * 4)); gl.uniform4f(u.uRiv, 0, rv ? rv.z : 0, rv ? 1 : 0, rv ? rv.rz : 1); gl.uniform4fv(u.uFrd, fd); gl.uniform1f(u.uWet, e.wet || 0); gl.uniform1f(u.uSnow, e.snow || 0); const gp = e.pic && e.pic[1]; this.pic(0, gp, u.uPic, u.uPicOn); gl.uniform3fv(u.uAvg, AVG[gp] || AVG.grass);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.bindVertexArray(this.lv); gl.drawElements(gl.TRIANGLES, this.ln, gl.UNSIGNED_SHORT, 0);
   }
-  skyPass(cam) { const gl = this.gl, e = this.env, { p, u } = this.sky; gl.useProgram(p); gl.uniformMatrix4fv(u.uIV, false, M4.inv(cam.vp)); gl.uniform3fv(u.uE, cam.eye); gl.uniform3fv(u.uA, e.sky[0]); gl.uniform3fv(u.uB, e.sky[1]); gl.uniform3fv(u.uC1, e.sky[2]); gl.uniform3fv(u.uC2, e.sky[3]); gl.uniform3fv(u.uL, e.L); gl.uniform3fv(u.uFog, e.fog); gl.uniform1f(u.uT, e.t); this.pic(0, e.pic && e.pic[0], u.uPic, u.uPicOn, 1); this.pic(1, 'hills', u.uHill, u.uHillOn, 1); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.none); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); }
+  skyPass(cam) { const gl = this.gl, e = this.env, { p, u } = this.sky; gl.useProgram(p); gl.uniformMatrix4fv(u.uIV, false, M4.inv(cam.vp)); gl.uniform3fv(u.uE, cam.eye); gl.uniform3fv(u.uA, e.sky[0]); gl.uniform3fv(u.uB, e.sky[1]); gl.uniform3fv(u.uC1, e.sky[2]); gl.uniform3fv(u.uC2, e.sky[3]); gl.uniform3fv(u.uL, e.L); gl.uniform3fv(u.uFog, e.fog); gl.uniform1f(u.uT, e.t); this.noise(u); this.pic(0, e.pic && e.pic[0], u.uPic, u.uPicOn, 1); this.pic(1, 'hills', u.uHill, u.uHillOn, 1); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.none); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true); gl.depthFunc(gl.LESS); }
 }
 const hex = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 </script>
@@ -3070,15 +3113,16 @@ const hex = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) /
    19 flag 20 throwing arm 21 wheel 22 trunk 23,24 ears 25 never moves 26 sways in the wind */
 const C = { P: 0, PD: 1, PL: 2, ST: 3, SD: 4, SK: 5, HA: 6, LE: 7, WO: 8, CL: 9, GO: 10, IN: 11, HO: 12, MA: 13, EL: 14, ED: 15, WH: 16, G1: 17, G2: 18, RO: 19, SW: 20, TR: 21, BO: 22, AC: 23, H2: 24, GL: 25, FI: 26, CA: 27, BR: 28, PO: 29 };
 const PALETTE = [
-  ['#2566ff', '#1536a6', '#94c4ff', '#d6e1ee', '#7e8da8', '#ffdcba', '#2b2233', '#754929', '#b27a46', '#f7f2e6', '#ffca2c', '#181426', '#8d5836', '#2a2030', '#9ea4ba', '#767b94', '#ffffff', '#4ab848', '#257d46', '#9ea4b4', '#e8cd82', '#6b462e', '#3e2b20', '#ffffff', '#ffd34d', '#eef5ff', '#ff8420', '#daa762', '#dc9936', '#a44a2a'],
-  ['#ec2832', '#9e1020', '#ffa698', '#e0d8dc', '#8e818a', '#ffdcba', '#2b2233', '#754929', '#b27a46', '#f7f2e6', '#ffca2c', '#181426', '#8d5836', '#2a2030', '#9ea4ba', '#767b94', '#ffffff', '#e48d30', '#c05c22', '#9ea4b4', '#e8cd82', '#6b462e', '#3e2b20', '#ffe9a8', '#e9e4ee', '#fff0ee', '#ff8420', '#daa762', '#dc9936', '#a44a2a']
+  ['#2566ff', '#1536a6', '#7ab2ff', '#d6e1ee', '#7e8da8', '#ffdcba', '#2b2233', '#754929', '#b27a46', '#f7f2e6', '#ffca2c', '#181426', '#8d5836', '#2a2030', '#9ea4ba', '#767b94', '#ffffff', '#4ab848', '#257d46', '#9ea4b4', '#e8cd82', '#6b462e', '#3e2b20', '#ffffff', '#ffd34d', '#eef5ff', '#ff8420', '#daa762', '#dc9936', '#a44a2a'],
+  ['#ec2832', '#9e1020', '#ff9285', '#e0d8dc', '#8e818a', '#ffdcba', '#2b2233', '#754929', '#b27a46', '#f7f2e6', '#ffca2c', '#181426', '#8d5836', '#2a2030', '#9ea4ba', '#767b94', '#ffffff', '#e48d30', '#c05c22', '#9ea4b4', '#e8cd82', '#6b462e', '#3e2b20', '#ffe9a8', '#e9e4ee', '#fff0ee', '#ff8420', '#daa762', '#dc9936', '#a44a2a']
 ];
 const ACT = { slash: 0, thrust: 1, over: 2, bow: 3, xbow: 4, lance: 5, stomp: 6, siege: 7, flag: 8, gun: 9, wyrm: 10, solo: 11 };
 
 function buildModels(R) {
   /* the people and animals in this game have no faces, on purpose */
   /* small metallic rivet stud */
-  const rivet = (M, x, y, z, r = .042, col = C.GO) => M.ball(x, y, z, r, r, r, col, { seg: 4, ring: 2 });
+  const fine = (M, fn) => { const q = M.fine; M.fine = 1; fn(); M.fine = q; return M; };
+  const rivet = (M, x, y, z, r = .042, col = C.GO) => fine(M, () => M.ball(x, y, z, r, r, r, col, { seg: 4, ring: 2 }));
 
   /* a chibi man in loose clothing from shoulders to below the knees, with rivets, straps, belt & pouch, folded cloth, layered armour, laced boots & wrapped wrists. o.ride: sits on a horse/camel */
   const person = (M, o = {}) => {
@@ -3098,10 +3142,8 @@ function buildModels(R) {
          .tube([.2 * s, .38, 0], [.2 * s, .14, 0], .17, .15, boot, { seg: 6, open: 1 })
          .tube([.2 * s, .34, 0], [.2 * s, .41, 0], .185, .19, C.LE, { seg: 6, open: 1 })
          .box(.2 * s, .10, .06, .29, .21, .45, boot, { tz: .74 })
-         .box(.2 * s, .08, .24, .24, .13, .12, boot === C.SD ? C.ST : C.TR)
-         .box(.2 * s, .24, .155, .16, .035, .04, C.SW, { rot: [0, 0, .42] })
-         .box(.2 * s, .24, .155, .16, .035, .04, C.SW, { rot: [0, 0, -.42] })
-         .box(.2 * s, .32, .16, .16, .035, .04, C.SW, { rot: [0, 0, .42] });
+         .box(.2 * s, .08, .24, .24, .13, .12, boot === C.SD ? C.ST : C.TR);
+        fine(M, () => { for (const y of [.2, .26, .32]) M.box(.2 * s, y, .157, .16, .035, .04, C.SW, { rot: [0, 0, .3] }); }); // laces, all in one direction
       }
     }
     /* loose tunic from shoulders down to below the knees with vertical cloth folds & hem trim */
@@ -3109,15 +3151,15 @@ function buildModels(R) {
      .tube([0, .33, 0], [0, .39, 0], .555, .54, o.hem === undefined ? (t === C.P ? C.PD : C.P) : o.hem, { fl: .84, seg: 10, open: 1 });
     /* cloth fold pleats around the lower tunic skirt */
     for (const [fx, fz, ry] of [[-.22, .38, -.35], [.22, .38, .35], [-.20, -.37, .35], [.20, -.37, -.35]]) {
-      M.box(fx, .54, fz, .085, .42, .06, t === C.P ? C.PD : t, { tx: .65, rot: [.16 * Math.sign(fz), ry, 0] });
+      fine(M, () => M.box(fx, .54, fz, .085, .42, .06, t === C.P ? C.PD : t, { tx: .65, rot: [.16 * Math.sign(fz), ry, 0] }));
     }
     /* waist belt with metallic buckle, hanging strap, and leather hip pouch */
     if (!o.nobelt) {
-      M.tube([0, .69, 0], [0, .82, 0], .475, .455, belt, { fl: .85, seg: 10, open: 1 })
-       .box(0, .755, .405, .16, .14, .06, o.buckle === undefined ? C.GO : o.buckle)
+      M.tube([0, .69, 0], [0, .82, 0], .475, .455, belt, { fl: .85, seg: 10, open: 1 });
+      fine(M, () => M.box(0, .755, .405, .16, .14, .06, o.buckle === undefined ? C.GO : o.buckle)
        .box(.08, .58, .41, .08, .26, .04, belt)
        .box(-.44, .68, .12, .16, .20, .22, C.LE)
-       .box(-.46, .75, .12, .18, .08, .24, C.TR);
+       .box(-.46, .75, .12, .18, .08, .24, C.TR));
       rivet(M, -.52, .71, .12, .035, C.GO);
     }
     /* diagonal chest baldric strap */
@@ -3131,8 +3173,8 @@ function buildModels(R) {
       M.ball(0, 1.02, .04, .42, .29, .38, pc, { seg: 9, ring: 5 })
        .box(0, 1.03, .40, .09, .34, .05, pt)
        .tube([0, .78, .02], [0, .87, .02], .44, .42, pt, { fl: .86, seg: 9, open: 1 })
-       .tube([0, .60, .01], [0, .70, .01], .49, .465, pc, { fl: .86, seg: 9, open: 1 })
-       .tube([0, .50, .01], [0, .60, .01], .52, .495, pt, { fl: .86, seg: 9, open: 1 });
+       .tube([0, .60, .01], [0, .70, .01], .49, .465, o.goldTrim ? pc : C.LE, { fl: .86, seg: 9, open: 1 })
+       .tube([0, .50, .01], [0, .60, .01], .52, .495, o.goldTrim ? pt : C.TR, { fl: .86, seg: 9, open: 1 }); // leather below the steel: with steel all the way down they look striped
       for (const s of [-1, 1]) { rivet(M, .24 * s, 1.12, .30, .04, o.goldTrim ? C.GO : C.ST); rivet(M, .28 * s, .84, .34, .036, o.goldTrim ? C.GO : C.ST); }
     }
     /* layered shoulder pauldrons with lower lame & rivets */
@@ -3149,7 +3191,7 @@ function buildModels(R) {
     const AR = o.arms || 'slash', sh = [-.4, 1.1, 0], sh2 = [.4, 1.1, 0];
     const wristWrap = (a, b) => {
       const m1 = V3.add(V3.mul(a, .42), V3.mul(b, .58)), m2 = V3.add(V3.mul(a, .16), V3.mul(b, .84)), m3 = V3.add(V3.mul(a, .28), V3.mul(b, .72));
-      M.tube(m1, m2, .13, .12, wrap, { seg: 6, open: 1 }).tube(m3, V3.add(V3.mul(a, .22), V3.mul(b, .78)), .138, .138, o.goldTrim ? C.GO : C.SW, { seg: 6, open: 1 });
+      fine(M, () => M.tube(m1, m2, .13, .12, wrap, { seg: 6, open: 1 }).tube(m3, V3.add(V3.mul(a, .22), V3.mul(b, .78)), .138, .138, o.goldTrim ? C.GO : C.SW, { seg: 6, open: 1 }));
     };
     if (AR === 'pole') {
       const h = [-.58, .86, .3];
@@ -3217,9 +3259,9 @@ function buildModels(R) {
       const a = (u - .5) * 2.5;
       const rad = r + v * .12;
       return [Math.sin(a) * rad, y1 - v * (y1 - y0), -Math.cos(a) * rad - .04];
-    }, col, .05);
+    }, col === C.ST || col === C.SD ? (u, v) => v > .8 ? col : C.P : col, .05); // cloth in the colour of the army, with a steel edge: from behind you see at once whose men they are
   };
-  const kettle = (M, B, c = C.ST, dome = C.PL) => {
+  const kettle = (M, B, c = C.ST, dome = C.P) => {
     M.on(B[3], [0, 1.24, 0])
      .ball(0, 1.9, -.02, .6, .44, .58, dome, { seg: 10, ring: 5, a1: .52 })
      .box(0, 2.12, -.02, .10, .38, .92, c, { tz: .45 })
@@ -3373,7 +3415,7 @@ function buildModels(R) {
   };
 
   let red = false; // the red side wears helmets where blue wears a turban: its men are only the other team
-  const mk = (id, act, fn) => { for (const k of ['leon', 'kaze', 'surgeon', 'camel', 'water'].includes(id) ? [0, 1] : [0]) { red = !!k; const M = new Mesh(); fn(M); R.model(id + (k ? '_r' : ''), M, ACT[act] === undefined ? act : ACT[act]); } red = false; };
+  const mk = (id, act, fn) => { for (const k of ['leon', 'kaze', 'surgeon', 'camel', 'water'].includes(id) ? [0, 1] : [0]) { red = !!k; const M = new Mesh(); fn(M); let L = null; if (M.n > 150 && id !== 'solo' && id !== 'dragon') { L = new Mesh(); L.low = 1; fn(L); } R.model(id + (k ? '_r' : ''), M, ACT[act] === undefined ? act : ACT[act], L); } red = false; };
 
   /* ---------- infantry ---------- */
   mk('levy', 'thrust', M => { // conical straw hat, loose tunic, pitchfork
@@ -4018,7 +4060,7 @@ function buildModels(R) {
   const fly = (id, fn) => mk(id, 100, fn);
   fly('pebble', M => { M.ball(0, 0, 0, .12, .12, .12, C.SD, { seg: 5, ring: 3 }); });
   mk('stake', 100, M => { for (let i = 0; i < 6; i++) { const x = -2.9 + i * 1.16; M.tube([x, 0, -.5], [x, 1.5, .62], .13, .11, C.WO, { seg: 6 }).tube([x, 1.5, .62], [x, 1.88, .92], .11, .01, C.SW, { seg: 6 }); } M.tube([-3.2, .5, -.16], [3.2, .5, -.16], .09, .09, C.TR, { seg: 5 }); });
-  fly('arrow', M => { M.tube([0, 0, -.75], [0, 0, .7], .04, .04, C.WO, { seg: 4 }).tube([0, 0, .66], [0, 0, 1.0], .1, .01, C.ST, { seg: 4 }).box(0, 0, -.66, .24, .04, .28, C.WH).box(0, 0, -.66, .04, .24, .28, C.WH); });
+  fly('arrow', M => { M.tube([0, 0, -.75], [0, 0, .7], .04, .04, C.WO, { seg: 4 }).tube([0, 0, .66], [0, 0, 1.0], .1, .01, C.ST, { seg: 4 }); for (const a of [0, 2.094, 4.189]) M.box(Math.sin(a) * .06, Math.cos(a) * .06, -.68, .03, .12, .24, C.WH, { rot: [0, 0, -a] }); }); // three feathers: four would look like a cross
   fly('bolt', M => { M.tube([0, 0, -.5], [0, 0, .45], .055, .055, C.WO, { seg: 4 }).tube([0, 0, .42], [0, 0, .8], .12, .01, C.SD, { seg: 4 }).box(0, 0, -.42, .22, .04, .22, C.P); });
   fly('jav', M => { M.tube([0, 0, -1.1], [0, 0, .85], .05, .05, C.WO, { seg: 5 }).tube([0, 0, .82], [0, 0, 1.4], .1, .01, C.ST, { seg: 5 }).box(0, 0, -.1, .13, .13, .3, C.P); });
   fly('ball', M => { M.ball(0, 0, 0, .13, .13, .17, C.IN, { seg: 6, ring: 4 }); M.ink = 0; M.tube([0, 0, -1.7], [0, 0, -.12], .01, .08, C.GO, { seg: 5 }); });
@@ -4405,7 +4447,7 @@ class Scene {
           else if (w === 'cut') { this.flash(e.x0, e.z0, e.x1, e.z1, sd, { w: 1.15, T: .75, n: 3, c: (Math.random() - .5) * 5 }); this.shake = Math.max(this.shake, .4); }
           else if (w === 'fall') { star(e.x, e.z, e.big ? 5 : 8, 5); this.dust(e.x, e.z, 8, 1.3); this.shake = Math.max(this.shake, .5); this.ring(3, e.x, e.z, 6, [1, 1, 1], .4, .8); this.sum = (this.sum || 0) + e.n; this.texts.push({ text: '×' + this.sum, x: e.x, y: y + 4.2, z: e.z, col: 4, big: 1, t: 0 }); }
           else if (w === 'leap') { this.ring(3, e.x, e.z, 8, [1, 1, 1], .45, .9); this.dust(e.x, e.z, 22, 1.2); this.shake = Math.max(this.shake, .5); }
-          else if (w === 'dive') { this.sk.push({ a: [d.x, y + 13.5, d.z], b: [d.wx, landH(this.land, d.wx, d.wz) + .5, d.wz], t: 0, T: .6, side: sd, w: 1.5, c: 0 }); this.part(1, d.x, y + 14, d.z, 2.2, [1, 1, 1], .25, { r: .5 }); }
+          else if (w === 'dive') { this.sk.push({ a: [d.x + (d.wx > 0 ? -9 : 9), y + 13.5, d.z], /* slanting: straight down it would make a cross with his last cut */ b: [d.wx, landH(this.land, d.wx, d.wz) + .5, d.wz], t: 0, T: .6, side: sd, w: 1.5, c: 0 }); this.part(1, d.x, y + 14, d.z, 2.2, [1, 1, 1], .25, { r: .5 }); }
           else if (w === 'land') { this.shake = 1; this.ring(3, e.x, e.z, 9, [1, 1, 1], .45, 1); setTimeout(() => this.ring(3, e.x, e.z, 14, [1, .97, .88], .6, .8), 90); this.ring(4, e.x, e.z, 5, [.2, .16, .16], 14, .5); this.dust(e.x, e.z, 34, 1.4); star(e.x, e.z, 10, 8); for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 8 + Math.random() * 10; this.part(4, e.x + Math.cos(a) * 2, y + .6, e.z + Math.sin(a) * 2, .14 + Math.random() * .2, [.4, .33, .3], 1, { vx: Math.cos(a) * v * .6, vz: Math.sin(a) * v * .6, vy: 6 + Math.random() * 7, g: 18 }); } }
           else if (w === 'strike') { star(e.x, e.z, 2, 1.2); this.part(2, (e.x + d.x) / 2, y + 1.9, (e.z + d.z) / 2, 2.9, [1, 1, 1], .24, { r: d.hits & 1 ? .7 : 2.6 }); this.dust(e.x, e.z, 4, .8); this.shake = Math.max(this.shake, .2); this.sum = (this.sum || 0) + 1; if (this.sum % 5 === 0) this.texts.push({ text: '×' + this.sum, x: d.x, y: y + 5, z: d.z, col: 4, big: 1, t: 0 }); }
           else if (w === 'parry') { this.sparks(e.x, y + 1.6 + Math.random(), e.z, 3, .8); }
@@ -4510,7 +4552,7 @@ class Scene {
     if (R.beginPost) R.beginPost(this.lite);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.cv.width, this.cv.height); }
     gl.clearColor(...R.env.fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-    if (C.f[1] > -.62) R.skyPass(C); R.ground(C, o.line === undefined ? 1 : o.line);
+    R.ground(C, o.line === undefined ? 1 : o.line);
     // flat marks on the grass
     let n = 0; const F2 = this.flat, push = (x, y, z, s, r, k, t, asp, c, a) => { if (n >= 480) return; const i = n++ * 12; F2[i] = x; F2[i + 1] = y; F2[i + 2] = z; F2[i + 3] = s; F2[i + 4] = r; F2[i + 5] = k; F2[i + 6] = t; F2[i + 7] = asp; F2[i + 8] = c[0]; F2[i + 9] = c[1]; F2[i + 10] = c[2]; F2[i + 11] = a; };
     if (o.marks) for (const m of o.marks) push(m.x, landH(this.land, m.x, m.z) + .06, m.z, m.s, m.r || 0, m.k, m.t || 0, m.asp || 1, m.c, m.a);
@@ -4519,7 +4561,7 @@ class Scene {
     if (o.battle) for (const f of o.battle.fires) push(f.x, landH(this.land, f.x, f.z) + .1, f.z, f.r * 1.18, f.x, 6, 0, 1, [1, 1, 1], Math.min(1, (f.T - f.t) * 1.2) * .95);
     R.fxPass(C, F2, n, true);
     // models
-    R.begin(); const e = C.eye, f = C.f;
+    R.begin(C.eye); const e = C.eye, f = C.f;
     for (const d of this.dec) {
       const dx = d.x - e[0], dy = d.y - e[1], dz = d.z - e[2], al = dx * f[0] + dy * f[1] + dz * f[2];
       if (al < (d.id === 'tree' || d.id === 'pine' || d.id === 'tent' || d.id === 'pole' ? 34 : 4) && !(this.low && al > 6)) continue;
@@ -4547,6 +4589,7 @@ class Scene {
     if (o.extra) for (const q of o.extra) R.inst(q.id, q.x, q.y === undefined ? landH(this.land, q.x, q.z) : q.y, q.z, q.yaw, q.ph || 0, q.wa || 0, q.at || 0, q.gd || 0, 0, q.fl || 0, q.s || 1, q.team, q.aim || 0, q.sd, 0, q.ch || 0);
     for (let i = this.stuck.length - 1; i >= 0; i--) { const a = this.stuck[i]; a.t += dt; if (a.t > 9) { this.stuck.splice(i, 1); continue; } R.inst(a.id, a.x, a.y - Math.max(0, a.t - 8) * .8, a.z, a.yaw, .95, 0, 0, 0, 0, 0, 1.15, 0, 0, 0, 0, 0); }
     R.toonAll(C, this.lite);
+    if (C.f[1] > -.62) R.skyPass(C); // last, and only where nothing stands in front of it
     // particles in the air + thin light trails behind arrows/bolts/javelins
     this.atmosphere(dt);
     let k = 0; const A = this.arr;
@@ -4688,6 +4731,8 @@ const snd = {
   },
   /* older iPhones: a silent clip that plays in a loop does the same as "I am a player" */
   loud() { if (this.el || !/iP(hone|ad|od)/.test(navigator.userAgent)) return; const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0)); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44); const a = this.el = document.createElement('audio'); a.loop = true; a.setAttribute('playsinline', ''); a.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); const p = a.play(); if (p && p.catch) p.catch(() => { this.el = null; }); },
+  /* the sound of the field for a video of the film */
+  tap() { if (!this.ready() || !this.x.createMediaStreamDestination) return []; if (!this.out || this.out.context !== this.x) { this.out = this.x.createMediaStreamDestination(); this.end.connect(this.out); } return this.out.stream.getAudioTracks(); },
   /* sound off, or the game is out of sight: silence, and another app may play again */
   sleep() { try { if (this.el) { this.el.pause(); this.el = null; } if (this.x && this.x.state === 'running') this.x.suspend(); if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { } },
 
@@ -4878,6 +4923,13 @@ const FR = {
   "About {}": "À propos : {}",
   "Send home": "Renvoyer",
   "Close": "Fermer",
+  "Watch the film": "Voir le film",
+  "Watch again": "Revoir",
+  "Make a video": "Faire une vidéo",
+  "Share the video": "Partager la vidéo",
+  "The video is ready.": "La vidéo est prête.",
+  "Filming": "Ça tourne",
+  "The video did not work on this device. You can record your screen instead.": "La vidéo n’a pas marché sur cet appareil. Tu peux enregistrer ton écran à la place.",
   "They stay where you put them and shoot at whoever comes close.": "Ils restent là où tu les mets et tirent sur tous ceux qui approchent.",
   "Their spears are ready for horses.": "Leurs lances sont prêtes pour les chevaux.",
   "Ordered to hold its place.": "Il a l’ordre de tenir sa place.",
@@ -5868,6 +5920,62 @@ const Net = (() => {
 })();
 </script>
 <script>
+/* ================= THE FILM =================
+   After a battle you can watch it as a film. The same seed and the same orders give the same battle again, so nothing has to be stored
+   but a short list of what happened and when. The director chooses the moments from that list, cuts them together and moves the camera.
+   Times are in steps of the battle (30 per second). */
+const Film = {
+  /* what a moment is worth. The first of its kind counts most */
+  WORTH: { fallen: 100, arrive: 72, boom: 46, stomp: 40, charge: 44, brace: 52, mad: 58, flanked: 38, rout: 30, collapse: 0, salvo: 64, flames: 30, staked: 50, skill: 34, rally: 14, mess: 26, cartlost: 60, wreck: 40, crash: 34 },
+  DART: ['arrow', 'bolt', 'jav', 'stone', 'pebble', 'ball', 'rkt', 'pot'],
+  /* one line of the list, or nothing */
+  note(e, B) {
+    if (e.k === 'shoot') return { t: B.tick, k: 'shoot', x: e.x, z: e.z, kind: e.kind };
+    if (e.k === 'hit' || e.k === 'block') return Film.DART.includes(e.kind) || e.shot ? null : { t: B.tick, k: 'melee', x: e.x, z: e.z };
+    if (e.k === 'dead') return { t: B.tick, k: 'dead', x: e.x, z: e.z };
+    if (Film.WORTH[e.k] === undefined) return null; const s = e.s; return { t: B.tick, k: e.k, x: e.x === undefined ? s ? s.cx : 0 : e.x, z: e.z === undefined ? s ? s.cz : 0 : e.z, id: s ? s.id : -1, side: e.side === undefined ? s ? s.side : 0 : e.side, n: e.n || 0, big: s && s.u.charge > 60 ? 1 : 0 };
+  },
+  /* the list of shots. a, b: from which step to which. t: the moment itself */
+  plan(log, end, me, seed) {
+    const out = [], R = rng(seed + 5), first = log.find(e => e.k === 'melee'), hit = first ? first.t : end, room = (a, b) => a >= 0 && !out.some(s => a < s.b + 14 && b > s.a - 14), put = s => { if (!room(s.a, s.b)) return false; out.push(s); return true; };
+    put({ k: 'line', a: 0, b: Math.min(50, Math.max(24, hit * .3 | 0)) });
+    if (first) put({ k: 'clash', a: hit - 20, b: hit + 34, t: hit + 4, x: first.x, z: first.z });
+    const last = Math.max(out[out.length - 1].b + 16, end - 46); out.push({ k: 'last', a: last, b: Math.max(end + 14, last + 30), t: end, x: 0, z: 0 });
+    // one arrow and one stone are followed from the bow to the ground
+    const fly = kinds => { const L = log.filter(e => e.k === 'shoot' && kinds.includes(e.kind) && e.t > 12 && e.t < end - 60); for (let i = 0; i < 14 && L.length; i++) { const e = L[R() * L.length * .7 | 0]; if (put({ k: 'fly', a: e.t, b: e.t + 58, t: e.t, x: e.x, z: e.z, kind: e.kind })) return 1; } return 0; };
+    fly(['stone', 'pot']); fly(['arrow', 'bolt', 'jav', 'pebble']);
+    // the best moments, and the thickest of the fight
+    const seen = {}, C = []; for (const e of log) { let w = Film.WORTH[e.k]; if (!w) continue; seen[e.k] = (seen[e.k] || 0) + 1; w = w / Math.sqrt(seen[e.k]) + (e.k === 'boom' ? Math.min(40, e.n * 7) : 0) + (e.big ? 22 : 0); C.push(Object.assign({}, e, { w })); }
+    const heat = {}; for (const e of log) if (e.k === 'melee' || e.k === 'dead') { const q = heat[e.t / 45 | 0] || (heat[e.t / 45 | 0] = { n: 0, x: 0, z: 0, t: (e.t / 45 | 0) * 45 + 22 }); const w = e.k === 'dead' ? 3 : 1; q.n += w; q.x += e.x * w; q.z += e.z * w; }
+    Object.values(heat).sort((a, b) => b.n - a.n).slice(0, 12).forEach((q, i) => C.push({ k: 'thick', t: q.t, x: q.x / q.n, z: q.z / q.n, w: 36 - i * 2 }));
+    C.sort((a, b) => b.w - a.w); let n = 0, th = 0; for (const e of C) { if (n >= 5) break; if (e.k === 'thick' && th > 2) continue; const pre = e.k === 'charge' || e.k === 'boom' || e.k === 'brace' ? 24 : 14; if (put(Object.assign({}, e, { a: e.t - pre, b: e.t + (e.k === 'thick' ? 40 : 30) }))) { n++; if (e.k === 'thick') th++; } }
+    out.sort((a, b) => a.a - b.a); out.push({ k: 'win', a: out[out.length - 1].b, b: out[out.length - 1].b + 125 }); let sd = 1; for (const s of out) { s.sd = sd; sd = -sd; s.me = me; s.r = R(); } return out;
+  },
+  /* how fast time runs: nearly still at the moment itself */
+  pace(s, tick) {
+    if (s.k === 'line') return .5; if (s.k === 'win') return .95; if (s.k === 'fly') return tick - s.a < 5 ? .3 : .52; if (s.k === 'thick') return .55; const d = Math.abs(tick - s.t), k = s.k === 'last' ? 16 : 11; return .17 + .83 * Math.pow(clamp(d / k, 0, 1), 1.4);
+  },
+  /* where the camera stands. u: 0 to 1 through the shot. m: what it remembers during this shot */
+  look(s, u, B, m, w, dt) {
+    const f = s.me ? Math.PI : 0, z1 = s.me ? -1 : 1, go = (x, y, z, yaw, pitch, d) => ({ x, y, z, yaw, pitch, d: d * (w ? .8 : 1) }), soft = (x, z, k) => { if (m.x === undefined) { m.x = x; m.z = z; } const q = 1 - Math.exp(-dt * k); m.x += (x - m.x) * q; m.z += (z - m.z) * q; }, e = ease(u);
+    if (s.k === 'line') { const L = B.sq.filter(q => q.side === s.me && q.n), r = Math.min(...L.map(q => q.r)), F = L.filter(q => q.r <= r + (L.length > 3 ? 0 : 3)), x0 = Math.min(...F.map(q => q.cx)), x1 = Math.max(...F.map(q => q.cx)), z = F.reduce((a, q) => a + q.cz, 0) / F.length; return go(x0 + (x1 - x0) * (.12 + .7 * e), 1.9, z, f + Math.PI - s.sd * (.62 - .3 * e), .1 + .05 * e, 17 + 3 * e); }
+    if (s.k === 'fly') {
+      if (!m.p) m.p = B.pr.filter(p => p.k === s.kind && Math.abs(p.x0 - s.x) + Math.abs(p.z0 - s.z) < 2.5).sort((a, b) => a.t - b.t)[0]; const p = m.p; if (!p) return go(s.x, 2, s.z, f + .5, .2, 20);
+      const t = clamp(p.t / p.T, 0, 1), big = s.kind === 'stone', y = p.y0 + (p.y1 - p.y0) * t + p.arc * 4 * t * (1 - t) * .55; if (t >= 1 || !B.pr.includes(p)) m.out = (m.out || 0) + dt; const k = m.out ? 1 : t, after = Math.min(1, (m.out || 0) * 1.1);
+      return go(p.x0 + (p.x1 - p.x0) * k, (m.out ? p.y1 + 1 : y) + .2, p.z0 + (p.z1 - p.z0) * k, Math.atan2(p.x0 - p.x1, p.z0 - p.z1) + s.sd * (.22 + after * .3), .1 + .2 * t * t + after * .1, (big ? 15 : 9.5) + after * 15);
+    }
+    if (s.k === 'win') {
+      if (!m.q) { const S1 = B.sq.filter(q => q.n && q.side === (B.over ? B.over.win : s.me) && q.state !== 'rout' && !q.u.cargo), c = S1.find(q => q.u.cmd) || S1.sort((a, b) => b.n - a.n)[0]; m.q = c || { cx: 0, cz: 0, side: s.me, u: {} }; }
+      const q = m.q; soft(q.cx, q.cz, 3); return go(m.x, (q.u.beast ? 3.6 : q.u.horse ? 2.8 : 2) + e, m.z, (q.side ? 0 : Math.PI) + s.sd * (.75 - 1.15 * e), .07 + .26 * e * e, (q.u.beast ? 24 : 15) + 15 * e * e);
+    }
+    if (s.k === 'last') { const D = B.men.filter(q => !q.dead && !q.out && (q.mel > 0 || q.s.state === 'rout')); if (D.length) { D.sort((a, b) => a.x - b.x); const X = D[D.length >> 1].x; D.sort((a, b) => a.z - b.z); soft(X, D[D.length >> 1].z, 1.6); } else if (m.x === undefined) soft(0, 0, 1); return go(m.x, 1.8, m.z, f + s.sd * (.95 - .5 * e), .17 + .05 * e, 25 - 5 * e); }
+    let x = s.x, z = s.z, d = 19, p = .16, q = s.id >= 0 && B.sq[s.id]; if (q && q.n && (s.k === 'rout' || s.k === 'flanked' || s.k === 'mad' || s.k === 'rally' || s.k === 'mess')) { soft(q.cx, q.cz, 4); x = m.x; z = m.z; d = 23; }
+    if (s.k === 'boom' || s.k === 'salvo' || s.k === 'flames') { d = 25; p = .24; } if (s.k === 'arrive' || s.k === 'skill') { d = 34; p = .28; } if (s.k === 'thick') { d = 21; p = .2; } if (s.k === 'fallen') d = 15; if (q && q.u.beast) d += 7;
+    return go(x, 1.8, z, f + s.sd * ((s.k === 'clash' ? 1.05 : .8) + .35 * s.r - .5 * u), p, d - 3.5 * e);
+  }
+};
+</script>
+<script>
 /* ================= GAME =================
    Screens, placing troops, orders, battle controls, adviser, result. */
 {
@@ -6341,6 +6449,7 @@ const Net = (() => {
   /* every order of a player goes through here. Online it waits for its turn, so that both phones carry it out at the same moment */
   const act = (sd, ...a) => { if (G.mode !== 'online') return carry(sd, a); if (!O || O.p !== 'fight' || O.acts.length > 10) return false; O.acts.push(a); return true; };
   const carry = (sd, [k, x, y]) => {
+    if (G.rec && G.scr === 'battle') G.rec.acts.push([G.B.tick, sd, [k, x, y]]); // for the film
     const B = G.B, s = k === 'o' || k === 'r' ? B.sq[x] : null; if ((k === 'o' || k === 'r') && (!s || s.side !== sd)) return false;
     if (k === 's') return typeof x === 'number' && typeof y === 'number' && isFinite(x) && isFinite(y) ? B.skill(sd, clamp(x, -28, 28), clamp(y, -40, 40)) : B.skill(sd); if (k === 'r') { B.release(s); return true; } if (k === 'R') { for (const q of B.sq) if (q.side === sd && q.n && !q.meet) B.release(q); return true; }
     if (k === 'o') return (ordersFor(s.t).includes(y) || ordersFor(s.t).includes('flankl') && y === 'hold') && B.order(s, y); if (k === 'f') { const ok = B.fallBack(sd); if (ok && sd === ME()) say('Fall back!'); return ok; }
@@ -6353,7 +6462,7 @@ const Net = (() => {
     html(el, `<p><span>${TX`${s.u.cmd ? cname(s.t, s.side) : name(s.t)}: new order?`}</span><button class="sq" id="chx" aria-label="${TX`Close`}">${ic('close')}</button></p><div class="ord">${can.map(k => `<button data-n="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}">${ic(k)}${ORDERS[k].name}</button>`).join('')}</div>`);
     $('chx').onclick = () => { snd.play('tap'); choose(null); }; for (const b of el.querySelectorAll('[data-n]')) b.onclick = () => { if (act(s.side, 'o', s.id, b.dataset.n)) snd.play('shout'); choose(null); };
   };
-  const start = (armies, auto, seed) => { const L = LV(), sd = G.seed = seed || (Math.random() * 1e6 | 0) + 1; G.B = new Battle(L ? Object.assign(setup(L, armies[0], 0, { seed: sd, auto }), { armies: [setup(L, armies[0], 0).armies[0], armies[1]] }) : { armies, land: G.land, seed: sd, auto }); for (const m of G.B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } G.acc = 0; G.al = 1; G.over = 0; G.slow = 0; G.paused = false; };
+  const start = (armies, auto, seed, keepRec) => { if (!keepRec) { G.rec = { acts: [], log: [], args: null }; VID = null; } const L = LV(), sd = G.seed = seed || (Math.random() * 1e6 | 0) + 1; if (!keepRec) { G.rec.args = JSON.stringify([armies, auto, sd]); G.rec.land = G.land; } G.B = new Battle(L ? Object.assign(setup(L, armies[0], 0, { seed: sd, auto }), { armies: [setup(L, armies[0], 0).armies[0], armies[1]] }) : { armies, land: G.land, seed: sd, auto }); for (const m of G.B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } G.acc = 0; G.al = 1; G.over = 0; G.slow = 0; G.paused = false; };
   const battle = () => {
     G.scr = 'battle'; choose(null); G.free = false; G.aim = -1; G.drag = null; G.path = null; show('hud'); $('tray').hidden = true; $('tip').hidden = $('gold').hidden = true; $('ttl').hidden = false; $('ttl').textContent = ''; $('snd2').hidden = false; $('fol').innerHTML = ic('aim') + `<span>${TX`Back to the fight`}</span>`; $('fbk').innerHTML = ic('fallb') + `<span>${TX`Fall back`}</span>`; const net = G.mode === 'online'; G.fbk = net ? O.set.fb : G.mode !== 'duel' && (reached() >= BACK || G.mode === 'camp' && G.lv >= BACK); $('spd').hidden = $('pau').hidden = net; $('ctl').classList.toggle('net', net); $('ctl').hidden = $('bar').hidden = false; S.texts.length = 0;
     net ? start(G.plan.map(a => ({ squads: a.slice().sort((p, q) => p.r - q.r || p.c - q.c).map(({ t, c, r, o }) => ({ t, c, r, o })) })), [false, false], O.set.seed) : start([{ squads: G.plan[0] }, { squads: G.plan[1] }], [false, G.mode !== 'duel']); G.wait = STILL ? .2 : 1.5; const c = S.goal, s = wide(); twist();
@@ -6424,10 +6533,53 @@ const Net = (() => {
     const B = G.B, win = B.over.win, duel = G.mode === 'duel', net = G.mode === 'online' && O, won = win === ME(), far = reached(), lf = B.power(0) / B.start[0], L = G.mode === 'camp' ? LEVELS[G.lv - 1] : null, st = won ? 1 + (lf >= (L && L.st ? L.st[0] : .35)) + (lf >= (L && L.st ? L.st[1] : .6)) : 0; if (L && st > (save.stars[L.n] || 0)) { save.stars[L.n] = st; keep(); }
     if (net) { O.score[win]++; phase('end'); O.go = 0; } const me = duel ? win : ME(), lost = sd => B.men.filter(m => m.side === sd && !m.u.cargo && (m.dead || m.fled || m.s.state === 'rout')).length, best = B.sq.filter(s => s.side === me && !U[s.t].cmd && !s.u.cargo).sort((a, b) => b.st.dealt / (U[b.t].cost + 60) - a.st.dealt / (U[a.t].cost + 60))[0], nx = L && won && LEVELS[L.n], soon = nx && nx.n > far ? arrivals(nx.n) : []; G.scr = 'result'; $('ctl').hidden = true;
     const brk = G.t - (G.rest || 0) > 1800; if (brk) G.rest = G.t;
-    sheet(`${brk ? `<p class="fact"><b>${TX`Half an hour of play`}</b>${TX`Rest your eyes for a moment, and look at the time. Prayer comes first.`}</p>` : ''}<div class="res ${duel ? (win ? 'lose' : 'win') : won ? 'win' : 'lose'}"><h2>${duel ? (win ? TX`Red wins` : TX`Blue wins`) : won ? TX`Victory` : TX`Defeat`}</h2>${L && won ? stars(st) : ''}</div>${net ? score() : ''}${L && won ? '<p class="sv" id="svd" role="status"></p>' : ''}${L && won && st < 3 ? `<p>${st === 1 ? TX`Save more of your army for more stars.` : TX`One more star if you lose even fewer men.`}</p>` : ''}<div class="num"><div><b>${lost(0)}</b>${TX`Blue men out of the fight`}</div><div><b>${lost(1)}</b>${TX`Red men out of the fight`}</div><div><b>${Math.round(B.over.t)} s</b>${TX`battle time`}</div></div><h3>${TX`What decided it`}</h3><ul class="why">${why(B, me).map(w => `<li class="${w.good ? 'g' : ''}">${ic(w.good ? 'ok' : 'warn')}<span>${w.text}</span></li>`).join('')}</ul>${soon.length ? `<div class="new soon">${cv(soon[0], 0, 1)}<span><b>${TX`Something new is waiting in battle ${nx.n}.`}</b> ${TEASE[soon[0]]}</span></div>` : B.drgs.some(d => d.side === win) ? (t => `<div class="new">${cv(t, win)}<span><b>${U[t].name}.</b> ${U[t].line}</span></div>`)(B.drgs.find(d => d.side === win).solo ? 'solo' : 'dragon') : best ? `<div class="new">${cv(best.t, me)}<span><b>${TX`Best squad: ${name(best.t)}.`}</b>${TX` ${best.st.kills} enemies beaten, ${best.st.lost} men lost.`}</span></div>` : ''}<div class="foot"><button class="btn ${nx ? '' : 'y'}" id="ra">${nx ? TX`Play again` : `<b>${TX`Change formation`}</b>`}</button>${nx ? `<button class="btn y" id="rn" data-first><b>${TX`Next battle`}</b></button>` : `<button class="btn" id="rm">${L ? TX`All battles` : TX`New battle`}</button>`}</div>`, { shut: null });
+    sheet(`${brk ? `<p class="fact"><b>${TX`Half an hour of play`}</b>${TX`Rest your eyes for a moment, and look at the time. Prayer comes first.`}</p>` : ''}<div class="res ${duel ? (win ? 'lose' : 'win') : won ? 'win' : 'lose'}"><h2>${duel ? (win ? TX`Red wins` : TX`Blue wins`) : won ? TX`Victory` : TX`Defeat`}</h2>${L && won ? stars(st) : ''}</div>${net ? score() : ''}${L && won ? '<p class="sv" id="svd" role="status"></p>' : ''}${L && won && st < 3 ? `<p>${st === 1 ? TX`Save more of your army for more stars.` : TX`One more star if you lose even fewer men.`}</p>` : ''}<div class="num"><div><b>${lost(0)}</b>${TX`Blue men out of the fight`}</div><div><b>${lost(1)}</b>${TX`Red men out of the fight`}</div><div><b>${Math.round(B.over.t)} s</b>${TX`battle time`}</div></div><h3>${TX`What decided it`}</h3><ul class="why">${why(B, me).map(w => `<li class="${w.good ? 'g' : ''}">${ic(w.good ? 'ok' : 'warn')}<span>${w.text}</span></li>`).join('')}</ul>${soon.length ? `<div class="new soon">${cv(soon[0], 0, 1)}<span><b>${TX`Something new is waiting in battle ${nx.n}.`}</b> ${TEASE[soon[0]]}</span></div>` : B.drgs.some(d => d.side === win) ? (t => `<div class="new">${cv(t, win)}<span><b>${U[t].name}.</b> ${U[t].line}</span></div>`)(B.drgs.find(d => d.side === win).solo ? 'solo' : 'dragon') : best ? `<div class="new">${cv(best.t, me)}<span><b>${TX`Best squad: ${name(best.t)}.`}</b>${TX` ${best.st.kills} enemies beaten, ${best.st.lost} men lost.`}</span></div>` : ''}${G.rec && G.rec.args && !STILL ? `<button class="btn wide" id="rf">${ic('play', 1)}${TX`Watch the film`}</button>` : ''}<div class="foot"><button class="btn ${nx ? '' : 'y'}" id="ra" ${nx ? '' : 'data-first'}>${nx ? TX`Play again` : `<b>${TX`Change formation`}</b>`}</button>${nx ? `<button class="btn y" id="rn" data-first><b>${TX`Next battle`}</b></button>` : `<button class="btn" id="rm">${L ? TX`All battles` : TX`New battle`}</button>`}</div>`, { shut: null });
+    if ($('rf')) $('rf').onclick = () => { snd.wake(); snd.play('tap'); filmGo(); };
     $('ra').onclick = () => { snd.play('tap'); if (duel) curtain(0); else again(); }; if ($('rn')) $('rn').onclick = () => { snd.play('tap'); level(L.n + 1); }; if ($('rm')) $('rm').onclick = () => { snd.play('tap'); L ? openList() : duel ? openDuel() : openQuick(); };
     if (net) { $('ra').innerHTML = `<b>${TX`Next battle`}</b>`; $('ra').onclick = () => { snd.play('tap'); closeSheet(); if (!O) toMenu(); else if (O.host) openRoom(); else { hall(); look2(); } }; $('rm').textContent = TX`Leave`; $('rm').onclick = () => { snd.play('tap'); closeSheet(); if (O) leave(); else toMenu(); }; return; }
     if (duel) $('ra').innerHTML = `<b>${TX`Rematch`}</b>`; saved(Save.state);
+  };
+
+  /* ---------- the film of the battle (film.js is the director) ---------- */
+  let FM = null, REC = null, VID = null;
+  const filmGo = video => {
+    const R0 = G.rec, old = FM ? FM.old : G.B, end = Math.round(old.over.t * 30), [armies, auto, seed] = JSON.parse(R0.args); $('sheet').hidden = $('veil').hidden = true; $('hud').hidden = true; $('fnd').hidden = true; $('cut').innerHTML = $('say').innerHTML = ''; clearTimeout(G.ct);
+    FM = { old, acts: R0.acts, a: 0, shots: Film.plan(R0.log, end, ME(), seed), i: 0, m: {}, acc: 0, black: 1, end, view: [G.free, G.film] }; start(armies, auto, seed, 1); G.scr = 'film'; G.free = false; G.film = {}; G.wait = 0; if (G.B.drgs.length) FM.shots = [{ k: 'all', a: 0, b: end + 130, me: ME(), sd: 1 }]; // with a guest on the field the camera tells his story by itself
+    S.stuck.length = S.parts.length = S.rings.length = S.texts.length = S.gh.length = S.sk.length = 0; S.shake = 0; S.sum = 0; const L = LV(), t = $('ftx'); FM.title = L ? TX`Battle ${L.n}` + '\n' + tr(L.name) : 'Battle Lines'; t.innerText = t.dataset.t = FM.title; t.classList.add('on'); FM.tt = 2.4; $('fsk').innerHTML = ic('close'); $('film').hidden = false; $('frc').hidden = !video; $('frc').textContent = TX`Filming`; snd.play('ready'); if (video) roll();
+  };
+  const filmEnd = () => { if (!FM) return; cutRec(1); G.B = FM.old; [G.free, G.film] = FM.view; FM = null; S.R.focus = null; S.near = 0; S.lone = null; $('film').hidden = true; if (G.scr === 'film') { G.scr = 'result'; $('hud').hidden = false; $('sheet').hidden = $('veil').hidden = false; S.texts.length = S.parts.length = 0; const c = G.B.sq.find(s => s.n && s.side === G.B.over.win); S.to({ T: [c ? c.cx : 0, 2, c ? c.cz : 0], yaw: (ME() ? Math.PI : 0) + .3, pitch: .4, d: 48, fov: .62, ox: 0, oy: .3 }, 0); } };
+  $('fsk').onclick = () => { snd.play('tap'); filmEnd(); };
+  const canFilm = () => Save.where !== 'claude' && typeof MediaRecorder === 'function' && !!HTMLCanvasElement.prototype.captureStream;
+  /* the end of the film: again, or a video of it to send to a friend */
+  const filmMenu = note => {
+    const el = $('fnd'); html(el, `${note ? `<p>${note}</p>` : ''}${VID ? `<button class="btn y" id="fsh"><b>${TX`Share the video`}</b></button>` : ''}<div class="two"><button class="btn" id="fag">${TX`Watch again`}</button>${canFilm() && !VID ? `<button class="btn" id="fvd">${TX`Make a video`}</button>` : `<button class="btn" id="fcl">${TX`Close`}</button>`}</div>`); el.hidden = false; $('frc').hidden = true;
+    $('fag').onclick = () => { snd.play('tap'); filmGo(); }; if ($('fcl')) $('fcl').onclick = () => { snd.play('tap'); filmEnd(); }; if ($('fvd')) $('fvd').onclick = () => { snd.wake(); snd.play('tap'); filmGo(1); };
+    if ($('fsh')) $('fsh').onclick = async () => { const f = VID; if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); };
+  };
+  /* both canvases, the bars and the title are drawn on a third one, and that one is recorded */
+  const roll = () => {
+    VID = null; try {
+      const p = S.w / S.h, W = p < 1 ? 720 : 1280, H = Math.min(1280, Math.round(W / p / 2) * 2), c = document.createElement('canvas'); c.width = W; c.height = H; const st = c.captureStream(30); for (const t of snd.tap()) st.addTrack(t); const type = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '', r = new MediaRecorder(st, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : {}), bits = [];
+      REC = { c, x: c.getContext('2d', { alpha: false }), r, W, H }; r.ondataavailable = e => { if (e.data && e.data.size) bits.push(e.data); }; r.onstop = () => { const drop = REC && REC.r === r ? REC.drop : r.drop; if (REC && REC.r === r) REC = null; st.getVideoTracks().forEach(t => t.stop()); if (drop) return; const m = (r.mimeType || type).split(';')[0] || 'video/mp4', b = new Blob(bits, { type: m }); if (b.size > 2e4) VID = new File([b], 'battle-lines.' + (m.includes('webm') ? 'webm' : 'mp4'), { type: m }); if (FM) filmMenu(VID ? TX`The video is ready.` : TX`The video did not work on this device. You can record your screen instead.`); }; r.onerror = () => cutRec(); r.start(1000);
+    } catch { REC = null; FM.noRec = 1; $('frc').hidden = true; }
+  };
+  const cutRec = drop => { if (!REC) return; REC.drop = REC.r.drop = drop; try { if (REC.r.state !== 'inactive') REC.r.stop(); } catch { REC = null; } };
+  const print = () => {
+    if (!REC || !FM || FM.done) return; const { x, W, H } = REC, b = Math.round(H * .095), f = Math.min(W * .09, 66); x.drawImage($('gl'), 0, 0, W, H); x.drawImage($('ov'), 0, 0, W, H); if (FM.black > 0) { x.fillStyle = `rgba(11,9,18,${Math.min(1, FM.black)})`; x.fillRect(0, 0, W, H); } x.fillStyle = '#0b0912'; x.fillRect(0, 0, W, b); x.fillRect(0, H - b, W, b); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.fillStyle = '#fff'; x.font = `400 ${b * .3}px "Dela Gothic One",sans-serif`; x.fillText('Battle Lines', W / 2, H - b / 2);
+    if (FM.tt > 0 && FM.title) { x.globalAlpha = Math.min(1, FM.tt * 3); x.font = `400 ${f}px "Dela Gothic One",sans-serif`; FM.title.split('\n').forEach((q, i) => { const y = H * .23 + i * f * 1.1, k = Math.min(1, W * .9 / (x.measureText(q).width + f * .3)); x.save(); x.translate(W / 2, y); x.scale(k, k); x.lineWidth = f * .26; x.strokeStyle = '#171326'; x.strokeText(q, 0, 0); x.fillStyle = '#fff'; x.fillText(q, 0, 0); x.restore(); }); x.globalAlpha = 1; }
+  };
+  /* one picture of the film: move time and the camera. Between two shots the battle runs on in the dark */
+  const roller = dt => {
+    const F = FM, B = G.B, one = quiet => { while (F.a < F.acts.length && F.acts[F.a][0] <= B.tick) { const [, sd, a] = F.acts[F.a++]; carry(sd, a); } for (const m of B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } B.step(DT); if (B.ev.length) { if (!quiet) { S.events(B.ev); snd.hear(B.ev); } B.ev.length = 0; } };
+    if (F.tt > 0 && (F.tt -= dt) <= 0) $('ftx').classList.remove('on'); let s = F.shots[F.i]; if (!s) return;
+    if (B.tick < s.a) { F.black = Math.min(1, F.black + dt * 9); if (F.black >= 1 || F.i === 0) { const t = performance.now(); while (B.tick < s.a && performance.now() - t < 11) one(1); if (B.tick >= s.a) { S.parts.length = S.rings.length = S.texts.length = 0; S.shake = 0; } } if (B.tick < s.a) return; }
+    F.black = Math.max(0, F.black - dt * 5); F.acc += dt * .86 * (s.k === 'all' ? 1 : Film.pace(s, B.tick + G.al)); let n = 0; while (F.acc >= DT && n++ < 4) { one(); F.acc -= DT; } if (n >= 4) F.acc = 0; G.al = clamp(F.acc / DT, 0, 1);
+    if (B.over) for (const m of B.men) if (m.side === B.over.win && !m.dead && m.s.state !== 'rout') m.ch = Math.min(1, (m.ch || 0) + dt * 1.5);
+    const u = clamp((B.tick + G.al - s.a) / (s.b - s.a), 0, 1), w = wide(); S.R.focus = s.k === 'all' ? null : [.45, s.k === 'fly' ? .13 : .16, .9];
+    if (s.k === 'all') { if (!film(B)) { const L = B.sq.filter(q => q.n), x = L.reduce((a, q) => a + q.cx, 0) / (L.length || 1), z = L.reduce((a, q) => a + q.cz, 0) / (L.length || 1); S.to({ T: [x, 1.6, z], yaw: (ME() ? Math.PI : 0) + .5 + Math.sin(u * 5) * .35, pitch: .34, d: w ? 44 : 54, fov: .7, ox: 0, oy: 0 }, 2.5); } }
+    else { const c = Film.look(s, u, B, F.m, w, dt), y0 = landH(G.land, c.x, c.z), ex = c.x + Math.sin(c.yaw) * Math.cos(c.pitch) * c.d, ez = c.z + Math.cos(c.yaw) * Math.cos(c.pitch) * c.d, lift = Math.max(0, landH(G.land, ex, ez) + 1.4 - (y0 + c.y + Math.sin(c.pitch) * c.d)); S.near = s.k === 'line' || s.k === 'win' ? .3 : s.k === 'fly' ? .34 : .5; S.to({ T: [c.x, y0 + c.y, c.z], yaw: c.yaw, pitch: Math.min(1, c.pitch + lift / c.d), d: c.d, fov: .7, ox: 0, oy: 0 }, 0); }
+    if (s.k === 'win' && !F.won && u > .16 || s.k === 'all' && !F.won && B.over) { F.won = 1; const t = $('ftx'); F.title = G.mode === 'duel' ? B.over.win ? TX`Red wins` : TX`Blue wins` : B.over.win === ME() ? TX`Victory` : TX`Defeat`; t.innerText = t.dataset.t = F.title; t.classList.add('on'); F.tt = 9; snd.play(G.mode === 'duel' || B.over.win === ME() ? 'win' : 'lose'); }
+    if (u >= 1) { if (F.i < F.shots.length - 1) { F.i++; F.m = {}; if (F.shots[F.i].a <= B.tick + 1) F.black = 0; } else if (!F.done) { F.hold = (F.hold || 0) + dt; if (F.hold > .5) { F.done = 1; if (REC) cutRec(); else filmMenu(F.noRec ? TX`The video did not work on this device. You can record your screen instead.` : ''); } } }
   };
 
   /* ---------- troop book ---------- */
@@ -6564,29 +6716,30 @@ const Net = (() => {
   /* ---------- main loop ---------- */
   let last = 0, fr = 0, ft = 0; const DT = 1 / 30;
   const loop = now => {
-    requestAnimationFrame(loop); let dt = Math.min(.06, (now - last) / 1000 || .016); last = now; if (document.hidden || !S.w) return; G.t += dt; if (G.flagT > 0) G.flagT -= dt;
+    requestAnimationFrame(loop); if (FM && G.scr !== 'film') filmEnd(); /* somebody called us away */ let dt = Math.min(.06, (now - last) / 1000 || .016); last = now; if (document.hidden || !S.w) return; G.t += dt; if (G.flagT > 0) G.flagT -= dt;
     if (G.prev) { G.pk = (G.pk || 0) + dt; if (G.pk > .045) { drawPrev(G.pk); G.pk = 0; } }
-    const full = !$('page').hidden || !$('rev').hidden; if (full) { snd.rest(); return; } const B = G.B; if (!B || S.lost) return; let extra = null;
+    const full = !$('page').hidden || !$('rev').hidden; if (full) { snd.rest(); return; } if (!G.B || S.lost) return; if (G.scr === 'film') roller(dt); const B = G.B; let extra = null;
     if (G.scr === 'deploy') { for (const s of B.sq) s.pop = Math.min(1, (s.pop || 0) + dt * 4.2); if (G.drag) { const g = S.ground(G.drag.x, G.drag.y); if (g) { const u = U[G.drag.t], yaw = G.turn ? 0 : Math.PI, n = u.men, sl = u.slots; extra = []; for (let i = 0; i < n; i++) { let a, b; if (sl) [a, b] = sl[i]; else { const [nc, sx, sz] = u.form, rows = Math.ceil(n / nc), row = i / nc | 0, ir = Math.min(nc, n - row * nc); a = (i % nc - (ir - 1) / 2) * sx; b = ((rows - 1) / 2 - row) * sz; } const k = G.turn ? 1 : -1; extra.push({ id: i && u.mate ? u.mate : u.id, x: g[0] + a * k, z: g[1] + b * k, y: landH(G.land, g[0], g[1]) + .8, yaw, team: G.turn, sd: (i * .377) % 1, s: U[i && u.mate ? u.mate : u.id].size, ph: G.t * 9, wa: .5 }); } } } G.al = 1; }
     else if (G.scr === 'battle' || G.scr === 'menu' || G.scr === 'result') {
       if (G.wait > 0) { G.wait -= dt; if (G.wait <= 0) cam(2.4); } else if (!G.paused) {
         const net = G.mode === 'online' && G.scr !== 'menu'; let k = (G.scr === 'menu' ? .8 : net ? 1 : G.speed) * .86; if (G.slow > 0) { G.slow -= dt; k = .05; } if (!net && (G.aim >= 0 || G.ord)) k = .12; G.acc += dt * k; let n = 0;
-        while (G.acc >= DT && n++ < 8) { if (net && !turn(B)) { G.acc = Math.min(G.acc, DT); break; } for (const m of B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } B.step(DT); G.acc -= DT; if (B.ev.length) { for (const e of B.ev) { if (e.k === 'skill' && G.scr === 'battle') cutIn(e.side, e.skill); if (e.big && (e.k === 'dragon' || e.k === 'blade' && e.w === 'draw') && G.scr === 'battle') terror(e.d); if (e.k === 'collapse' && G.scr === 'battle') say(e.side ? 'Red breaks!' : 'Blue breaks!'); if (e.k === 'patience' && G.scr === 'battle') say('Forward!'); if (G.scr === 'battle') news(e); } S.events(B.ev); if (G.scr === 'battle') snd.hear(B.ev); B.ev.length = 0; } }
+        while (G.acc >= DT && n++ < 8) { if (net && !turn(B)) { G.acc = Math.min(G.acc, DT); break; } for (const m of B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } B.step(DT); G.acc -= DT; if (B.ev.length) { for (const e of B.ev) { if (e.k === 'skill' && G.scr === 'battle') cutIn(e.side, e.skill); if (e.big && (e.k === 'dragon' || e.k === 'blade' && e.w === 'draw') && G.scr === 'battle') terror(e.d); if (e.k === 'collapse' && G.scr === 'battle') say(e.side ? 'Red breaks!' : 'Blue breaks!'); if (e.k === 'patience' && G.scr === 'battle') say('Forward!'); if (G.scr === 'battle') { news(e); const q = G.rec && G.rec.log.length < 6000 && Film.note(e, B); if (q) G.rec.log.push(q); } } S.events(B.ev); if (G.scr === 'battle') snd.hear(B.ev); B.ev.length = 0; } }
         if (n >= 8) G.acc = 0; G.al = clamp(G.acc / DT, 0, 1);
       }
       if (B.over) { for (const m of B.men) if (m.side === B.over.win && !m.dead && m.s.state !== 'rout') m.ch = Math.min(1, (m.ch || 0) + dt * 1.5); G.over += dt; if (G.scr === 'menu' && G.over > 3.4) demo(); if (G.scr === 'battle') { if (G.over < .1 && !G.snd) { G.snd = 1; snd.play(G.mode === 'duel' || B.over.win === ME() ? 'win' : 'lose'); } if (G.over > 2.3 && (!B.drgs.length || G.over > 9 || B.drgs.every(d => d.solo ? d.m === 'end' && d.t > 1.5 : d.m === 'lord' && d.t > 3))) { G.snd = 0; finish(); } } }
       if (G.scr === 'battle') { G.hT -= dt; if (G.hT <= 0) { hudBattle(); G.hT = .1; } if (!(G.wait > 0)) { if (B.drgs.length && film(B)) G.cT = .05; else { G.cT = (G.cT || 0) - dt; if (G.cT <= 0) { G.cT = .4; cam(B.drgs.length ? 2 : 1.3); } } } }
       if (G.scr === 'menu' && !STILL) { G.demoT += dt; S.goal.yaw = (wide() ? .5 : .24) + Math.sin(G.demoT * .12) * .22; }
     }
-    S.frame(dt, { battle: B, al: G.al, marks: marks(), over, extra, clear: G.scr === 'deploy', line: G.scr === 'menu' ? 0 : 1, hide: G.drag && G.drag.i !== undefined ? G.plan[G.turn][G.drag.i].i : -1 });
-    snd.frame(dt, B, S, { scr: G.scr, paused: G.paused, slow: !G.over && (G.slow > 0 || G.mode !== 'online' && (G.aim >= 0 || G.ord)) });
+    S.frame(dt, { battle: B, al: G.al, marks: marks(), over, extra, clear: G.scr === 'deploy', line: G.scr === 'menu' || G.scr === 'film' ? 0 : 1, hide: G.drag && G.drag.i !== undefined ? G.plan[G.turn][G.drag.i].i : -1 });
+    if (FM && FM.black > 0) { S.cx.setTransform(1, 0, 0, 1, 0, 0); S.cx.fillStyle = `rgba(11,9,18,${FM.black})`; S.cx.fillRect(0, 0, S.ov.width, S.ov.height); } print();
+    snd.frame(dt, B, S, { scr: G.scr === 'film' ? 'battle' : G.scr, paused: G.paused, slow: FM && FM.shots[FM.i] && Film.pace(FM.shots[FM.i], B.tick) < .35 || !G.over && (G.slow > 0 || G.mode !== 'online' && (G.aim >= 0 || G.ord)) });
     // slower phones get fewer pixels instead of fewer frames
     ft += dt; if (++fr === 50) { const a = ft / fr; fr = ft = 0; if (a > .027 && G.t > 4) { if (S.q > .58) { S.q *= .84; S.size(S.w, S.h); } else if (a > .034) S.lite = true; } }
   };
   /* keep the plan when a new version of the page arrives */
   const hot = window.claude && window.claude.hot; let up1 = false; const boot = d => { if (up1) return; up1 = true; if (d && d.plan && d.mode && d.mode !== 'demo' && d.mode !== 'online') { Object.assign(G, { mode: d.mode, lv: d.lv, gold: d.gold, land: d.land, look: d.look, see: d.see, fp: d.fp || 0, roster: d.mode === 'camp' ? rosterOf(LEVELS[d.lv - 1]) : d.mode === 'duel' ? troopsUpTo(PALS) : mine(), cmds: d.mode === 'camp' ? cmdsUpTo(d.lv) : d.mode === 'duel' ? cmdsUpTo(PALS) : mineC() }); G.plan = d.plan.map(a => a.map(q => Object.assign({}, q, { i: G.uid++ }))); resize(); deploy(d.turn || 0); } else { resize(); toMenu(); } requestAnimationFrame(loop); };
-  if (hot && hot.snapshot) hot.snapshot(() => G.scr === 'deploy' || G.scr === 'battle' || G.scr === 'result' ? { mode: G.mode, lv: G.lv, gold: G.gold, land: G.land, look: G.look, see: G.see, fp: G.fp, turn: G.scr === 'deploy' ? G.turn : 0, plan: G.plan } : {});
-  window.__game = G; window.__scene = S; Object.defineProperty(G, 'room', { get: () => O }); G.api = { skip: sec => { for (let i = 0; i < sec * 30 && !G.B.over; i++) { for (const m of G.B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } G.B.step(DT); if (i < sec * 30 - 12) G.B.ev.length = 0; } }, level, deploy, battle, put, move, refresh, openQuick, openDuel, openList, openBook, reveal, secret, reached, look, knows, openSave, openHome, openLoad, troop, finish, closeSheet, toMenu, choose };
+  if (hot && hot.snapshot) hot.snapshot(() => G.scr === 'deploy' || G.scr === 'battle' || G.scr === 'result' || G.scr === 'film' ? { mode: G.mode, lv: G.lv, gold: G.gold, land: G.land, look: G.look, see: G.see, fp: G.fp, turn: G.scr === 'deploy' ? G.turn : 0, plan: G.plan } : {});
+  window.__game = G; window.__scene = S; Object.defineProperty(G, 'room', { get: () => O }); G.api = { skip: sec => { for (let i = 0; i < sec * 30 && !G.B.over; i++) { for (const m of G.B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } G.B.step(DT); if (i < sec * 30 - 12) G.B.ev.length = 0; } }, level, deploy, battle, put, move, refresh, openQuick, openDuel, openList, openBook, reveal, secret, reached, look, knows, openSave, openHome, openLoad, troop, finish, filmGo, filmEnd, film: () => FM, video: () => VID, closeSheet, toMenu, choose };
   if (hot && hot.ready) { hot.ready(boot); setTimeout(() => boot(), 1500); } else boot(hot && hot.data);
   Save.on(saved, offered); Save.start(); awake(); Save.ready.then(awake);
   /* a friend's link, a room that was open a moment ago, or a visitor from the Claude version */

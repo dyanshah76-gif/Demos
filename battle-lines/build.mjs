@@ -48,7 +48,7 @@ ${r('style.css')}
 <body>
 ${r('body.html')}
 `;
-const js = ['data.js', 'sim.js', 'levels.js', 'save.js', 'ai.js', 'gl.js', 'models.js', 'scene.js', 'art.js', 'sound.js', 'fr.js', 'net.js', 'ui.js'];
+const js = ['data.js', 'sim.js', 'levels.js', 'save.js', 'ai.js', 'gl.js', 'models.js', 'scene.js', 'art.js', 'sound.js', 'fr.js', 'net.js', 'film.js', 'ui.js'];
 // Two phones can only play online when they follow exactly the same rules: this is the fingerprint of the rules.
 const VER = crypto.createHash('sha256').update(['data.js', 'sim.js', 'levels.js'].map(r).join('\n') + '|online 1').digest('hex').slice(0, 10);
 // The recordings come last: the game is already on the screen while they arrive.

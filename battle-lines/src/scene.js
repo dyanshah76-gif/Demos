@@ -283,7 +283,7 @@ class Scene {
           else if (w === 'cut') { this.flash(e.x0, e.z0, e.x1, e.z1, sd, { w: 1.15, T: .75, n: 3, c: (Math.random() - .5) * 5 }); this.shake = Math.max(this.shake, .4); }
           else if (w === 'fall') { star(e.x, e.z, e.big ? 5 : 8, 5); this.dust(e.x, e.z, 8, 1.3); this.shake = Math.max(this.shake, .5); this.ring(3, e.x, e.z, 6, [1, 1, 1], .4, .8); this.sum = (this.sum || 0) + e.n; this.texts.push({ text: '×' + this.sum, x: e.x, y: y + 4.2, z: e.z, col: 4, big: 1, t: 0 }); }
           else if (w === 'leap') { this.ring(3, e.x, e.z, 8, [1, 1, 1], .45, .9); this.dust(e.x, e.z, 22, 1.2); this.shake = Math.max(this.shake, .5); }
-          else if (w === 'dive') { this.sk.push({ a: [d.x, y + 13.5, d.z], b: [d.wx, landH(this.land, d.wx, d.wz) + .5, d.wz], t: 0, T: .6, side: sd, w: 1.5, c: 0 }); this.part(1, d.x, y + 14, d.z, 2.2, [1, 1, 1], .25, { r: .5 }); }
+          else if (w === 'dive') { this.sk.push({ a: [d.x + (d.wx > 0 ? -9 : 9), y + 13.5, d.z], /* slanting: straight down it would make a cross with his last cut */ b: [d.wx, landH(this.land, d.wx, d.wz) + .5, d.wz], t: 0, T: .6, side: sd, w: 1.5, c: 0 }); this.part(1, d.x, y + 14, d.z, 2.2, [1, 1, 1], .25, { r: .5 }); }
           else if (w === 'land') { this.shake = 1; this.ring(3, e.x, e.z, 9, [1, 1, 1], .45, 1); setTimeout(() => this.ring(3, e.x, e.z, 14, [1, .97, .88], .6, .8), 90); this.ring(4, e.x, e.z, 5, [.2, .16, .16], 14, .5); this.dust(e.x, e.z, 34, 1.4); star(e.x, e.z, 10, 8); for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 8 + Math.random() * 10; this.part(4, e.x + Math.cos(a) * 2, y + .6, e.z + Math.sin(a) * 2, .14 + Math.random() * .2, [.4, .33, .3], 1, { vx: Math.cos(a) * v * .6, vz: Math.sin(a) * v * .6, vy: 6 + Math.random() * 7, g: 18 }); } }
           else if (w === 'strike') { star(e.x, e.z, 2, 1.2); this.part(2, (e.x + d.x) / 2, y + 1.9, (e.z + d.z) / 2, 2.9, [1, 1, 1], .24, { r: d.hits & 1 ? .7 : 2.6 }); this.dust(e.x, e.z, 4, .8); this.shake = Math.max(this.shake, .2); this.sum = (this.sum || 0) + 1; if (this.sum % 5 === 0) this.texts.push({ text: '×' + this.sum, x: d.x, y: y + 5, z: d.z, col: 4, big: 1, t: 0 }); }
           else if (w === 'parry') { this.sparks(e.x, y + 1.6 + Math.random(), e.z, 3, .8); }
@@ -388,7 +388,7 @@ class Scene {
     if (R.beginPost) R.beginPost(this.lite);
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.cv.width, this.cv.height); }
     gl.clearColor(...R.env.fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-    if (C.f[1] > -.62) R.skyPass(C); R.ground(C, o.line === undefined ? 1 : o.line);
+    R.ground(C, o.line === undefined ? 1 : o.line);
     // flat marks on the grass
     let n = 0; const F2 = this.flat, push = (x, y, z, s, r, k, t, asp, c, a) => { if (n >= 480) return; const i = n++ * 12; F2[i] = x; F2[i + 1] = y; F2[i + 2] = z; F2[i + 3] = s; F2[i + 4] = r; F2[i + 5] = k; F2[i + 6] = t; F2[i + 7] = asp; F2[i + 8] = c[0]; F2[i + 9] = c[1]; F2[i + 10] = c[2]; F2[i + 11] = a; };
     if (o.marks) for (const m of o.marks) push(m.x, landH(this.land, m.x, m.z) + .06, m.z, m.s, m.r || 0, m.k, m.t || 0, m.asp || 1, m.c, m.a);
@@ -397,7 +397,7 @@ class Scene {
     if (o.battle) for (const f of o.battle.fires) push(f.x, landH(this.land, f.x, f.z) + .1, f.z, f.r * 1.18, f.x, 6, 0, 1, [1, 1, 1], Math.min(1, (f.T - f.t) * 1.2) * .95);
     R.fxPass(C, F2, n, true);
     // models
-    R.begin(); const e = C.eye, f = C.f;
+    R.begin(C.eye); const e = C.eye, f = C.f;
     for (const d of this.dec) {
       const dx = d.x - e[0], dy = d.y - e[1], dz = d.z - e[2], al = dx * f[0] + dy * f[1] + dz * f[2];
       if (al < (d.id === 'tree' || d.id === 'pine' || d.id === 'tent' || d.id === 'pole' ? 34 : 4) && !(this.low && al > 6)) continue;
@@ -425,6 +425,7 @@ class Scene {
     if (o.extra) for (const q of o.extra) R.inst(q.id, q.x, q.y === undefined ? landH(this.land, q.x, q.z) : q.y, q.z, q.yaw, q.ph || 0, q.wa || 0, q.at || 0, q.gd || 0, 0, q.fl || 0, q.s || 1, q.team, q.aim || 0, q.sd, 0, q.ch || 0);
     for (let i = this.stuck.length - 1; i >= 0; i--) { const a = this.stuck[i]; a.t += dt; if (a.t > 9) { this.stuck.splice(i, 1); continue; } R.inst(a.id, a.x, a.y - Math.max(0, a.t - 8) * .8, a.z, a.yaw, .95, 0, 0, 0, 0, 0, 1.15, 0, 0, 0, 0, 0); }
     R.toonAll(C, this.lite);
+    if (C.f[1] > -.62) R.skyPass(C); // last, and only where nothing stands in front of it
     // particles in the air + thin light trails behind arrows/bolts/javelins
     this.atmosphere(dt);
     let k = 0; const A = this.arr;
