@@ -16,7 +16,8 @@ const LOOK = {
   // 7. Ice-blue snow: crisp glacier snowfield, deep arctic sapphire sky, frosty cyan horizon, vivid cobalt-blue shadows
   snow:   { g: ['#dcebf8', '#bfd8f2', '#f7fbff', '#b4c6dc'], sky: ['#3c8ce0', '#d8f0ff', '#ffffff', '#a2bee4'], sun: [1.02, 1.04, 1.09], shade: [.50, .64, .95], L: [-.52, .72, .46], leaf: 0, snow: 1, dust: [.92, .96, 1.0], mist: [.86, .95, 1.0], mote: [.90, .97, 1.0], name: 'Snow' }
 };
-const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches; // the player's setting: never shake, never flash
+let STILL = CALM; // no moving camera and no flying dust. Only the film, which he starts himself, may move
 const ease = t => t * t * (3 - 2 * t);
 
 /* how the one-man army stands: arms forward (-) or back (+), arms out, wrists, lean, crouch, twist */
@@ -154,7 +155,7 @@ class Scene {
   to(c, speed) { if (!this.cam || speed === 0) this.cam = Object.assign({}, c, { T: c.T.slice() }); this.goal = c; this.cs = speed || 3; }
   view(dt) {
     const c = this.cam, g = this.goal, k = 1 - Math.exp(-this.cs * dt); for (let i = 0; i < 3; i++) c.T[i] += (g.T[i] - c.T[i]) * k; for (const n of ['pitch', 'd', 'fov', 'ox', 'oy']) c[n] += (g[n] - c[n]) * k; c.yaw += wrapA(g.yaw - c.yaw) * k;
-    let sx = 0, sy = 0; if (this.shake > 0 && !STILL) { this.shake = Math.max(0, this.shake - dt * 2.2); const a = this.shake * this.shake * .9; sx = Math.sin(this.t * 71) * a; sy = Math.cos(this.t * 83) * a; }
+    let sx = 0, sy = 0; if (this.shake > 0 && !CALM) { this.shake = Math.max(0, this.shake - dt * 2.2); const a = this.shake * this.shake * .9; sx = Math.sin(this.t * 71) * a; sy = Math.cos(this.t * 83) * a; }
     const f = [-Math.sin(c.yaw) * Math.cos(c.pitch), -Math.sin(c.pitch), -Math.cos(c.yaw) * Math.cos(c.pitch)], T = [c.T[0] + sx, c.T[1] + sy, c.T[2]], e = V3.sub(T, V3.mul(f, c.d)); if (e[1] < 1.2) e[1] = 1.2;
     this.R.env.fogD = Math.max(110, c.d * 1.35);
     const V = M4.look(e, T), vp = M4.mul(M4.persp(c.fov, this.w / this.h, Math.max(1, c.d * .05), 700, c.ox, c.oy), V);
@@ -289,7 +290,7 @@ class Scene {
           else if (w === 'parry') { this.sparks(e.x, y + 1.6 + Math.random(), e.z, 3, .8); }
           else if (w === 'gone') { this.part(9, e.x, y + 2, e.z, 5, [.9, .96, 1], .3, { a: .9 }); this.dust(e.x, e.z, 12, 1.1); this.shake = Math.max(this.shake, .4); }
           else if (w === 'back') { this.ring(3, e.x, e.z, 5, [1, 1, 1], .4, .8); this.dust(e.x, e.z, 8, 1); }
-          else if (w === 'sheath') { this.part(1, e.x, y + 3.2, e.z, 1.3, [1, 1, 1], .25, { r: .6 }); if (!STILL) this.white = .38; }
+          else if (w === 'sheath') { this.part(1, e.x, y + 3.2, e.z, 1.3, [1, 1, 1], .25, { r: .6 }); if (!CALM) this.white = .38; }
           break; }
         case 'blaze': this.ring(4, e.x, e.z, 3, [.13, .1, .12], 16, .62); for (let i = 0; i < 6; i++) this.flame(e.x + (Math.random() - .5) * 3, y + .6, e.z + (Math.random() - .5) * 3, .9 + Math.random() * .8); this.shake = Math.min(1, this.shake + .06); break;
         case 'wreck': for (let i = 0; i < 12; i++) this.flame(e.x + (Math.random() - .5) * 2, y + .8 + Math.random() * 1.5, e.z + (Math.random() - .5) * 2, 1 + Math.random(), { vy: 4 + Math.random() * 3 }); this.part(9, e.x, y + 2, e.z, 8, [1, .6, .2], .5, { a: .7 }); this.shake = Math.min(1, this.shake + .3); break;
