@@ -25,7 +25,7 @@ const M4 = {
 class Mesh {
   constructor() { this.v = []; this.ix = []; this.fine = 0; this.low = 0; /* low: the light twin for men far away, rounder parts get fewer corners */ /* small parts (rivets, laces, folds): only drawn when the camera is close */ this.n = 0; this.b = 0; this.p = [0, 0, 0]; this.ink = 1; this.T = null; }
   /* following shapes belong to this bone, turning around this pivot */
-  on(b, p) { p = p || [0, 0, 0]; this.b = b; this.p = this.T ? this.T.p(p) : p; return this; }
+  on(b, p) { p = p || [0, 0, 0]; this.cat = b; this.b = this.hand && this.hand[b] || b; this.p = this.T ? this.T.p(p) : p; return this; }
   /* move / turn / scale the shapes added inside fn */
   put(pos, rot, fn, sc = 1) { const old = this.T, [a, b, c] = rot || [0, 0, 0]; const rotv = v => { let [x, y, z] = v, s, k, t; s = Math.sin(a); k = Math.cos(a); t = k * y - s * z; z = s * y + k * z; y = t; s = Math.sin(c); k = Math.cos(c); t = k * x - s * y; y = s * x + k * y; x = t; s = Math.sin(b); k = Math.cos(b); t = k * x + s * z; z = -s * x + k * z; x = t; return [x, y, z]; }; this.T = { p: v => { const r = V3.add(rotv(V3.mul(v, sc)), pos); return old ? old.p(r) : r; }, d: v => { const r = rotv(v); return old ? old.d(r) : r; } }; fn(this); this.T = old; return this; }
   vert(p, n, o, c) { if (this.fine && this.low) return 0; if (this.T) { p = this.T.p(p); n = this.T.d(n); o = this.T.d(o); } const k = this.ink; this.v.push(p[0], p[1], p[2], n[0], n[1], n[2], o[0] * k, o[1] * k, o[2] * k, c, this.b, this.p[0], this.p[1], this.p[2]); return this.n++; }
@@ -76,16 +76,19 @@ const TOON_VS = `#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aO; layout(location=3) in vec2 aC; layout(location=4) in vec3 aV;
 layout(location=5) in vec4 iA; layout(location=6) in vec4 iB; layout(location=7) in vec4 iC; layout(location=8) in vec4 iD;
-uniform mat4 uVP; uniform float uT,uInk,uFogD; uniform int uPass,uAct; uniform vec3 uL; uniform vec3 uPal[${NC * 2}];
+uniform mat4 uVP; uniform float uT,uInk,uFogD; uniform int uPass,uAct; uniform vec3 uL; uniform vec3 uG0; uniform vec3 uPal[${NC * 2}];
 out vec3 vN; out vec3 vW; out vec3 vLP; flat out vec3 vC; flat out int vK; flat out int vB; out float vF; out float vAO;
 void rx(inout vec3 p,float a){float s=sin(a),c=cos(a);p=vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);}
 void ry(inout vec3 p,float a){float s=sin(a),c=cos(a);p=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);}
 void rz(inout vec3 p,float a){float s=sin(a),c=cos(a);p=vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);}
+vec2 two(float v){float a=floor(v/4096.);return vec2(a,v-a*4096.)*.0025-5.12;} // two numbers from one
 vec3 pick4(float s,vec3 a,vec3 b,vec3 c,vec3 d){return s<.3?a:s<.6?b:s<.85?c:d;}
 void main(){
   vec3 p=aP,n=aN,o=aO; int b=int(aC.y+.5),k=int(aC.x+.5);
   float ph=iB.x,wa=iB.y,at=iB.z,gd=iB.w,aim=iD.x,sd=iD.y,pan=iD.z,ch=iD.w;
-  if(uAct==100){ rx(p,iB.x);rx(n,iB.x);rx(o,iB.x); } // arrows and stones: pitch only
+  if(uAct==12){ // grass of the film: its light is that of the ground it stands on, and the wind bends the tips
+    float y2=aP.y*aP.y; p.x+=(sin(uT*2.3+iA.x*.4+iA.z*.25)*.34+sin(uT*5.1+sd*30.)*.1)*y2; p.z+=sin(uT*1.7+iA.x*.2-iA.z*.35)*.2*y2; n=vec3(0.,1.,0.); }
+  else if(uAct==100){ rx(p,iB.x);rx(n,iB.x);rx(o,iB.x); } // arrows and stones: pitch only
   else if(uAct==10){ // the dragon. ph flap, wa how strong, at pitch, gd folded, iC.x height, aim neck (1 down, -1 up), pan roll, ch legs out
     if(b==41){ float s=p.x<0.?-1.:1.,r=max(abs(p.x)-1.,0.),e=1.-gd; float an=e*(wa*(.72*sin(ph)+.1)+wa*.075*r*sin(ph-1.15)+.1-.012*r)+gd*.34,fo=gd*1.24,rr=r*(1.-.44*gd); // skin and bones bend more the further out they are
       float zz=p.z*(1.-.5*gd),q=rr*cos(fo); p=vec3(s*(min(abs(p.x),1.)+q*cos(an)),p.y+q*sin(an)+rr*.12*gd,zz-rr*sin(fo)); float nx=n.x*s,ox=o.x*s; n=vec3(s*(nx*cos(an)-n.y*sin(an)),nx*sin(an)+n.y*cos(an),n.z); o=vec3(s*(ox*cos(an)-o.y*sin(an)),ox*sin(an)+o.y*cos(an),o.z); }
@@ -94,27 +97,45 @@ void main(){
     else if(b==44||b==45){ p-=aV; float a=(1.-ch)*(b==44?1.25:1.05); rx(p,a);rx(n,a);rx(o,a); p+=aV; }
     vec3 c=vec3(0.,2.7,0.); p-=c; rx(p,at);rx(n,at);rx(o,at); rz(p,pan);rz(n,pan);rz(o,pan); p+=c; p.y+=iC.x-.34*sin(ph)*wa+.03*sin(uT*1.9)*(1.-wa);
   }
-  else if(uAct==11){ // one man, two swords. ph,wa run, at arms forward (-) or back (+), gd arms out, sd wrists, aim lean, ch crouch, pan twist, iC.x height
-    if(b==1||b==2){ p-=aV; float a=(b==1?1.:-1.)*(sin(ph)*1.1*wa)+ch*(b==1?-1.05:.95); rx(p,a);rx(n,a);rx(o,a); p+=aV; }
-    else{
-      if(b==3||b==4||b==20||b==21){
-        float s=(b==3||b==20)?-1.:1.;
-        if(b>=20){ vec3 h=vec3(.57*s,.76,.05); p-=h; rx(p,sd);rx(n,sd);rx(o,sd); p+=h; }
-        vec3 c=vec3(.4*s,1.4,0.); p-=c; float z=gd*s; rz(p,z);rz(n,z);rz(o,z); rx(p,at);rx(n,at);rx(o,at); p+=c;
-      }
-      else if(b==5){ p-=aV; float a=-aim*.55+.04*sin(uT*1.7); rx(p,a);rx(n,a);rx(o,a); p+=aV; }
-      else if(b==6){ // the ends of his scarf: they hang and wave, and fly behind him when he runs
-        float l=max(-p.z-.3,0.),sg=p.x<0.?-1.:1.; p.x+=sg*l*.1+sin(uT*4.6-l*2.1+sg)*l*.13; p.y+=sin(uT*5.3-l*2.6+sg*.8)*l*(.09+.05*wa);
-        p-=aV; float a=-(1.-wa)*(.78+.1*sin(uT*1.9))-aim*.7*wa; rx(p,a);rx(n,a);rx(o,a); p+=aV; }
-      vec3 c=vec3(0.,.84,0.); p-=c; ry(p,pan);ry(n,pan);ry(o,pan); rx(p,aim);rx(n,aim);rx(o,aim); p+=c;
+  else if(uAct==11){ // one man, two swords. Two numbers travel in each value (see pack). His knees and elbows bend, his back turns, his cloth follows late
+    vec2 w0=two(wa),A=two(at),Q=two(gd),W=two(sd),Ln=two(aim),Tw=two(pan),E=two(ch); float run=w0.x,lag=w0.y,lean=Ln.x,cr=Ln.y,tb=1.; vec3 c;
+    if(b==1||b==2){
+      float f=b==1?1.:-1.,th=f*sin(ph)*1.05*run+cr*(b==1?-1.05:.62),kn=(.22+1.3*max(0.,-f*cos(ph+.45)))*run+cr*(b==1?1.25:.6);
+      c=vec3(aV.x,.5,.02); p-=c; float a=kn*smoothstep(.64,.38,aP.y); rx(p,a);rx(n,a);rx(o,a); p+=c;
+      p-=aV; float z=-f*cr*.2; rz(p,z);rz(n,z);rz(o,z); rx(p,th);rx(n,th);rx(o,th); p+=aV; tb=.12;
+    }else if(b==3||b==4||b==20||b==21){
+      bool R=b==3||b==20; float s=R?-1.:1.,a;
+      if(b>=20){ c=vec3(.4*s,.82,.02); p-=c; a=R?W.x:W.y; rx(p,a);rx(n,a);rx(o,a); p+=c; }
+      a=-(R?E.x:E.y)*(b>=20?1.:smoothstep(1.27,1.09,aP.y)); c=vec3(.4*s,1.18,0.); p-=c; rx(p,a);rx(n,a);rx(o,a); p+=c;
+      c=vec3(.36*s,1.5,0.); p-=c; a=(R?Q.x:Q.y)*s; rz(p,a);rz(n,a);rz(o,a); a=R?A.x:A.y; rx(p,a);rx(n,a);rx(o,a); p+=c;
     }
-    p.y+=iC.x-ch*.3+.025*sin(uT*2.3)*(1.-wa);
+    else if(b==5){ c=vec3(0.,1.66,0.); p-=c; float a=-lean*.62+.02*sin(uT*1.7),y=-Tw.x*.72; rx(p,a);rx(n,a);rx(o,a); ry(p,y);ry(n,y);ry(o,y); p+=c; }
+    else if(b==6||b==9){ // scarf and hair: built straight backwards. They hang, wave, and swing out when he turns
+      float k2=b==6?1.:.55,l=max(-(aP.z-aV.z),0.),sg=aP.x<0.?-1.:1.; p.x+=sin(uT*(4.2+run*4.)-l*3.1+sg*.9)*l*.11*k2+lag*l*l*.32*k2+sg*l*.05; p.y+=sin(uT*(3.7+run*5.)-l*3.7+sg)*l*(.07+.07*run)*k2;
+      p-=aV; float a=-(1.-clamp(run,0.,1.))*(b==6?1.02:1.18)+.09*sin(uT*1.6+sg)-lean*.75*run; rx(p,a);rx(n,a);rx(o,a); p+=aV; }
+    else if(b==8){ float l=clamp(1.05-aP.y,0.,1.); p.z-=l*l*(.62*run+.1+.3*cr)+sin(uT*(3.+run*6.)+aP.x*6.-l*5.)*l*(.035+.07*run); p.x+=lag*l*l*.42+sign(aP.x)*l*l*(.1*run+.22*cr); p.y+=l*l*.22*run; tb=.2; }
+    else tb=smoothstep(.95,1.42,aP.y);
+    float a=lean*(.3+.7*tb),y=Tw.x*(.25+.75*tb),z=Tw.y*tb; if(b==1||b==2)a=0.;
+    c=vec3(0.,.98,0.); p-=c; ry(p,y);ry(n,y);ry(o,y); rz(p,z);rz(n,z);rz(o,z); rx(p,a);rx(n,a);rx(o,a); p+=c;
+    p*=vec3(.95,1.2,.95); n.y*=.85; // tall and slim
+    p.y+=iC.x-cr*.34+(.07*abs(cos(ph))-.05)*run+.012*sin(uT*2.1)*(1.-min(run,1.));
   }
   else{
+    bool hand=b>=27&&b<=30; if(hand)b=b==27?3:b==28?4:b==29?15:16; // forearms and what they hold: they also turn around the elbow
     float wu=smoothstep(0.,.26,at),st=smoothstep(.26,.4,at),rc=1.-smoothstep(.58,1.,at); if(at<=0.){wu=0.;st=0.;rc=0.;}
     bool rider=b>=14&&b<=18; int q=rider?(b==14?0:b==15?3:b==16?4:b==17?5:6):b; float bob=0.;
+    int cw=int(fract(sd*13.71)*4.); ch=clamp(ch*1.9-fract(sd*5.3)*.9,0.,1.); // what kind of winner he is, and not all at once
     vec3 pv=aV; p-=pv; float a=0.,ay=0.,az=0.; vec3 mv=vec3(0.);
-    if(q==1)a=sin(ph)*.8*wa; else if(q==2)a=-sin(ph)*.8*wa;
+    bool foot=b<=6&&uAct!=7; float fight=foot&&(uAct==0||uAct==1||uAct==2||uAct==8)?aim*(1.-min(wa,1.)):0., st1=-.42*fight+(cw==2?-1.15*ch:0.)-.3*st*rc,st2=.38*fight+(cw==2?.75*ch:0.)+.15*st*rc, t1=sin(ph)*.82*wa+st1,t2=-sin(ph)*.82*wa+st2;
+    if((q==1||q==2)&&foot){ // knees
+      float kn=q==1?1.15*max(0.,-cos(ph+.45))*wa+.12*wa+.5*fight+(cw==2?1.35*ch:0.):1.15*max(0.,cos(ph+.45))*wa+.12*wa+.3*fight+(cw==2?1.5*ch:0.);
+      vec3 kc=vec3(0.,.54-aV.y,.02); float kr=kn*smoothstep(.68,.42,aP.y); p-=kc; rx(p,kr);rx(n,kr);rx(o,kr); p+=kc; }
+    if(hand){ // elbows
+      float e=uAct==0?.2+(1.15*wu-1.5*st)*rc+.25*wa+.35*fight:uAct==3&&q==3?1.75*aim*(1.-st*rc):uAct==8?.3+(.8*wu-1.*st)*rc:(uAct==1||uAct==5)&&q==4?.25*gd:uAct==2&&q==4?.3+.3*wa:0.; if(q==4&&uAct==0)e=.15+.35*wa+.3*gd;
+      vec3 ec=vec3(q==3?-.12:.12,-.3,-.05); if(rider)ec*=.94; p-=ec; rx(p,-e);rx(n,-e);rx(o,-e); p+=ec; }
+    if(q==1)a=t1; else if(q==2)a=t2;
+    if(b==0&&foot&&aP.y<1.1){ // the skirt of the tunic goes with the legs
+      float l=clamp((1.1-aP.y)/.7,0.,1.),sk=mix(t1,t2,smoothstep(-.16,.16,aP.x))*l*.82; vec3 c0=vec3(0.,1.08,0.); p-=c0; rx(p,sk);rx(n,sk);rx(o,sk); p+=c0; p.z+=sin(uT*3.+aP.x*7.+sd*20.)*.02*l*(1.+wa*2.); }
     else if(q==3){
       if(uAct==0){a=(-1.1*wu+2.5*st)*rc;ay=(-.7*wu+1.3*st)*rc;}
       else if(uAct==1||uAct==5){a=1.42*aim+(uAct==5?.16*(1.-aim):.08*(1.-aim));mv.z=(-.45*wu+1.5*st)*rc;mv.y=.12*aim;}
@@ -138,7 +159,7 @@ void main(){
     else if(b==22)a=.18*sin(uT*1.6+sd*9.)+(uAct==6?(1.1*wu-1.5*st)*rc:0.);
     else if(b==23)ay=.22*sin(uT*2.2+sd*9.); else if(b==24)ay=-.22*sin(uT*2.2+sd*9.);
     else if(b==26){az=.035*sin(uT*1.1+sd*20.);a=.03*sin(uT*.9+sd*11.);}
-    if(q==3||q==4){float up=max(pan*(1.+.12*sin(uT*22.+sd*9.)),0.);a=mix(a,(uAct==1||uAct==5||uAct==9)&&q==3?.5*sin(uT*14.+sd*9.):-2.7,up);if(q==3&&uAct!=1&&uAct!=5&&uAct!=9)a-=2.3*ch;if((uAct==1||uAct==5||uAct==9)&&q==3)mv.y+=.5*ch;}
+    if(q==3||q==4){float up=max(pan*(1.+.12*sin(uT*22.+sd*9.)),0.);a=mix(a,(uAct==1||uAct==5||uAct==9)&&q==3?.5*sin(uT*14.+sd*9.):-2.7,up);if(q==3&&uAct!=1&&uAct!=5&&uAct!=9)a-=(cw==2?.35:cw==0?2.35+.42*sin(uT*5.+sd*40.):2.5+.15*sin(uT*3.+sd*9.))*ch; if(q==4&&cw==3&&!rider)a-=2.4*ch;if((uAct==1||uAct==5||uAct==9)&&q==3)mv.y+=.5*ch;}
     if(b==19){float w=p.x;p.z+=sin(w*2.6-uT*7.+sd*9.)*.16*min(w,1.4);p.y+=sin(w*1.9-uT*6.+sd*9.)*.07*w;n=normalize(n+vec3(-.45*cos(w*2.6-uT*7.+sd*9.),0.,0.));}
     if(a!=0.){rx(p,a);rx(n,a);rx(o,a);} if(ay!=0.){ry(p,ay);ry(n,ay);ry(o,ay);} if(az!=0.){rz(p,az);rz(n,az);rz(o,az);}
     p+=pv+mv;
@@ -147,9 +168,16 @@ void main(){
       bool leg=b==1||b==2||(b>=8&&b<=11);
       if(!leg)p.y+=horse?(.5+.5*sin(ph+.5))*.2*wa:abs(sin(ph))*.1*wa;
       if(horse&&!leg){float g=sin(ph)*.05*wa+(uAct==6?(-.2*wu+.22*st)*rc:0.);rx(p,g);}
-      if(!horse){p.y*=1.+.014*sin(uT*2.3+sd*20.)*(1.-wa);float ln=.13*wa+(.2*st-.1*wu)*rc-.12*gd;rx(p,ln);p.z+=.28*st*rc;}
+      if(!horse){p.y*=1.+.014*sin(uT*2.3+sd*20.)*(1.-wa);float ln=.13*wa+(.2*st-.1*wu)*rc-.12*gd;{ // he bends at the waist and turns his shoulders into the blow; his legs stay under him
+          float w1=leg?0.:smoothstep(1.0,1.5,b==0?aP.y:2.),tw=((uAct==0||uAct==2||uAct==8?-.62*wu+1.15*st:uAct==1?-.5*wu+.75*st:0.)*rc+(uAct==3?-.75*aim*(1.-st*rc*.4):0.)+.16*sin(ph)*wa+.22*fight)*w1; vec3 wc=vec3(0.,1.08,0.); p-=wc; if(b!=5){ry(p,tw);ry(n,tw);ry(o,tw);}else{ry(p,tw*.25);ry(n,tw*.25);ry(o,tw*.25);} float l2=(ln*1.7+.14*fight)*(leg?0.:mix(.25,1.,w1)); rx(p,l2);rx(n,l2);rx(o,l2); p+=wc; p.y-=.075*fight+.05*st*rc; } p.z+=.28*st*rc;}
       else if(rider){p.y+=.012*sin(uT*2.3+sd*20.);}
-      p.y+=abs(sin(uT*7.+sd*6.))*.42*ch;
+      if(ch>0.){ // after the victory: some shake their weapon in the air, some leap now and then, some go down on one knee to breathe, some lift both arms and turn around
+        if(cw==0)p.y+=max(0.,sin(uT*5.+sd*40.))*.07*ch;
+        else if(cw==1){float h=fract(uT*.55+sd*7.);h=h<.42?sin(h/.42*3.14159):0.;p.y+=h*.62*ch;}
+        else if(cw==2&&!horse){p.y-=.44*ch;}
+        else if(cw==3&&!horse){ry(p,(.7*sin(uT*1.3+sd*20.))*ch);ry(n,(.7*sin(uT*1.3+sd*20.))*ch);p.y+=.05*abs(sin(uT*4.+sd*9.))*ch;}
+        else p.y+=.08*abs(sin(uT*4.+sd*9.))*ch;
+      }
     }
     float d=iC.x; if(d>0.){float f=min(d*2.6,1.);f=f*f*(3.-2.*f);if(horse){rz(p,1.45*f);rz(n,1.45*f);rz(o,1.45*f);p.y+=.55*f;}else{rx(p,-1.5*f);rx(n,-1.5*f);rx(o,-1.5*f);p.y+=sin(f*3.14)*.5+.28*f;}p*=1.-smoothstep(.72,1.,d);}
   }
@@ -160,11 +188,11 @@ void main(){
   if(uAct!=100&&!farHill){
     ao*=mix(.65,1.,smoothstep(-.04,.55,max(p.y,0.))); // darker near feet and ground base
     if(b==0){
-      float armpit=smoothstep(.24,.44,abs(aP.x))*smoothstep(.60,.96,aP.y)*smoothstep(1.26,1.02,aP.y);
+      float armpit=smoothstep(.18,.32,abs(aP.x))*smoothstep(1.05,1.4,aP.y)*smoothstep(1.78,1.55,aP.y);
       ao*=1.-armpit*.24; // under arms / shoulders
-      float shSide=smoothstep(.08,.36,aP.x)*smoothstep(-.05,.32,aP.z)*smoothstep(.50,.96,aP.y);
+      float shSide=smoothstep(.08,.36,aP.x)*smoothstep(-.05,.2,aP.z)*smoothstep(.8,1.3,aP.y);
       ao*=1.-shSide*.16; // behind shield
-      ao*=mix(.84,1.,smoothstep(1.28,1.06,aP.y)); // under helmet collar on upper shoulders
+      ao*=mix(.84,1.,smoothstep(1.9,1.72,aP.y)); // under helmet collar on upper shoulders
     }
     else if(b==14){
       float armpit=smoothstep(.26,.46,abs(aP.x))*smoothstep(-.35,.35,aN.y);
@@ -186,7 +214,7 @@ void main(){
       if(b==4||b==16)ao*=mix(.78,1.,smoothstep(-.35,.20,aN.z)); // inner side of shield
     }
     else if(b==1||b==2){
-      ao*=mix(.76,1.,smoothstep(.66,.40,aP.y)); // under tunic hem on upper legs
+      ao*=mix(.76,1.,smoothstep(.74,.48,aP.y)); // under tunic hem on upper legs
     }
     else if(b==7){
       ao*=mix(.74,1.,smoothstep(-.65,.20,aN.y)); // under animal belly & saddle cloth
@@ -213,6 +241,7 @@ void main(){
   else if(k==6)col=pick4(fract(sd*3.7),vec3(.16,.13,.22),vec3(.37,.22,.14),vec3(.72,.46,.2),vec3(.13,.2,.36));
   else if(k==12)col=pick4(fract(sd*5.1),vec3(.58,.36,.22),vec3(.36,.22,.17),vec3(.82,.72,.6),vec3(.25,.21,.26));
   if(k==3||k==4||k==25)col=mix(col,uPal[tm*${NC}],k==4?.30:.20)*.90; // steel mirrors the colours of its own army
+  if(uAct==12)col=uG0*mix(.62,1.3,clamp(aP.y*1.7,0.,1.))*mix(vec3(.9,.95,.9),vec3(1.12,1.08,.86),sd);
   vC=uPass==1?mix(col*.14,tm==0?vec3(.04,.06,.20):vec3(.20,.03,.07),.68):col;
 }`;
 
@@ -957,10 +986,16 @@ precision highp float; precision highp int;
 in vec2 vU;
 uniform sampler2D uTex,uBloom,uSoft;
 uniform vec3 uFoc; // film: height of the sharp band, half its size, how strong
+uniform highp sampler2D uDep; uniform vec4 uDof,uFx; // uDof: sharp distance, strength, near, far. uFx: rush, colour edges, impact picture, sunlight
 out vec4 O;
 void main(){
-  vec3 base=texture(uTex,vU).rgb;
-  if(uFoc.z>0.)base=mix(base,texture(uSoft,vU).rgb,smoothstep(uFoc.y,uFoc.y+.30,abs(vU.y-uFoc.x))*uFoc.z);
+  vec3 base=texture(uTex,vU).rgb; vec2 cd=vU-.5;
+  if(uFx.y>0.){base.r=texture(uTex,vU+cd*uFx.y).r;base.b=texture(uTex,vU-cd*uFx.y).b;}
+  if(uFx.x>0.){vec3 s=base;for(int i=1;i<7;i++)s+=texture(uTex,vU-cd*uFx.x*float(i)*smoothstep(.12,.5,length(cd))).rgb;base=s/7.;}
+  if(uDof.y>0.){
+    float z=texture(uDep,vU).r*2.-1.; z=2.*uDof.z*uDof.w/(uDof.w+uDof.z-z*(uDof.w-uDof.z));
+    base=mix(base,texture(uSoft,vU).rgb,clamp(abs(1.-uDof.x/z)*uDof.y-.22,0.,.92));
+  }else if(uFoc.z>0.)base=mix(base,texture(uSoft,vU).rgb,smoothstep(uFoc.y,uFoc.y+.30,abs(vU.y-uFoc.x))*uFoc.z);
   vec3 glow=texture(uBloom,vU).rgb;
   /* soft glow on bright parts only */
   vec3 c=base+glow*.44*(1.-base*.32);
@@ -973,6 +1008,13 @@ void main(){
   c=mix(vec3(lum),c,1.+.13*(1.-sat*.5));
   /* gentle highlight shoulder */
   c=c/(vec3(1.)+max(c-vec3(.92),vec3(0.))*.48);
+  if(uFx.w>0.){ // the film: warm light, cool shadows, and light that comes in from above
+    float l=dot(c,vec3(.3,.59,.11)); c=mix(c,c*mix(vec3(.88,.97,1.16),vec3(1.10,1.02,.88),smoothstep(.18,.72,l)),.75*uFx.w);
+    c-=glow*.22*uFx.w; c*=mix(1.,.94,uFx.w); float ray=.5+.5*sin((vU.x*1.7+vU.y*.8)*9.); c+=vec3(1.,.9,.68)*ray*smoothstep(.35,1.,vU.y)*.035*uFx.w;
+  }
+  if(uFx.z>0.){ // one or two pictures in ink and paper, like the frame of an impact in an anime
+    float l=dot(base,vec3(.3,.59,.11)),e=length(vec2(dFdx(l),dFdy(l)))*9.; float ink=smoothstep(.40,.46,l-e*.25); if(uFx.z>1.5)ink=1.-ink; c=mix(vec3(.05,.04,.09),vec3(1.,.98,.94),ink);
+  }
   /* light dark corners */
   vec2 d=vU*2.-1.;
   float vig=1.-smoothstep(.64,1.48,length(d*vec2(1.,.90)))*.21;
@@ -1021,9 +1063,9 @@ class GLR {
     if (this.post && this.post.w === w && this.post.h === h) return this.post.ok;
     if (this.post) {
       const P = this.post;
-      for (const f of [P.msFbo, P.resFbo, P.bFbo0, P.bFbo1, P.bFbo2]) if (f) gl.deleteFramebuffer(f);
+      for (const f of [P.msFbo, P.resFbo, P.bFbo0, P.bFbo1, P.bFbo2, P.dFbo]) if (f) gl.deleteFramebuffer(f);
       for (const r of [P.msCol, P.msDS]) if (r) gl.deleteRenderbuffer(r);
-      for (const t of [P.resTex, P.bTex0, P.bTex1, P.bTex2]) if (t) gl.deleteTexture(t);
+      for (const t of [P.resTex, P.bTex0, P.bTex1, P.bTex2, P.dep]) if (t) gl.deleteTexture(t);
       this.post = null;
     }
     const mkTex = (tw, th) => {
@@ -1091,6 +1133,11 @@ class GLR {
     this._postOn = false;
     return false;
   }
+  /* the film: how far away every point is, so that only what the camera looks at is sharp. A phone that cannot do it gets a sharp band instead */
+  depth(P) {
+    const gl = this.gl; if (!P.dep) { while (gl.getError()) { if (gl.isContextLost()) return; } P.dep = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, P.dep); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH24_STENCIL8, P.w, P.h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindTexture(gl.TEXTURE_2D, null); P.dFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, P.dFbo); gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, P.dep, 0); P.fresh = 1; }
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, P.dFbo); gl.blitFramebuffer(0, 0, P.w, P.h, 0, 0, P.w, P.h, gl.DEPTH_BUFFER_BIT, gl.NEAREST); if (P.fresh) { P.fresh = 0; if (gl.getError()) this.noDep = 1; }
+  }
   /* called by scene.js at the end of frame(): resolves MSAA, applies bloom, contrast & subtle vignette */
   endPost() {
     if (!this._postOn || !this.post) return;
@@ -1099,7 +1146,7 @@ class GLR {
     if (P.msFbo) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, P.msFbo);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, P.resFbo);
-      gl.blitFramebuffer(0, 0, P.w, P.h, 0, 0, P.w, P.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.blitFramebuffer(0, 0, P.w, P.h, 0, 0, P.w, P.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); if (this.focus && !this.noDep) this.depth(P);
     }
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);
     gl.bindVertexArray(this.none);
@@ -1137,10 +1184,11 @@ class GLR {
     gl.useProgram(this.postComp.p);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P.resTex); gl.uniform1i(this.postComp.u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, P.bTex0); gl.uniform1i(this.postComp.u.uBloom, 1);
-    gl.activeTexture(gl.TEXTURE0 + 2); gl.bindTexture(gl.TEXTURE_2D, P.bTex1); gl.uniform1i(this.postComp.u.uSoft, 2); gl.uniform3f(this.postComp.u.uFoc, ...(F || [0, 0, 0]));
+    gl.activeTexture(gl.TEXTURE0 + 2); gl.bindTexture(gl.TEXTURE_2D, F ? P.bTex1 : null); gl.uniform1i(this.postComp.u.uSoft, 2); gl.uniform3f(this.postComp.u.uFoc, ...(F || [0, 0, 0]));
+    const X = F && this.cine, dep = X && P.dep && !this.noDep; gl.activeTexture(gl.TEXTURE0 + 3); gl.bindTexture(gl.TEXTURE_2D, dep ? P.dep : null); gl.uniform1i(this.postComp.u.uDep, 3); gl.uniform4f(this.postComp.u.uDof, ...(dep ? X.dof : [1, 0, 1, 2])); gl.uniform4f(this.postComp.u.uFx, ...(X ? X.fx : [0, 0, 0, 0]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0 + 2); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
     gl.enable(gl.DEPTH_TEST);
   }
   /* low: its twin with fewer corners. Both read the same list of men */
@@ -1167,8 +1215,8 @@ class GLR {
   }
   toonAll(cam, noShadow) {
     const gl = this.gl; for (const k in this.models) this.models[k].dirty = true; gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
-    if (!noShadow) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); this.toonPass(cam, 0, id => id === 'tuft' || id === 'flower' || id === 'hillfar'); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); }
-    gl.cullFace(gl.BACK); this.toonPass(cam, 2); gl.cullFace(gl.FRONT); this.toonPass(cam, 1, id => id === 'tuft' || id === 'flower' || id === 'hillfar'); gl.cullFace(gl.BACK);
+    if (!noShadow) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); this.toonPass(cam, 0, id => id === 'tuft' || id === 'flower' || id === 'hillfar' || id === 'blade'); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); }
+    gl.cullFace(gl.BACK); this.toonPass(cam, 2); gl.cullFace(gl.FRONT); this.toonPass(cam, 1, id => id === 'tuft' || id === 'flower' || id === 'hillfar' || id === 'blade'); gl.cullFace(gl.BACK);
   }
   /* list of 12 numbers per item, see FX_VS */
   fxPass(cam, arr, n, flat) {

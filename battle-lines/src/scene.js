@@ -20,8 +20,18 @@ const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches; // the play
 let STILL = CALM; // no moving camera and no flying dust. Only the film, which he starts himself, may move
 const ease = t => t * t * (3 - 2 * t);
 
-/* how the one-man army stands: arms forward (-) or back (+), arms out, wrists, lean, crouch, twist */
-const POSE = { calm: [.12, .28, -.75, 0, 0, 0], draw: [-1.25, -.5, -1.3, .12, .4, 0], ready: [.75, .75, .2, .55, .8, 0], dash: [1.15, .5, .1, .95, .1, 0], hold: [-.35, 1.25, -.1, .3, .85, 0], low: [-.5, .75, .1, .5, 1, 0], right: [-.95, .95, -.15, .28, .5, .95], left: [-.95, .95, -.15, .28, .5, -.95], both: [-1.45, .3, -.1, .5, .6, 0], wide: [-.15, 1.4, 0, .2, .6, 0], raise: [-2.5, .5, -.5, 0, .25, 0], leap: [-2.7, .35, -.6, -.15, .5, 0], drop: [-.75, .4, 0, .7, .3, 0], sheath: [.55, .35, 1.9, 0, 0, 0] };
+/* how the one-man army stands: right and left arm forward (-) or back (+), out to the side, wrists (blade forward -), elbows, then lean, crouch, twist of the back, sideways.
+   A cut has two of them: how he winds up, and where the blade ends */
+const POSE = { calm: [.12, .05, .16, .2, .4, .3, .2, .15, .03, .06, .12, 0], draw: [-1.35, -1.2, -.75, -.6, -1.3, -1.1, 1.5, 1.3, .3, .6, .5, 0], ready: [-.95, .75, .25, .85, -1.0, -.35, .75, .35, .32, .85, .55, -.08], dash: [1.15, 1.3, .3, .5, -.3, -.25, .25, .2, .95, .3, .25, .05], hold: [-1.35, 1.05, 1.0, .7, -.35, -.25, .1, .3, .42, .95, -.7, .12], low: [-.65, 1.45, .4, .95, -.95, -.2, .2, .15, .8, 1.15, .4, .1], leap: [-2.75, -2.4, .3, .65, -.8, -.4, 1.0, .8, -.3, .75, .4, 0], drop: [-1.05, -.85, .3, .45, -.15, -.2, .1, .1, .8, .15, .1, 0], sheath: [.45, .5, .3, .3, 2.3, 2.3, 1.25, 1.2, -.02, 0, .1, 0] };
+const CUTS = [ // from left above to right, the other way round, both from above, a turn with both arms wide, a low one upwards, a thrust through
+  [[-2.15, .7, -.85, .55, -1.35, -.5, 1.5, .5, .1, .35, .95, .1], [-.85, 1.15, 1.35, .7, -.25, -.3, .08, .35, .5, .7, -1.05, -.15]],
+  [[.8, -2.15, .6, -.85, -.5, -1.35, .5, 1.5, .1, .35, -.95, -.1], [1.2, -.85, .75, 1.35, -.3, -.25, .35, .08, .5, .7, 1.05, .15]],
+  [[-2.95, -2.85, .1, .15, -1.3, -1.2, 1.35, 1.3, -.28, .1, .1, 0], [-.55, -.5, .25, .3, -.35, -.35, .05, .05, .85, .9, 0, 0]],
+  [[-.9, -.9, -.6, -.6, -1.0, -1.0, 1.4, 1.4, .3, .7, .5, 0], [-.25, -.25, 1.5, 1.5, -.3, -.3, .05, .05, .18, .75, 0, 0]],
+  [[.95, -.9, .7, .3, -.4, -1.2, .3, 1.1, .75, 1.1, -.8, .15], [-2.35, 1.0, .75, .6, -.3, -.4, .15, .3, -.12, .2, .7, -.1]],
+  [[.6, -.7, .25, .4, -1.5, -.9, 1.7, .8, .25, .8, -.75, 0], [-1.55, 1.25, .08, .8, .02, -.3, 0, .2, .62, .95, .65, 0]]
+];
+const pack = (a, b) => Math.round((clamp(a, -5.1, 5.1) + 5.12) * 400) * 4096 + Math.round((clamp(b, -5.1, 5.1) + 5.12) * 400);
 class Scene {
   constructor(gl, ov) {
     this.cv = gl; this.ov = ov; this.cx = ov.getContext('2d'); this.lite = false;
@@ -158,19 +168,21 @@ class Scene {
     let sx = 0, sy = 0; if (this.shake > 0 && !CALM) { this.shake = Math.max(0, this.shake - dt * 2.2); const a = this.shake * this.shake * .9; sx = Math.sin(this.t * 71) * a; sy = Math.cos(this.t * 83) * a; }
     const f = [-Math.sin(c.yaw) * Math.cos(c.pitch), -Math.sin(c.pitch), -Math.cos(c.yaw) * Math.cos(c.pitch)], T = [c.T[0] + sx, c.T[1] + sy, c.T[2]], e = V3.sub(T, V3.mul(f, c.d)); if (e[1] < 1.2) e[1] = 1.2;
     this.R.env.fogD = Math.max(110, c.d * 1.35);
-    const V = M4.look(e, T), vp = M4.mul(M4.persp(c.fov, this.w / this.h, Math.max(1, c.d * .05), 700, c.ox, c.oy), V);
+    const V0 = M4.look(e, T), ro = c.roll || 0, V = ro ? M4.mul(new Float32Array([Math.cos(ro), Math.sin(ro), 0, 0, -Math.sin(ro), Math.cos(ro), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), V0) : V0, vp = M4.mul(M4.persp(c.fov, this.w / this.h, Math.max(1, c.d * .05), 700, c.ox, c.oy), V);
     this.C = { vp, eye: e, right: [V[0], V[4], V[8]], up: [V[1], V[5], V[9]], f, ink: (this.w < 600 ? 1.15 : 1.35) / this.h * 2 * Math.tan(c.fov / 2) };
   }
   px(x, y, z) { if (!this.C) return [-999, -999, -1]; const m = this.C.vp, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 * this.w + this.w / 2, this.h / 2 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5 * this.h, w]; }
   ground(px, py) { if (!this.C) return null; const I = M4.inv(this.C.vp), P = z => { const x = px / this.w * 2 - 1, y = 1 - py / this.h * 2, w = I[3] * x + I[7] * y + I[11] * z + I[15]; return [(I[0] * x + I[4] * y + I[8] * z + I[12]) / w, (I[1] * x + I[5] * y + I[9] * z + I[13]) / w, (I[2] * x + I[6] * y + I[10] * z + I[14]) / w]; }, a = P(-1), b = P(1), t = a[1] / (a[1] - b[1]); return t > 0 ? [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t] : null; }
 
   /* ---------- effects ---------- */
-  part(k, x, y, z, s, c, life, o = {}) { if (this.parts.length > 1280) this.parts.splice(0, 60); this.parts.push({ k, x, y, z, s, c, life, t: 0, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, g: o.g || 0, r: o.r || 0, vr: o.vr || 0, asp: o.asp || 1, a: o.a === undefined ? 1 : o.a, gr: o.gr || 0 }); }
+  part(k, x, y, z, s, c, life, o = {}) { if (this.rich && k === 0) { if (Math.random() < .4) return; s *= .5; o = Object.assign({}, o, { a: (o.a === undefined ? 1 : o.a) * .55 }); } // the camera is close: finer dust
+    if (this.parts.length > 1280) this.parts.splice(0, 60); this.parts.push({ k, x, y, z, s, c, life, t: 0, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, g: o.g || 0, r: o.r || 0, vr: o.vr || 0, asp: o.asp || 1, a: o.a === undefined ? 1 : o.a, gr: o.gr || 0 }); }
   ring(k, x, z, s, c, life, a = 1) { this.rings.push({ k, x, z, y: landH(this.land, x, z) + .08, s, c, life, t: 0, a, r: Math.random() * 6 }); }
   say(text, x, y, z, col, big) { text = tr(text); const n = this.texts.filter(q => q.t < .5 && Math.hypot(q.x - x, q.z - z) < 9).length; if (n || this.texts.length > 7) return; this.texts.push({ text, x, y, z, col, big, t: 0 }); }
   dust(x, z, n, s = 1, c) { const y = landH(this.land, x, z); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2.2; this.part(0, x + Math.cos(a) * .45, y + .32, z + Math.sin(a) * .45, (.36 + Math.random() * .48) * s, c || this.dustC || [.93, .88, .78], .52 + Math.random() * .38, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1 + Math.random() * 1.1, a: .86, gr: .68, r: Math.random() * 6.28, vr: (Math.random() - .5) * 1.4 }); } }
   /* steel-on-steel spark burst: white & orange flashes + small bright falling points */
   sparks(x, y, z, n, s = 1) {
+    if (this.rich) s *= .36;
     this.part(1, x, y, z, .72 * s, [1, .98, .92], .19, { r: Math.random() * 3.14 });
     this.part(1, x + (Math.random() - .5) * .25, y + (Math.random() - .5) * .2, z + (Math.random() - .5) * .25, .56 * s, [1, .60, .14], .23, { r: Math.random() * 3.14 });
     const pts = this.lite ? Math.min(2, n) : n;
@@ -278,15 +290,15 @@ class Scene {
         case 'dragon': { const w = e.w; if (w === 'roar') { this.shake = 1; for (let i = 0; i < 3; i++) setTimeout(() => { this.part(5, e.d.x, e.d.h + 6, e.d.z, 9 + i * 5, [1, .8, .6], .6, { a: .8 }); this.shake = Math.max(this.shake, .8 - i * .1); }, i * 190); this.ring(3, e.x, e.z, 14, [1, .9, .7], .8, .9); } else if (w === 'off' || w === 'land') { this.shake = Math.max(this.shake, .5); this.ring(3, e.x, e.z, 10, [1, .96, .85], .5, .9); this.dust(e.x, e.z, 26, 1.3); }
           else if (w === 'slam' || w === 'sweep') { const b = w === 'slam'; this.shake = 1; this.ring(3, e.x, e.z, 10, [1, .95, .8], .45, 1); setTimeout(() => this.ring(3, e.x, e.z, 15, [1, .9, .75], .6, .8), 90); if (b) this.ring(4, e.x, e.z, 5.5, [.2, .16, .16], 14, .5); for (let i = 0; i < 44; i++) { const a = Math.random() * 6.28, v = 8 + Math.random() * 14; this.part(0, e.x + Math.cos(a) * 3, y + .3, e.z + Math.sin(a) * 3, .35 + Math.random() * .6, this.dustC || [.93, .88, .78], .5 + Math.random() * .5, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1 + Math.random() * 2.4, a: .7, gr: 1.5 }); if (b && i < 16) this.part(4, e.x + Math.cos(a) * 3, y + .6, e.z + Math.sin(a) * 3, .16 + Math.random() * .22, [.4, .33, .3], 1, { vx: Math.cos(a) * v * .6, vz: Math.sin(a) * v * .6, vy: 6 + Math.random() * 7, g: 18 }); } } break; }
         case 'blade': {
-          const w = e.w, d = e.d, sd = d && d.side, star = (x, z, n, s) => { for (let i = 0; i < n; i++) this.part(1, x + (Math.random() - .5) * s, y + .8 + Math.random() * 2, z + (Math.random() - .5) * s, .6 + Math.random() * .9, [1, 1, 1], .2 + Math.random() * .12, { r: Math.random() * 3 }); for (let i = 0; i < n * .6; i++) this.part(2, x + (Math.random() - .5) * s, y + 1 + Math.random() * 1.2, z + (Math.random() - .5) * s, 1.6 + Math.random() * 1.4, [1, 1, 1], .24, { r: Math.random() * 6.28 }); };
+          const w = e.w, d = e.d, sd = d && d.side, star = (x, z, n, s) => { if (this.rich) { n = 1; s *= .5; } for (let i = 0; i < n; i++) this.part(1, x + (Math.random() - .5) * s, y + .8 + Math.random() * 2, z + (Math.random() - .5) * s, (.6 + Math.random() * .9) * (this.rich ? .5 : 1), [1, 1, 1], .2 + Math.random() * .12, { r: Math.random() * 3 }); for (let i = 0; i < n * .6; i++) this.part(2, x + (Math.random() - .5) * s, y + 1 + Math.random() * 1.2, z + (Math.random() - .5) * s, 1.6 + Math.random() * 1.4, [1, 1, 1], .24, { r: Math.random() * 6.28 }); };
           if (w === 'draw') { this.sum = 0; this.shake = Math.max(this.shake, .35); this.ring(3, e.x, e.z, 7, [1, 1, 1], .6, .7); this.dust(e.x, e.z, 14, .45); }
-          else if (w === 'dash') { this.flash(e.x, e.z, e.x1, e.z1, sd, { w: e.first ? 1.5 : 1.1, T: e.first ? .8 : .55, n: 5 }); this.dust(e.x, e.z, 16, .55); this.shake = Math.max(this.shake, .3); }
-          else if (w === 'cut') { this.flash(e.x0, e.z0, e.x1, e.z1, sd, { w: 1.15, T: .75, n: 3, c: (Math.random() - .5) * 5 }); this.shake = Math.max(this.shake, .4); }
-          else if (w === 'fall') { star(e.x, e.z, e.big ? 5 : 8, 5); this.dust(e.x, e.z, 8, 1.3); this.shake = Math.max(this.shake, .5); this.ring(3, e.x, e.z, 6, [1, 1, 1], .4, .8); this.sum = (this.sum || 0) + e.n; this.texts.push({ text: '×' + this.sum, x: e.x, y: y + 4.2, z: e.z, col: 4, big: 1, t: 0 }); }
+          else if (w === 'dash') { this.flash(e.x, e.z, e.x1, e.z1, sd, { w: e.first ? 1.5 : 1.1, T: e.first ? .8 : .55, n: this.rich ? 0 : 5 }); this.dust(e.x, e.z, 16, .55); this.shake = Math.max(this.shake, .3); }
+          else if (w === 'cut') { this.flash(e.x0, e.z0, e.x1, e.z1, sd, { w: 1.15, T: .75, n: this.rich ? 0 : 3, c: (Math.random() - .5) * 5 }); this.shake = Math.max(this.shake, .4); }
+          else if (w === 'fall') { star(e.x, e.z, e.big ? 5 : 8, 5); this.dust(e.x, e.z, 8, 1.3); this.shake = Math.max(this.shake, .5); this.ring(3, e.x, e.z, 6, [1, 1, 1], .4, .8); this.sum = (this.sum || 0) + e.n; if (!this.rich) this.texts.push({ text: '×' + this.sum, x: e.x, y: y + 4.2, z: e.z, col: 4, big: 1, t: 0 }); }
           else if (w === 'leap') { this.ring(3, e.x, e.z, 8, [1, 1, 1], .45, .9); this.dust(e.x, e.z, 22, 1.2); this.shake = Math.max(this.shake, .5); }
           else if (w === 'dive') { this.sk.push({ a: [d.x + (d.wx > 0 ? -9 : 9), y + 13.5, d.z], /* slanting: straight down it would make a cross with his last cut */ b: [d.wx, landH(this.land, d.wx, d.wz) + .5, d.wz], t: 0, T: .6, side: sd, w: 1.5, c: 0 }); this.part(1, d.x, y + 14, d.z, 2.2, [1, 1, 1], .25, { r: .5 }); }
           else if (w === 'land') { this.shake = 1; this.ring(3, e.x, e.z, 9, [1, 1, 1], .45, 1); setTimeout(() => this.ring(3, e.x, e.z, 14, [1, .97, .88], .6, .8), 90); this.ring(4, e.x, e.z, 5, [.2, .16, .16], 14, .5); this.dust(e.x, e.z, 34, 1.4); star(e.x, e.z, 10, 8); for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 8 + Math.random() * 10; this.part(4, e.x + Math.cos(a) * 2, y + .6, e.z + Math.sin(a) * 2, .14 + Math.random() * .2, [.4, .33, .3], 1, { vx: Math.cos(a) * v * .6, vz: Math.sin(a) * v * .6, vy: 6 + Math.random() * 7, g: 18 }); } }
-          else if (w === 'strike') { star(e.x, e.z, 2, 1.2); this.part(2, (e.x + d.x) / 2, y + 1.9, (e.z + d.z) / 2, 2.9, [1, 1, 1], .24, { r: d.hits & 1 ? .7 : 2.6 }); this.dust(e.x, e.z, 4, .8); this.shake = Math.max(this.shake, .2); this.sum = (this.sum || 0) + 1; if (this.sum % 5 === 0) this.texts.push({ text: '×' + this.sum, x: d.x, y: y + 5, z: d.z, col: 4, big: 1, t: 0 }); }
+          else if (w === 'strike') { star(e.x, e.z, this.rich ? 1 : 2, 1.2); if (!STILL && d.x0 !== undefined) this.flash(d.x0, d.z0, d.wx, d.wz, sd, { w: this.rich ? .3 : .5, T: this.rich ? .22 : .34, n: this.rich ? 0 : 2, c: d.hits & 1 ? 1.5 : -1.5 }); this.part(2, (e.x + d.x) / 2, y + 1.9, (e.z + d.z) / 2, this.rich ? 1.7 : 2.9, [1, 1, 1], this.rich ? .16 : .24, { r: d.hits & 1 ? .7 : 2.6 }); this.dust(e.x, e.z, 4, .8); this.shake = Math.max(this.shake, .2); this.sum = (this.sum || 0) + 1; if (this.sum % 5 === 0 && !this.rich) this.texts.push({ text: '×' + this.sum, x: d.x, y: y + 5, z: d.z, col: 4, big: 1, t: 0 }); }
           else if (w === 'parry') { this.sparks(e.x, y + 1.6 + Math.random(), e.z, 3, .8); }
           else if (w === 'gone') { this.part(9, e.x, y + 2, e.z, 5, [.9, .96, 1], .3, { a: .9 }); this.dust(e.x, e.z, 12, 1.1); this.shake = Math.max(this.shake, .4); }
           else if (w === 'back') { this.ring(3, e.x, e.z, 5, [1, 1, 1], .4, .8); this.dust(e.x, e.z, 8, 1); }
@@ -328,18 +340,37 @@ class Scene {
     }
   }
 
+  /* ---------- the film only: small things that you see when the camera is close ---------- */
+  micro(m, x, y, z, yaw, at, dt) {
+    const T = this.cam.T, q = (x - T[0]) ** 2 + (z - T[2]) ** 2; if (q > 260) return; const R = Math.random, u = m.u, sn = this.ln === 'snow', big = u.beast ? 2.2 : u.horse ? 1.5 : 1, a = Math.sin(yaw), b = Math.cos(yaw);
+    if (m.mv > 2 && R() < dt * 5 * big) { this.part(0, x - a * .3, y + .12, z - b * .3, (.16 + R() * .16) * big, this.dustC, .5 + R() * .3, { vx: -a * (1 + R()), vz: -b * (1 + R()), vy: .6 + R() * .7, a: .7, gr: 1.1, r: R() * 6 }); if (R() < .5) for (let i = 0; i < 2; i++) this.part(4, x, y + .1, z, .035 + R() * .04, sn ? [.95, .98, 1] : [.4, .32, .22], .5, { vx: -a * 2 + (R() - .5) * 2, vz: -b * 2 + (R() - .5) * 2, vy: 1.8 + R() * 2.2, g: 13 }); }
+    if (sn && R() < dt * .7) this.part(0, x + a * .6, y + 2.0 * u.size, z + b * .6, .14, [1, 1, 1], 1, { vx: a * .7, vz: b * .7, vy: .3, a: .45, gr: 1.8 }); // breath in the cold
+    if (at > .27 && at < .62) { if (!m.arcd) { m.arcd = 1; if (!u.range && !u.beast) { this.part(2, x + a * 1.05, y + 1.5 * u.size + (u.horse ? 1.1 : 0), z + b * 1.05, 1.25 * u.size, [1, .99, .95], .2, { r: (m.seed * 7 % 1 - .5) * 1.6, a: .85 }); } } } else m.arcd = 0;
+  }
+  /* real grass around the place the camera looks at. Every square metre always gets the same blades */
+  grass() {
+    const T = this.cam.T, k = this.ln === 'snow' ? .1 : this.ln === 'steppe' ? .4 : this.ln === 'autumn' ? .6 : 1, s = .72, N = 19, cx = Math.round(T[0] / s), cz = Math.round(T[2] / s), L = this.land, wet = [].concat(L.river || [], L.marsh || []);
+    for (let j = -N; j <= N; j++) for (let i = -N; i <= N; i++) { const q = i * i + j * j; if (q > N * N) continue; const X = cx + i, Z = cz + j, h = Math.sin(X * 127.1 + Z * 311.7) * 43758.5453, r = h - Math.floor(h), h2 = r * 91.7 % 1, z = (Z + h2 - .5) * s, lane = clamp(1.25 - Math.abs(z) / 13, 0, .75); if (r > k * (1 - lane)) continue; const x = (X + (r * 53.3 % 1) - .5) * s; if (wet.length && inSpot(wet, x, z)) continue; this.R.inst('blade', x, landH(L, x, z), z, r * 40, 0, 0, 0, 0, 0, 0, (.7 + h2 * .6) * Math.min(1, (1 - q / (N * N)) * 3), 0, 0, h2, 0, 0); }
+  }
+  /* lines that run to the middle of the picture, new ones every few pictures. v: how strong */
+  lines(cx, v) {
+    const w = this.w, h = this.h, R = Math.hypot(w, h) / 2, f = Math.floor((this.lf = (this.lf || 0) + 1) / 3), rn = i => { const a = Math.sin(i * 78.23 + f * 37.7) * 43758.5; return a - Math.floor(a); }; cx.fillStyle = `rgba(255,255,255,${(.62 * v).toFixed(2)})`; cx.beginPath();
+    for (let i = 0; i < 46; i++) { const a = (i + rn(i)) / 46 * 6.2832, r = R * (.66 + .3 * rn(i + 99) + .25 * (1 - v)), t = .004 + .012 * rn(i + 55); cx.moveTo(w / 2 + Math.cos(a) * r, h * .5 + Math.sin(a) * r); cx.lineTo(w / 2 + Math.cos(a - t) * R * 1.1, h * .5 + Math.sin(a - t) * R * 1.1); cx.lineTo(w / 2 + Math.cos(a + t) * R * 1.1, h * .5 + Math.sin(a + t) * R * 1.1); } cx.fill();
+  }
+
   /* ---------- draw one man ---------- */
   man(m, al, dt) {
     const u = m.u, s = m.s, R = this.R; let x = m.px + (m.x - m.px) * al, z = m.pz + (m.z - m.pz) * al, yaw = m.pyaw + wrapA(m.yaw - m.pyaw) * al; const y = landH(this.land, x, z);
-    const run = clamp(m.mv / (u.speed * .9), 0, 1.25) * (u.cargo ? .45 : 1), at = m.atk > 0 ? 1 - m.atk / .5 : 0; m.wa = (m.wa || 0) + (run - (m.wa || 0)) * Math.min(1, dt * 10);
+    const run = clamp(m.mv / (u.speed * .9), 0, 1.25) * (u.cargo ? .45 : 1), at = m.atk > 0 ? Math.max(0, 1 - m.atk / .5 - (1 - al) * .0667) : 0; if (m.lph !== m.ph) { m.oph = m.lph === undefined || Math.abs(m.ph - m.lph) > 2 ? m.ph : m.lph; m.lph = m.ph; m.lt = this.tk; } const ph = m.lt === this.tk && m.oph !== undefined ? m.oph + (m.ph - m.oph) * al : m.ph, late = (1 - al) / 30; m.wa = (m.wa || 0) + (run - (m.wa || 0)) * Math.min(1, dt * 10);
     const want = u.range && s.ammo > 0 ? (s.shoot && !s.fall ? 1 : 0) : (m.mel > 0 || s.o === 'hold' && s.nd < 15 || s.nd < 11 || m.run > 5) && s.state !== 'rout' ? 1 : 0; m.aim = (m.aim || 0) + (want - (m.aim || 0)) * Math.min(1, dt * 7);
     const pan = s.state === 'rout' ? 1 : 0; m.pan = (m.pan || 0) + (pan - (m.pan || 0)) * Math.min(1, dt * 6);
-    let d = 0; if (m.dead) { d = Math.min(1, m.dt / 1.4 + .001); const l = Math.hypot(m.fx || 0, m.fz || 0) || 1, k = Math.min(1, m.dt * 3) * (u.horse ? .4 : .9); x += (m.fx || 0) / l * k; z += (m.fz || 0) / l * k; if (!u.horse && !u.beast) yaw = Math.atan2(-(m.fx || 0), -(m.fz || 1)); }
-    let up = 0; if (m.toss && m.dead) { const q = Math.min(1, m.dt / m.toss.T); x = m.x + m.toss.x * q; z = m.z + m.toss.z * q; up = m.toss.y * 4 * q * (1 - q); yaw += q * 5; d = Math.min(d, q < 1 ? .3 + q * .1 : d); }
+    let d = 0; if (m.dead) { d = Math.min(1, Math.max(0, m.dt - late) / 1.4 + .001); const l = Math.hypot(m.fx || 0, m.fz || 0) || 1, k = Math.min(1, Math.max(0, m.dt - late) * 3) * (u.horse ? .4 : .9); x += (m.fx || 0) / l * k; z += (m.fz || 0) / l * k; if (!u.horse && !u.beast) yaw = Math.atan2(-(m.fx || 0), -(m.fz || 1)); }
+    let up = 0; if (m.toss && m.dead) { const q = clamp((m.dt - late) / m.toss.T, 0, 1); x = m.x + m.toss.x * q; z = m.z + m.toss.z * q; up = m.toss.y * 4 * q * (1 - q); yaw += q * 5; d = Math.min(d, q < 1 ? .3 + q * .1 : d); }
     const pk = s.pop === undefined || s.pop >= 1 ? 1 : s.pop <= 0 ? .01 : 1 + 1.9 * Math.pow(s.pop - 1, 3) + .9 * Math.pow(s.pop - 1, 2), hop = s.pop < 1 ? (1 - s.pop) * 2.2 : 0;
     const st = m.stun > 0 && !m.dead ? Math.sin(m.stun * 9) * .25 : 0; if (s.mess > 0 && !m.dead) yaw += Math.sin(this.t * 9 + m.seed * 9) * .5;
-    R.inst(u.id, x, y + st * st * 2 + hop + up, z, yaw, m.ph, m.wa * (m.dead ? 0 : 1), at, clamp(m.guardT * 3, 0, 1), d, clamp(m.fl, 0, 1) * .75, u.size * pk, m.side, m.aim, u.cmd || m === s.lead && u.aura ? ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[u.id] || m.seed : m.seed, m.pan, m.ch || 0);
+    R.inst(u.id, x, y + st * st * 2 + hop + up, z, yaw, ph, m.wa * (m.dead ? 0 : 1), at, clamp(m.guardT * 3, 0, 1), d, clamp(m.fl, 0, 1) * .75, u.size * pk, m.side, m.aim, u.cmd || m === s.lead && u.aura ? ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[u.id] || m.seed : m.seed, m.pan, m.ch || 0);
     if (!m.dead && m.mv > 4 && (u.horse || u.beast) && Math.random() < dt * 6) this.part(0, x, y + .25, z, .42 + Math.random() * .35, this.dustC || [.93, .88, .78], .55, { vy: .85, a: .74, gr: .85, r: Math.random() * 6 });
+    if (this.rich && !m.dead) this.micro(m, x, y, z, yaw, at, dt);
   }
 
   /* ---------- the dragon, his fire and his storm ---------- */
@@ -359,18 +390,25 @@ class Scene {
     const R = Math.random; if (!B.flames.length || STILL) return; this.heatT = this.t; for (const f of B.flames) { const k = Math.min(1, (f.T - f.t) * .7), y = landH(this.land, f.x, f.z), n = dt * (f.w ? 17 : 12) * k; if (R() < n) { const a = R() * 6.28, r = Math.sqrt(R()) * f.r * .95; this.flame(f.x + Math.cos(a) * r, y + .5 + (f.w ? R() * 1.6 : 0), f.z + Math.sin(a) * r, (.62 + R() * .75) * (.55 + .45 * k)); } if (R() < dt * 1.7) this.part(0, f.x, y + 2.2, f.z, .7 + R() * .5, [.24, .2, .25], 1.7, { vy: 2.4, vx: .7, a: .5, gr: 1.5 }); if (R() < dt * 2.4) this.part(4, f.x + (R() - .5) * 3, y + 1, f.z + (R() - .5) * 3, .06 + R() * .07, [1, .72, .25], 1.3, { vy: 3 + R() * 3, vx: (R() - .5) * 3, vz: (R() - .5) * 2 }); }
   }
   /* ---------- the one-man army ---------- */
+  hero(x, y, z, yaw, ph, run, lag, h, fl, sz, side, p) { this.R.inst('solo', x, y, z, yaw, ph, pack(run, lag), pack(p[0], p[1]), pack(p[2], p[3]), h / sz, fl, sz, side, pack(p[8], p[9]), pack(p[4], p[5]), pack(p[10], p[11]), pack(p[6], p[7])); }
   solo(d, al, dt, B) {
-    const g = k => d['_' + k] + (d[k] - d['_' + k]) * al, x = g('x'), z = g('z'), h = g('h'), yaw = d._yaw + wrapA(d.yaw - d._yaw) * al, y = landH(this.land, x, z), m = d.m;
-    const goal = m === 'draw' ? d.t < .8 ? 'draw' : 'ready' : m === 'hold' ? d.low ? 'low' : 'hold' : m === 'back' ? d.t < .3 ? 'calm' : 'sheath' : m === 'end' ? 'sheath' : m === 'duel' ? d.far && !d.cut ? 'dash' : d.cut ? ['right', 'left', 'both', 'wide'][(d.hits + 3) % 4] : ['left', 'right', 'raise', 'raise'][d.hits % 4] : m, G = POSE[goal] || POSE.calm, p = d.ps || (d.ps = POSE.calm.slice()), k = 1 - Math.exp(-dt * (m === 'back' ? 5 : m === 'draw' ? 9 : 24)); for (let i = 0; i < 6; i++) p[i] += (G[i] - p[i]) * k; d.run = (d.run || 0) + ((m === 'dash' || m === 'drop' || m === 'duel' && d.far && !d.cut ? 1 : m === 'duel' ? .5 : m === 'leap' ? .6 : 0) - (d.run || 0)) * (1 - Math.exp(-dt * (m === 'dash' ? 30 : 5)));
-    if (m !== 'gone') this.R.inst('solo', x, y, z, yaw, 1.2, d.run, p[0], p[1], h, 0, 1.3, d.side, p[3], p[2], p[5], p[4]); if (STILL) return;
-    if (m === 'draw' && d.t > .42 && !d.gl) { d.gl = 1; this.part(1, x + Math.sin(yaw) * 1.6, y + 3.6, z + Math.cos(yaw) * 1.6, 1.5, [.8, .95, 1], .34, { r: .4 }); this.part(9, x + Math.sin(yaw) * 1.6, y + 3.4, z + Math.cos(yaw) * 1.6, 3.4, [.85, .95, 1], .4, { a: .8 }); }
+    const g = k => d['_' + k] + (d[k] - d['_' + k]) * al, x = g('x'), z = g('z'), h = g('h'), yaw = d._yaw + wrapA(d.yaw - d._yaw) * al, y = landH(this.land, x, z), m = d.m, late = (1 - al) / 30; let G, sp = 24, turn = 0;
+    if (m === 'duel') { // wind up on the way, cut, and let the arms swing out: the end of one is the beginning of the next
+      const f = d.f || .5, u = clamp((d.b - late) / (d.T || 1), 0, 1), n = d.hits - (d.cut ? 1 : 0), c = CUTS[[0, 1, 4, 3, 5, 1, 0, 2, 3, 1, 4][n % 11]], spin = c === CUTS[3]; if (d.far && u < f * .55) { G = POSE.dash; sp = 30; } else if (u < f * .82) { G = c[0]; sp = 19; } else { G = c[1]; sp = u < f + .22 ? 38 : 9; }
+      if (spin) turn = -6.2832 * ease(clamp((u - f * .45) / (1 - f * .45), 0, 1));
+    } else if (m === 'draw') { G = d.t < .55 ? POSE.draw : POSE.ready; sp = d.t < .55 ? 9 : 20; } else if (m === 'back') { G = d.t < .3 ? POSE.calm : POSE.sheath; sp = 6; } else if (m === 'end') { G = POSE.sheath; sp = 5; } else if (m === 'hold') G = d.low ? POSE.low : POSE.hold; else G = POSE[m] || POSE.calm;
+    const p = d.ps || (d.ps = POSE.calm.slice()), k = 1 - Math.exp(-dt * sp); for (let i = 0; i < 12; i++) p[i] += (G[i] - p[i]) * k;
+    const sx = d.lx === undefined ? 0 : Math.hypot(x - d.lx, z - d.lz) / Math.max(dt, .001), yr = d.ly === undefined ? 0 : wrapA(yaw + turn - d.ly) / Math.max(dt, .001); d.lx = x; d.lz = z; d.ly = yaw + turn; const want = m === 'leap' || m === 'drop' ? .75 : clamp(sx / 9, 0, 1.1); d.run = (d.run || 0) + (want - (d.run || 0)) * (1 - Math.exp(-dt * 9)); d.lag = (d.lag || 0) + (clamp(-yr * .12, -1.6, 1.6) - (d.lag || 0)) * (1 - Math.exp(-dt * 7)); d.leg = (d.leg || 1.2) + dt * clamp(sx * 1.25, 0, 17); const ph = m === 'leap' || m === 'drop' ? 1.2 : d.leg;
+    if (m !== 'gone') this.hero(x, y, z, yaw + turn, ph, d.run, d.lag, h, 0, 1.36, d.side, p); if (STILL) return;
+    if (m === 'draw' && d.t > .42 && !d.gl) { d.gl = 1; this.part(1, x + Math.sin(yaw) * 1.6, y + 3.4, z + Math.cos(yaw) * 1.6, 1.3, [.8, .95, 1], .34, { r: .4 }); this.part(9, x + Math.sin(yaw) * 1.6, y + 3.2, z + Math.cos(yaw) * 1.6, 2.6, [.85, .95, 1], .4, { a: .6 }); }
+    if (d.run > .5 && h < .5 && Math.random() < dt * 26) { const a = Math.sin(yaw), b = Math.cos(yaw); this.part(0, x - a * .5, y + .15, z - b * .5, .22 + Math.random() * .25, this.dustC, .5, { vx: -a * 3 + (Math.random() - .5) * 2, vz: -b * 3 + (Math.random() - .5) * 2, vy: .9, a: .75, gr: 1.4, r: Math.random() * 6 }); }
   }
   /* where he has just been: pale shadows of him, and the light on his swords */
-  ghosts(dt) { for (let i = this.gh.length - 1; i >= 0; i--) { const q = this.gh[i]; q.t += dt; if (q.t > q.T) { this.gh.splice(i, 1); continue; } if (q.t < 0) continue; const p = POSE.dash; this.R.inst('solo', q.x, landH(this.land, q.x, q.z), q.z, q.yaw, 1.2, 1, p[0], p[1], q.h || 0, 1.3 - q.t / q.T * .4, 1.3 * (1 - q.t / q.T * .55), q.side, p[3], p[2], 0, p[4]); } }
+  ghosts(dt) { for (let i = this.gh.length - 1; i >= 0; i--) { const q = this.gh[i]; q.t += dt; if (q.t > q.T) { this.gh.splice(i, 1); continue; } if (q.t < 0) continue; this.hero(q.x, landH(this.land, q.x, q.z), q.z, q.yaw, 1.2, 1, 0, q.h || 0, 1.3 - q.t / q.T * .4, 1.36 * (1 - q.t / q.T * .55), q.side, POSE.dash); } }
   streaks(dt, cx) {
     const N = 14, S = this.sk; for (let i = S.length - 1; i >= 0; i--) {
       const q = S[i]; q.t += dt; if (q.t > q.T) { S.splice(i, 1); continue; } if (q.t < 0) continue; const k = q.t / q.T, u0 = clamp((k - .3) / .7, 0, 1), u1 = clamp(k / .16, 0, 1), f = this.h / 2 / Math.tan(this.cam.fov / 2), L = [], nx = q.b[2] - q.a[2], nz = q.a[0] - q.b[0], nl = Math.hypot(nx, nz) || 1;
-      for (let j = 0; j <= N; j++) { const u = u0 + (u1 - u0) * j / N, s = Math.sin(u * 3.14159) * q.c, p = this.px(q.a[0] + (q.b[0] - q.a[0]) * u + nx / nl * s, q.a[1] + (q.b[1] - q.a[1]) * u, q.a[2] + (q.b[2] - q.a[2]) * u + nz / nl * s); if (p[2] < 1) { L.length = 0; break; } L.push([p[0], p[1], Math.max(24, f / p[2]) * Math.pow(Math.sin(j / N * 3.14159), .7)]); } if (L.length < 3) continue;
+      for (let j = 0; j <= N; j++) { const u = u0 + (u1 - u0) * j / N, s = Math.sin(u * 3.14159) * q.c, p = this.px(q.a[0] + (q.b[0] - q.a[0]) * u + nx / nl * s, q.a[1] + (q.b[1] - q.a[1]) * u, q.a[2] + (q.b[2] - q.a[2]) * u + nz / nl * s); if (p[2] < 1) { L.length = 0; break; } L.push([p[0], p[1], (this.rich ? Math.min(30, .42 * f / p[2]) : Math.max(24, f / p[2])) * Math.pow(Math.sin(j / N * 3.14159), .7)]); } if (L.length < 3) continue;
       const A = 1 - k * k, lay = (w, c) => { cx.beginPath(); for (const sd of [1, -1]) for (let j = 0; j <= N; j++) { const a = L[sd > 0 ? j : N - j], i0 = sd > 0 ? j : N - j, b = L[Math.min(N, i0 + 1)], e = L[Math.max(0, i0 - 1)], dx = b[0] - e[0], dy = b[1] - e[1], l = Math.hypot(dx, dy) || 1, r = a[2] * w * q.w * sd, X = a[0] - dy / l * r, Y = a[1] + dx / l * r; sd > 0 && !j ? cx.moveTo(X, Y) : cx.lineTo(X, Y); } cx.closePath(); cx.fillStyle = c; cx.fill(); };
       lay(1.05, q.side ? `rgba(255,50,64,${.34 * A})` : `rgba(47,107,255,${.34 * A})`); lay(.5, q.side ? `rgba(255,180,170,${.7 * A})` : `rgba(150,205,255,${.7 * A})`); lay(.17, `rgba(255,255,255,${A})`);
     }
@@ -379,7 +417,7 @@ class Scene {
   flash(x0, z0, x1, z1, side, o = {}) { const n = o.n === undefined ? 4 : o.n, yaw = Math.atan2(x1 - x0, z1 - z0); this.sk.push({ a: [x0, landH(this.land, x0, z0) + 1.9, z0], b: [x1, landH(this.land, x1, z1) + 1.9, z1], t: -(o.wait || 0), T: o.T || .55, side, w: o.w || 1, c: o.c || 0 }); for (let i = 0; i < n; i++) { const u = (i + .6) / (n + .3); this.gh.push({ x: x0 + (x1 - x0) * u, z: z0 + (z1 - z0) * u, yaw, side, t: -u * .08, T: .2 + u * .12 }); } }
   /* the light changes while he is there: dark edges, and a red glow when something burns */
   gloomy(dt, B) {
-    const D = B && B.drgs.find(d => !d.solo), O1 = B && B.drgs.find(d => d.solo), on = D && B.t > .75 && !(B.over && D.m === 'lord' && D.t > 2.2) ? 1 : O1 && (O1.m === 'draw' || O1.m === 'gone' || O1.m === 'back' && O1.t < .85) ? 1.25 : 0; this.gloom = (this.gloom || 0) + (on - (this.gloom || 0)) * Math.min(1, dt * (O1 ? on ? 7 : 4 : on ? 2.4 : 1.2)); const q = this.gloom; if (q < .02) return; const c = this.cx, w = this.w, h = this.h, hot = this.heatT && this.t - this.heatT < .5 ? 1 : 0; this.hot = (this.hot || 0) + (hot - (this.hot || 0)) * Math.min(1, dt * 4);
+    const D = B && B.drgs.find(d => !d.solo), O1 = B && B.drgs.find(d => d.solo), on = D && B.t > .75 && !(B.over && D.m === 'lord' && D.t > 2.2) ? 1 : O1 && (O1.m === 'draw' || O1.m === 'gone' || O1.m === 'back' && O1.t < .85) ? 1.25 : 0; this.gloom = (this.gloom || 0) + (on - (this.gloom || 0)) * Math.min(1, dt * (O1 ? on ? 7 : 4 : on ? 2.4 : 1.2)); const q = this.gloom * (this.rich ? .45 : 1); if (q < .02) return; const c = this.cx, w = this.w, h = this.h, hot = this.heatT && this.t - this.heatT < .5 ? 1 : 0; this.hot = (this.hot || 0) + (hot - (this.hot || 0)) * Math.min(1, dt * 4);
     let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, `rgba(13,6,26,${.62 * q})`); g.addColorStop(.42, `rgba(20,9,30,${.3 * q})`); g.addColorStop(1, `rgba(13,6,26,${.5 * q})`); c.fillStyle = g; c.fillRect(0, 0, w, h); if (this.hot > .03) { const f = .8 + .2 * Math.sin(this.t * 17) * Math.sin(this.t * 7.3); g = c.createRadialGradient(w / 2, h * .48, 0, w / 2, h * .48, Math.max(w, h) * .62); g.addColorStop(0, `rgba(255,120,30,${.17 * this.hot * q * f})`); g.addColorStop(1, 'rgba(255,60,10,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }
   }
 
@@ -405,13 +443,14 @@ class Scene {
       if (o.clear && (d.id === 'tuft' || d.id === 'flower') && Math.abs(d.x) < 22 && Math.abs(d.z) > 12 && Math.abs(d.z) < 34) continue;
       R.inst(d.id, d.x, d.id === 'hillfar' ? -3 : d.y, d.z, d.yaw, 0, 0, 0, 0, 0, 0, d.s, d.team, 0, d.sd, 0, 0);
     }
-    const B = o.battle;
-    if (B) {
+    const B = o.battle; if (this.rich) this.grass();
+    if (B) { this.tk = B.tick;
       for (const d of B.drgs) if (d.uid === undefined || d.uid !== o.hide) d.solo ? this.solo(d, o.al === undefined ? 1 : o.al, dt, B) : this.wyrm(d, o.al === undefined ? 1 : o.al, dt, B);
       if (this.gh.length) this.ghosts(dt);
       for (const k of B.stakes) R.inst('stake', k.x, landH(this.land, k.x, k.z), k.z, k.side ? 0 : Math.PI, 0, 0, 0, 0, 0, 0, 1, k.side, 0, 0, 0, 0);
       const nr = this.near ? this.near * this.cam.d : 0;
-      for (const m of B.men) if (!m.out && m.s.uid !== o.hide && !(nr && Math.hypot(m.x - e[0], m.z - e[2]) < nr) && !(this.lone && m.side === this.lone.side && (m.x - this.lone.x) * (m.x - this.lone.x) + (m.z - this.lone.z) * (m.z - this.lone.z) < 330 && Math.hypot(m.x - e[0], m.z - e[2]) < this.cam.d + 7)) this.man(m, o.al === undefined ? 1 : o.al, dt);
+      const v = this.see, vx = v ? v[0] - e[0] : 0, vz = v ? v[1] - e[2] : 0, vl = Math.hypot(vx, vz) || 1, hid = m => { const t = m.dead && m.toss ? clamp(m.dt / m.toss.T, 0, 1) : 0, X = m.x + (t ? m.toss.x * t : 0) - e[0], Z = m.z + (t ? m.toss.z * t : 0) - e[2], a = (X * vx + Z * vz) / vl; return a > 0 && a < vl - .7 && Math.abs(X * vz - Z * vx) / vl < 1.3 + a * .07; }; // the film: nobody stands in the way
+      for (const m of B.men) if (!m.out && !(v && hid(m)) && m.s.uid !== o.hide && !(nr && Math.hypot(m.x - e[0], m.z - e[2]) < nr) && !(this.lone && m.side === this.lone.side && (m.x - this.lone.x) * (m.x - this.lone.x) + (m.z - this.lone.z) * (m.z - this.lone.z) < 330 && Math.hypot(m.x - e[0], m.z - e[2]) < this.cam.d + 7)) this.man(m, o.al === undefined ? 1 : o.al, dt);
       for (const p of B.pr) {
         const t = clamp((p.t + (o.al || 0) / 30) / p.T, 0, 1), h = q => p.y0 + (p.y1 - p.y0) * q + p.arc * 4 * q * (1 - q) * .55, x = p.x0 + (p.x1 - p.x0) * t, z = p.z0 + (p.z1 - p.z0) * t, y = h(t), t2 = Math.min(1, t + .02), y2 = h(t2), dx = (p.x1 - p.x0) * .02, dy = y2 - y, dz = (p.z1 - p.z0) * .02, l = Math.hypot(dx, dz);
         const roll = p.k === 'stone' || p.k === 'pot';
@@ -423,7 +462,7 @@ class Scene {
       if (B.flames.length) this.burning(B, dt);
       for (const f of B.fires) if (Math.random() < dt * 8) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * f.r * .9, k = Math.min(1, (f.T - f.t) * .6); this.part(0, f.x + Math.cos(a) * d, landH(this.land, f.x, f.z) + .5 + .4 * k, f.z + Math.sin(a) * d, (.55 + Math.random() * .6) * k, [.64, .64, .7], 1 + Math.random() * .5, { vy: 1.3, vx: .4, a: .6, gr: 1.2 }); if (Math.random() < .12) this.part(0, f.x, landH(this.land, f.x, f.z) + 1.6, f.z, .6, [.34, .31, .36], 1.6, { vy: 2, vx: .6, a: .5, gr: 1.6 }); }
     }
-    if (o.extra) for (const q of o.extra) R.inst(q.id, q.x, q.y === undefined ? landH(this.land, q.x, q.z) : q.y, q.z, q.yaw, q.ph || 0, q.wa || 0, q.at || 0, q.gd || 0, 0, q.fl || 0, q.s || 1, q.team, q.aim || 0, q.sd, 0, q.ch || 0);
+    if (o.extra) for (const q of o.extra) if (q.id === 'solo') this.hero(q.x, q.y === undefined ? landH(this.land, q.x, q.z) : q.y, q.z, q.yaw, q.ph || 0, .5, 0, 0, 0, q.s || 1, q.team, POSE.calm); else R.inst(q.id, q.x, q.y === undefined ? landH(this.land, q.x, q.z) : q.y, q.z, q.yaw, q.ph || 0, q.wa || 0, q.at || 0, q.gd || 0, 0, q.fl || 0, q.s || 1, q.team, q.aim || 0, q.sd, 0, q.ch || 0);
     for (let i = this.stuck.length - 1; i >= 0; i--) { const a = this.stuck[i]; a.t += dt; if (a.t > 9) { this.stuck.splice(i, 1); continue; } R.inst(a.id, a.x, a.y - Math.max(0, a.t - 8) * .8, a.z, a.yaw, .95, 0, 0, 0, 0, 0, 1.15, 0, 0, 0, 0, 0); }
     R.toonAll(C, this.lite);
     if (C.f[1] > -.62) R.skyPass(C); // last, and only where nothing stands in front of it
@@ -461,7 +500,7 @@ class Scene {
     R.fxPass(C, A, k, false);
     if (R.endPost) R.endPost();
     // labels
-    cx.setTransform(this.od, 0, 0, this.od, 0, 0); cx.clearRect(0, 0, this.w, this.h); this.gloomy(dt, B); if (this.sk.length || this.white > .01) this.streaks(dt, cx); if (this.lk.wet) this.rainfall(dt, cx); if (B && B.wind && !STILL) this.breeze(dt, cx, B.wind); if (o.over) o.over(cx, this); this.words(dt);
+    cx.setTransform(this.od, 0, 0, this.od, 0, 0); cx.clearRect(0, 0, this.w, this.h); this.gloomy(dt, B); if (this.speed > .02) this.lines(cx, Math.min(1, this.speed)); if (this.sk.length || this.white > .01) this.streaks(dt, cx); if (this.lk.wet) this.rainfall(dt, cx); if (B && B.wind && !STILL) this.breeze(dt, cx, B.wind); if (o.over) o.over(cx, this); this.words(dt);
   }
   /* rain on the glass side of the picture, and small rings where drops fall */
   rainfall(dt, cx) {
@@ -482,12 +521,12 @@ class Scene {
 
   /* ---------- small pictures of every troop for the cards ---------- */
   thumb(id, team, size = 200, o = {}) {
-    if (id === 'solo') o = Object.assign({ yaw: team ? -.4 : .4, at: -.35, gd: 1.05, seed: -.25, aim: .16, ch: .42, K: [1.5, 3.9] }, o);
+    if (id === 'solo') o = Object.assign({ yaw: team ? -.45 : .45, K: [1.18, 3.1] }, o);
     if (id === 'dragon') o = Object.assign({ yaw: team ? -.35 : .35, ph: 1.2, wa: 1, aim: -1, ch: 1 }, o);
     const gl = this.R.gl, S = size * 2; if (!this.fb || this.fs !== S) { this.fs = S; this.fb = gl.createFramebuffer(); const t = gl.createTexture(), r = gl.createRenderbuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, S, S); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, r); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, S, S); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     const u = U[id], K = o.K || ({ catapult: [1.25, 5.6], elephant: [2.95, 8.8], dragon: [5.7, 12.5], banner: [2.35, 6.2], lancer: [2.0, 6.2], scout: [1.75, 4.7], harcher: [1.85, 4.9], kaze: [2.1, 6.2], spear: [1.5, 4.2], levy: [1.35, 3.5], javelin: [1.42, 3.5], pike: [1.85, 4.5], camel: [2.15, 5.7], gunner: [1.55, 3.7], wagon: [1.75, 4.3], fire: [1.36, 3.4], surgeon: [1.36, 3.4], rocket: [1.3, 4.7], sling: [1.36, 3.5], hook: [1.75, 4.6], mantlet: [1.25, 4], staker: [1.4, 3.7], water: [1.36, 3.4] })[id] || (u && u.cmd ? [1.35, 3.4] : [1.28, 3.2]), yaw = o.yaw === undefined ? (team ? -.5 : .5) : o.yaw, y = K[0], h = K[1], d = h / 2 / Math.tan(.17), e = [0, y + d * .16, d], V = M4.look(e, [0, y, 0]), vp = M4.mul(M4.persp(.34, 1, 1, 100, 0, 0), V), old = this.R.env;
-    this.R.env = Object.assign({}, old, { t: o.t || 1.3, L: V3.norm([-.45, .75, .5]), shade: [.54, .58, .88], sun: [1.04, 1.01, .95], fogD: 900 }); this.R.begin(); this.R.inst(id, 0, 0, 0, yaw, o.ph || 0, o.wa || 0, o.at || 0, o.gd || 0, 0, 0, 1, team, o.aim === undefined ? (id === 'archer' || id === 'haru' || id === 'harcher' || id === 'crossbow' ? 1 : 0) : o.aim, ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[id] || o.seed || .31, 0, o.ch || 0); this.R.toonAll({ vp, eye: e, right: [1, 0, 0], up: [0, 1, 0], ink: .0062 }, true); this.R.env = old;
+    this.R.env = Object.assign({}, old, { t: o.t || 1.3, L: V3.norm([-.45, .75, .5]), shade: [.54, .58, .88], sun: [1.04, 1.01, .95], fogD: 900 }); this.R.begin(); if (id === 'solo') this.hero(0, 0, 0, yaw, 1.2, .3, .2, 0, 0, 1, team, POSE.ready); else this.R.inst(id, 0, 0, 0, yaw, o.ph || 0, o.wa || 0, o.at || 0, o.gd || 0, 0, 0, 1, team, o.aim === undefined ? (id === 'archer' || id === 'haru' || id === 'harcher' || id === 'crossbow' ? 1 : 0) : o.aim, ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[id] || o.seed || .31, 0, o.ch || 0); this.R.toonAll({ vp, eye: e, right: [1, 0, 0], up: [0, 1, 0], ink: .0062 }, true); this.R.env = old;
     const b = new Uint8Array(S * S * 4); gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), im = x.createImageData(S, S); for (let j = 0; j < S; j++) im.data.set(b.subarray((S - 1 - j) * S * 4, (S - j) * S * 4), j * S * 4); x.putImageData(im, 0, 0); const q = document.createElement('canvas'); q.width = q.height = size; const z = q.getContext('2d'); z.imageSmoothingQuality = 'high'; z.drawImage(c, 0, 0, size, size); return q;
   }
 }

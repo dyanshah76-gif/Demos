@@ -749,7 +749,7 @@ class Battle {
     else if (d.m === 'dash') { const k = Math.min(1, d.t / d.T); d.x = d.x0 + (d.wx - d.x0) * k; d.z = d.z0 + (d.wz - d.z0) * k; if (k === 1) go('hold'); }
     else if (d.m === 'hold') { if (d.t > d.H) this.plot(d); }
     else if (d.m === 'leap') { const k = Math.min(1, d.t / .46), e = 1 - (1 - k) * (1 - k); d.h = up * e; d.x = d.x0 + (d.wx - d.x0) * .6 * e; d.z = d.z0 + (d.wz - d.z0) * .6 * e; if (d.t > .84) { go('drop'); d.x0 = d.x; d.z0 = d.z; cry('dive'); } }
-    else if (d.m === 'drop') { const k = Math.min(1, d.t / .17); d.h = up * (1 - k * k); d.x = d.x0 + (d.wx - d.x0) * k; d.z = d.z0 + (d.wz - d.z0) * k; if (k === 1) { d.h = 0; go('hold'); d.H = .6; d.low = 1; this.burst(d, 7.2); cry('land'); } }
+    else if (d.m === 'drop') { const k = Math.min(1, d.t / .17); d.h = up * (1 - k * k); d.x = d.x0 + (d.wx - d.x0) * k; d.z = d.z0 + (d.wz - d.z0) * k; if (k === 1) { d.h = 0; go('hold'); d.H = .34; d.low = 1; this.burst(d, 7.2); cry('land'); } }
     else if (d.m === 'duel') this.duel(d, dt);
     else if (d.m === 'gone') { // he is nowhere, and everywhere
       const Q = d.Q; while (d.q < Q.length && d.t > .3 + d.Qs * d.q) { const a = d.q ? Q[d.q - 1] : [d.x0, d.z0], b = Q[d.q], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, x = (b[0] - a[0]) / l * 4, z = (b[1] - a[1]) / l * 4; cry('cut', { x0: d.q ? a[0] - x : a[0], z0: d.q ? a[1] - z : a[1], x1: b[0] + x, z1: b[1] + z, x: b[0], z: b[1] }); d.q++; }
@@ -761,7 +761,7 @@ class Battle {
     const L = this.over ? [] : this.prey(d).filter(s => s.men.some(m => !m.dead && !m.out && !m.doom)), go = m => { d.m = m; d.t = 0; d.x0 = d.x; d.z0 = d.z; }, cry = (w, o) => this.emit('blade', Object.assign({ w, d, x: d.x, z: d.z }, o)); d.low = 0; if (!L.length) { go('end'); return; }
     const n = ++d.n; // 1 one by one, 2 the jump, 3 one by one, 4 the last move
     const left = L.reduce((a, s) => a + s.men.filter(m => !m.dead && !m.out && !m.doom).length, 0); if (n === 1) d.all = left;
-    if (n === 1 || n === 3) { const goal = Math.max(2, Math.round(d.all * (n === 1 ? .66 : .34))); d.goal = goal; d.lim = n === 1 ? 8 : 8.5; d.beat = clamp(d.lim / Math.max(1, left - goal), .21, .55); d.e = null; d.hits = 0; go('duel'); return; }
+    if (n === 1 || n === 3) { const goal = Math.max(2, Math.round(d.all * (n === 1 ? .66 : .34))); d.goal = goal; d.lim = n === 1 ? 8 : 8.5; d.beat = clamp(d.lim / Math.max(1, left - goal), .21, .55); d.e = null; d.hits = 0; d.vx = d.vz = 0; go('duel'); return; }
     if (n === 2) { let b = L[0], bq = 0; for (const s of L) { let q = 0; for (const e of L) if (hyp(e.cx - s.cx, e.cz - s.cz) < 8) q += e.n; if (q > bq) { bq = q; b = s; } } d.wx = clamp(b.cx, -26, 26); d.wz = clamp(b.cz, -42, 42); d.yaw = dAtan(d.wx - d.x, d.wz - d.z); go('leap'); cry('leap'); return; }
     // the last move: he cuts all who are left, comes back, puts his swords away, and only then do they fall
     const Q = []; let x = d.x, z = d.z; while (L.length) { let b = 0, bl = 1e9; L.forEach((s, i) => { const l = hyp(s.cx - x, s.cz - z); if (l < bl) { bl = l; b = i; } }); const s = L.splice(b, 1)[0]; Q.push([s.cx, s.cz, s]); x = s.cx; z = s.cz; }
@@ -772,16 +772,19 @@ class Battle {
   duel(d, dt) {
     const cry = (w, o) => this.emit('blade', Object.assign({ w, d, x: d.x, z: d.z }, o)), ok = m => !m.dead && !m.out && !m.doom && m.s.state !== 'rout' && !m.s.u.cargo;
     for (const m of this.men) { if (m.side === d.side || !ok(m) || m.u.siege || m.u.fort) continue; const dx = d.x - m.x, dz = d.z - m.z, l = hyp(dx, dz); if (l > 6.5) continue; m.stun = Math.max(m.stun, .12); m.yaw = wrapA(m.yaw + clamp(wrapA(dAtan(dx, dz) - m.yaw), -9 * dt, 9 * dt)); if (l < 3.4 && m !== d.e && this.R() < dt * 1.6) { m.atk = .5; cry('parry', { x: (d.x + m.x) / 2, z: (d.z + m.z) / 2 }); } }
+    // He never stands still: every way leads through one man and past him, and the next one begins with the speed of the last
     if (!d.e) {
-      let e = null, q = 1e9, n = 0; for (const m of this.men) if (m.side !== d.side && ok(m)) { n++; const l = hyp(m.x - d.x, m.z - d.z) + (m.s.id === d.cs ? 0 : 3.5); if (l < q) { q = l; e = m; } }
+      const v = hyp(d.vx, d.vz); let e = null, q = 1e9, n = 0; for (const m of this.men) if (m.side !== d.side && ok(m)) { n++; const dx = m.x - d.x, dz = m.z - d.z, r = hyp(dx, dz) || .1, l = r + (m.s.id === d.cs ? 0 : 3.5) + (v > 1 ? (1 - (dx * d.vx + dz * d.vz) / (r * v)) * 1.3 : 0); if (l < q) { q = l; e = m; } }
       if (!e || d.hits > 2 && (d.t > d.lim || n <= d.goal)) { this.plot(d); return; }
-      d.beat = clamp((d.lim - d.t) / Math.max(1, n - d.goal), .21, .62); // others take some of them too: he does not hurry because of that
-      const dx = e.x - d.x, dz = e.z - d.z, l = hyp(dx, dz) || 1, w = Math.max(0, l - 1.5 - (e.u.beast || e.u.siege || e.u.fort ? 1.2 : 0)); d.e = e; d.cs = e.s.id; d.x0 = d.x; d.z0 = d.z; d.wx = d.x + dx / l * w; d.wz = d.z + dz / l * w; d.yaw = dAtan(dx, dz); d.b = 0; d.T = l > 8 ? clamp(l / 90, .12, .26) : clamp(l / 22, .06, d.beat * .55); d.far = l > 8 ? 1 : 0; e.stun = Math.max(e.stun, .6); d.cut = 0;
+      d.beat = clamp((d.lim - d.t) / Math.max(1, n - d.goal), .19, .5); // others take some of them too: he does not hurry because of that
+      const dx = e.x - d.x, dz = e.z - d.z, l = hyp(dx, dz) || 1, ux = dx / l, uz = dz / l, big = e.u.beast || e.u.siege || e.u.fort ? 1 : 0, w = d.hits & 1 ? 1 : -1, by = big ? 2.4 : .55, on = 1.5 + big; d.e = e; d.cs = e.s.id; d.x0 = d.x; d.z0 = d.z; d.wx = clamp(e.x + ux * on + uz * w * by, -29, 29); d.wz = clamp(e.z + uz * on - ux * w * by, -43, 43);
+      d.far = l > 8 ? 1 : 0; d.T = d.far ? clamp(l / 70, .15, .36) : d.beat * (1.3 - .6 * Math.min(1, d.t / d.lim)); const L = hyp(d.wx - d.x, d.wz - d.z) || 1, V = L / d.T, c = v > V * 1.8 ? V * 1.8 / v : 1; d.vx *= c; d.vz *= c; d.ux = (d.wx - d.x) / L * V; d.uz = (d.wz - d.z) / L * V; d.f = clamp((l - 1.2) / (l + on), .2, .8); d.b = 0; d.cut = 0; e.stun = Math.max(e.stun, .6);
       if (d.far) cry('dash', { x1: d.wx, z1: d.wz, first: d.hits || d.n > 1 ? 0 : 1 });
     }
-    d.b += dt; const k = Math.min(1, d.b / d.T), u = k * (2 - k); d.x = d.x0 + (d.wx - d.x0) * u; d.z = d.z0 + (d.wz - d.z0) * u;
-    if (k === 1 && !d.cut) { const m = d.e, w = d.hits++ & 1 ? 1 : -1, v = 1.6 + this.R() * 1.8, a = dSin(d.yaw), b = dCos(d.yaw), g = m.u.mass > 4 ? .3 : 1; d.cut = 1; if (!m.dead && !m.out) { this.kill(m, null, 'blade'); const x = (a * 1.3 + b * w) * v * g, z = (b * 1.3 - a * w) * v * g; m.fx = x; m.fz = z; m.toss = { x, z, y: (.5 + this.R() * .9) * g, T: .4 + this.R() * .15 }; cry('strike', { x: m.x, z: m.z }); } }
-    if (d.cut && d.b > d.T + d.beat * (1.35 - .7 * Math.min(1, d.t / d.lim)) * .6) d.e = null; // he begins calmly and gets faster
+    d.b += dt; const k = Math.min(1, d.b / d.T), k2 = k * k, k3 = k2 * k, h0 = 2 * k3 - 3 * k2 + 1, h1 = (k3 - 2 * k2 + k) * d.T, h2 = 3 * k2 - 2 * k3, h3 = (k3 - k2) * d.T, X = h0 * d.x0 + h1 * d.vx + h2 * d.wx + h3 * d.ux, Z = h0 * d.z0 + h1 * d.vz + h2 * d.wz + h3 * d.uz, mx = X - d.x, mz = Z - d.z;
+    if (mx * mx + mz * mz > 1e-6) d.yaw = wrapA(d.yaw + clamp(wrapA(dAtan(mx, mz) - d.yaw), -26 * dt, 26 * dt)); d.x = X; d.z = Z;
+    if (k >= d.f && !d.cut) { const m = d.e, w = d.hits++ & 1 ? 1 : -1, v = 1.6 + this.R() * 1.8, a = dSin(d.yaw), b = dCos(d.yaw), g = m.u.mass > 4 ? .3 : 1; d.cut = 1; if (!m.dead && !m.out) { this.kill(m, null, 'blade'); const x = (a * 1.3 + b * w) * v * g, z = (b * 1.3 - a * w) * v * g; m.fx = x; m.fz = z; m.toss = { x, z, y: (.5 + this.R() * .9) * g, T: .4 + this.R() * .15 }; cry('strike', { x: m.x, z: m.z }); } }
+    if (k === 1) { d.vx = d.ux; d.vz = d.uz; d.e = null; }
   }
   /* those who were cut fall, all at the same moment */
   falling(dt) {
