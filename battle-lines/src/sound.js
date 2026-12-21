@@ -113,9 +113,9 @@ const snd = {
           const w = e.w, m = (k, g, r = 1, at = 0) => this.hit(k, { x: p[0], z: p[1], g, r, at, must: 1 });
           if (w === 'draw') { this.hush(1.4, .25); m('solo_draw', 1.2, .96); } else if (w === 'dash') m('solo_dash', e.first ? 1.4 : 1.1, e.first ? .86 : 1); else if (w === 'cut') m('solo_dash', .85, 1.02 + R() * .2);
           else if (w === 'fall') { if (e.big) { q('blades', 'solo_cut', 1.3); q('charge', 'crash', 1.5); } else m('solo_cut', 1.05); q('men', 'fall', 1.3); this.heat = 1; }
-          else if (w === 'leap') { m('solo_dash', 1.1, .66); h('panic', 1.1, 1, .3); } else if (w === 'dive') m('solo_dash', 1.4, .84); else if (w === 'land') { this.hush(.5, .45); m('drg_slam', 1.05, 1.18); m('solo_cut', .7, .9, .04); }
+          else if (w === 'leap') { m('solo_dash', 1.1, .66); h('panic', 1.1, 1, .3); } else if (w === 'dive') m('solo_dash', 1.4, .84); else if (w === 'land') { this.hush(.7, .4); m('drg_slam', 1.35, 1.02); m('solo_cut', .8, .8, .03); q('charge', 'crash', 1.2); }
           else if (w === 'strike') { m('solo_cut', .62, .95 + R() * .12); q('men', 'fall', 1); } else if (w === 'parry') q('arms', 'clash', 1);
-          else if (w === 'gone') { this.hush(1.9, .18); m('solo_dash', 1.1, .72); } else if (w === 'sheath') m('solo_sheath', 1.5, .97);
+          else if (w === 'gone') { this.hush(3.6, .16); m('solo_dash', 1.1, .72); } else if (w === 'slide') m('solo_sheath', .7, 1.12); else if (w === 'sheath') { this.hush(.45, .08); m('solo_sheath', 1.6, .92); }
           break; }
         case 'blaze': q('smoke', 'smoke', 1.1, .8); break;
         case 'wreck': h('crack', 1.5, .8); h('boom', .8, .8, .05); break;

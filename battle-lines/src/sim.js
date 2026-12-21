@@ -578,7 +578,7 @@ class Battle {
     for (const f of this.sq) { if (f.t !== 'shield' && !f.u.fort && !f.u.roll || f.side !== d.side || f.n < (f.u.fort || f.u.roll ? 1 : 3) || f.state === 'rout' || f.pins > f.n * .6) continue; const ax = f.cx - d.x, az = f.cz - d.z, al = (ax * dx + az * dz) / l; if (al > .5 && al < 8.5 && Math.abs(ax * dz - az * dx) / l < 3.6) { this.rolled = !!f.u.roll; return true; } }
     return false;
   }
-  kill(d, a, kind) {
+  kill(d, a, kind) { if (d.doom && kind !== 'blade') return; /* he is already cut, he only does not know it yet */
     d.dead = true; d.dt = 0; d.s.st.lost++; d.hp = 0;
     if (a) { d.fx = d.x - a.x; d.fz = d.z - a.z; if (a.side !== d.side) { a.s.st.kills++; if (d.u.horse) a.s.st.horseKills++; if (a.s.cour < a.s.cour0) a.s.cour += d.u.soft ? 2.5 : 1; } }
     this.emit('dead', { x: d.x, z: d.z, m: d, kind });
@@ -743,30 +743,33 @@ class Battle {
      No magic. He is only faster than the eye: first he is past you, and then you fall. He is no squad, nobody can aim at him, and nothing hurts him */
   solo(d, dt) {
     for (const k of WYRM) d['_' + k] = d[k]; d.t += dt; if (!this.over) for (const s of this.sq) if (s.side !== d.side && s.n && s.state === 'ok' && s.cour < 30) s.cour = 30; // it is over before anybody can think of running
-    const go = m => { d.m = m; d.t = 0; }, cry = (w, o) => this.emit('blade', Object.assign({ w, d, x: d.x, z: d.z }, o)), up = 13.5;
+    const go = m => { d.m = m; d.t = 0; }, cry = (w, o) => this.emit('blade', Object.assign({ w, d, x: d.x, z: d.z }, o)), up = 12.5;
     if (d.m === 'calm') { if (d.t > 1) { go('draw'); cry('draw', { big: 1 }); } }
     else if (d.m === 'draw') { if (d.t > 1.25) this.plot(d); }
     else if (d.m === 'dash') { const k = Math.min(1, d.t / d.T); d.x = d.x0 + (d.wx - d.x0) * k; d.z = d.z0 + (d.wz - d.z0) * k; if (k === 1) go('hold'); }
     else if (d.m === 'hold') { if (d.t > d.H) this.plot(d); }
-    else if (d.m === 'leap') { const k = Math.min(1, d.t / .46), e = 1 - (1 - k) * (1 - k); d.h = up * e; d.x = d.x0 + (d.wx - d.x0) * .6 * e; d.z = d.z0 + (d.wz - d.z0) * .6 * e; if (d.t > .84) { go('drop'); d.x0 = d.x; d.z0 = d.z; cry('dive'); } }
-    else if (d.m === 'drop') { const k = Math.min(1, d.t / .17); d.h = up * (1 - k * k); d.x = d.x0 + (d.wx - d.x0) * k; d.z = d.z0 + (d.wz - d.z0) * k; if (k === 1) { d.h = 0; go('hold'); d.H = .34; d.low = 1; this.burst(d, 7.2); cry('land'); } }
+    else if (d.m === 'coil') { d.yaw = wrapA(d.yaw + clamp(wrapA(dAtan(d.wx - d.x, d.wz - d.z) - d.yaw), -12 * dt, 12 * dt)); if (d.t > .42) { go('leap'); d.x0 = d.x; d.z0 = d.z; cry('leap'); } } // deep down, and then
+    else if (d.m === 'leap') { const k = Math.min(1, d.t / .72), e = 1 - (1 - k) * (1 - k), k2 = Math.min(1, d.t / 1.1); d.h = up * e; d.x = d.x0 + (d.wx - d.x0) * .8 * k2; d.z = d.z0 + (d.wz - d.z0) * .8 * k2; if (d.t > 1.1) { go('drop'); d.x0 = d.x; d.z0 = d.z; cry('dive'); } }
+    else if (d.m === 'drop') { const k = Math.min(1, d.t / .2); d.h = up * (1 - k * k); d.x = d.x0 + (d.wx - d.x0) * k; d.z = d.z0 + (d.wz - d.z0) * k; if (k === 1) { d.h = 0; go('hold'); d.H = .95; d.low = 1; this.burst(d, 7.2); cry('land'); } }
     else if (d.m === 'duel') this.duel(d, dt);
     else if (d.m === 'gone') { // he is nowhere, and everywhere
       const Q = d.Q; while (d.q < Q.length && d.t > .3 + d.Qs * d.q) { const a = d.q ? Q[d.q - 1] : [d.x0, d.z0], b = Q[d.q], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, x = (b[0] - a[0]) / l * 4, z = (b[1] - a[1]) / l * 4; cry('cut', { x0: d.q ? a[0] - x : a[0], z0: d.q ? a[1] - z : a[1], x1: b[0] + x, z1: b[1] + z, x: b[0], z: b[1] }); d.q++; }
       if (d.t > .6 + d.Qs * Q.length) { go('back'); d.x = d.bx; d.z = d.bz; d.yaw = d.side ? Math.PI : 0; for (const k of WYRM) d['_' + k] = d[k]; cry('back'); } }
-    else if (d.m === 'back') { if (!d.k && d.t > .85) { d.k = 1; cry('sheath'); } if (d.t > 1.9) this.plot(d); }
+    else if (d.m === 'back') { if (!d.k && d.t > 1.02) { d.k = 1; cry('slide'); } if (d.k === 1 && d.t > 2.5) { d.k = 2; cry('sheath'); } if (d.t > 3.9) this.plot(d); } // one sword goes home, then the other, slowly. Only after that do they fall
   }
   /* what next? */
   plot(d) {
     const L = this.over ? [] : this.prey(d).filter(s => s.men.some(m => !m.dead && !m.out && !m.doom)), go = m => { d.m = m; d.t = 0; d.x0 = d.x; d.z0 = d.z; }, cry = (w, o) => this.emit('blade', Object.assign({ w, d, x: d.x, z: d.z }, o)); d.low = 0; if (!L.length) { go('end'); return; }
     const n = ++d.n; // 1 one by one, 2 the jump, 3 one by one, 4 the last move
     const left = L.reduce((a, s) => a + s.men.filter(m => !m.dead && !m.out && !m.doom).length, 0); if (n === 1) d.all = left;
-    if (n === 1 || n === 3) { const goal = Math.max(2, Math.round(d.all * (n === 1 ? .66 : .34))); d.goal = goal; d.lim = n === 1 ? 8 : 8.5; d.beat = clamp(d.lim / Math.max(1, left - goal), .21, .55); d.e = null; d.hits = 0; d.vx = d.vz = 0; go('duel'); return; }
-    if (n === 2) { let b = L[0], bq = 0; for (const s of L) { let q = 0; for (const e of L) if (hyp(e.cx - s.cx, e.cz - s.cz) < 8) q += e.n; if (q > bq) { bq = q; b = s; } } d.wx = clamp(b.cx, -26, 26); d.wz = clamp(b.cz, -42, 42); d.yaw = dAtan(d.wx - d.x, d.wz - d.z); go('leap'); cry('leap'); return; }
+    if (n === 1 || n === 3) { const goal = Math.max(2, Math.round(d.all * (n === 1 ? .66 : .34))); d.goal = goal; d.lim = n === 1 ? 7 : 6.8; d.beat = clamp(d.lim / Math.max(1, left - goal), .21, .55); d.e = null; d.hits = 0; d.vx = d.vz = 0; go('duel'); return; }
+    if (n === 2) { let b = L[0], bq = 0; for (const s of L) { let q = 0; for (const e of L) if (hyp(e.cx - s.cx, e.cz - s.cz) < 8) q += e.n; if (q > bq) { bq = q; b = s; } } d.wx = clamp(b.cx, -26, 26); d.wz = clamp(b.cz, -42, 42); go('coil'); cry('coil'); return; }
     // the last move: he cuts all who are left, comes back, puts his swords away, and only then do they fall
     const Q = []; let x = d.x, z = d.z; while (L.length) { let b = 0, bl = 1e9; L.forEach((s, i) => { const l = hyp(s.cx - x, s.cz - z); if (l < bl) { bl = l; b = i; } }); const s = L.splice(b, 1)[0]; Q.push([s.cx, s.cz, s]); x = s.cx; z = s.cz; }
-    d.Qs = Math.min(.12, 1.4 / Q.length); const T = .6 + d.Qs * Q.length + .95; let mx = 0, mz = d.side ? 99 : -99; for (const q of Q) { mx += q[0] / Q.length; mz = d.side ? Math.min(mz, q[1]) : Math.max(mz, q[1]); const M = q[2].men.filter(m => !m.dead && !m.out && !m.doom); for (const m of M) { m.doom = 1; m.stun = T + .2; } this.cuts.push({ t: T + this.R() * .12, L: M, dx: 0, dz: d.side ? -1 : 1, x: q[0], z: q[1], big: 1 }); }
-    d.Q = Q; d.q = d.k = 0; d.bx = clamp(mx, -18, 18); d.bz = clamp(mz + (d.side ? -8.5 : 8.5), -42, 42); go('gone'); cry('gone');
+    d.Qs = Math.min(.12, 1.4 / Q.length); const T = .6 + d.Qs * Q.length + 2.95; for (const m of this.men) if (m.side === d.side && !m.dead) m.stun = Math.max(m.stun, T); // nobody moves
+    let mx = 0, mz = d.side ? 99 : -99; for (const q of Q) { mx += q[0] / Q.length; mz = d.side ? Math.min(mz, q[1]) : Math.max(mz, q[1]); const M = q[2].men.filter(m => !m.dead && !m.out && !m.doom); for (const m of M) { m.doom = 1; m.stun = T + .2; } this.cuts.push({ t: T + this.R() * .12, L: M, dx: 0, dz: d.side ? -1 : 1, x: q[0], z: q[1], big: 1 }); }
+    let c = Q[0], cq = 0; for (const q of Q) { let k = 0; for (const e of Q) if (hyp(e[0] - q[0], e[1] - q[1]) < 11) k += e[2].n; if (k > cq) { cq = k; c = q; } } const N = Q.filter(e => hyp(e[0] - c[0], e[1] - c[1]) < 11); mx = N.reduce((a, e) => a + e[0], 0) / N.length; mz = d.side ? Math.min(...N.map(e => e[1])) : Math.max(...N.map(e => e[1])); // he comes back in front of the thickest crowd
+    d.Q = Q; d.q = d.k = 0; d.bx = clamp(mx, -22, 22); d.bz = clamp(mz + (d.side ? -7.5 : 7.5), -42, 42); go('gone'); cry('gone');
   }
   /* man against man, one after the other. Those around him turn to him and strike, and hit only steel */
   duel(d, dt) {

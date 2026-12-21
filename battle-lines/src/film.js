@@ -37,7 +37,7 @@ const Film = {
     out.sort((a, b) => a.a - b.a); out.push({ k: 'win', a: out[out.length - 1].b, b: out[out.length - 1].b + 125 }); let sd = 1; for (const s of out) { s.sd = sd; sd = -sd; s.me = me; s.r = R(); } return out;
   },
   /* with a guest: the moments of his story at which time nearly stops */
-  peaks(log) { const P = [], add = t => { if (!P.some(q => Math.abs(q - t) < 26)) P.push(t); }; for (const w of ['land', 'sheath', 'slam', 'roar', 'sweep']) log.filter(e => e.w === w).slice(0, w === 'sweep' ? 2 : 3).forEach(e => add(e.t + (w === 'land' ? 1 : 3))); log.filter(e => e.w === 'fall').slice(0, 1).forEach(e => add(e.t + 5)); log.filter(e => e.w === 'strike').forEach((e, i) => { if (i % 6 === 1) add(e.t + 1); }); return P; },
+  peaks(log) { const P = [], add = t => { if (!P.some(q => Math.abs(q - t) < 26)) P.push(t); }; for (const w of ['land', 'sheath', 'slam', 'roar', 'sweep']) log.filter(e => e.w === w).slice(0, w === 'sweep' ? 2 : 3).forEach(e => add(e.t + (w === 'land' ? 1 : 3))); log.filter(e => e.w === 'fall').slice(0, 1).forEach(e => { if (!P.includes(e.t + 5)) P.push(e.t + 5); }); log.filter(e => e.w === 'dive').forEach(e => P.push(e.t - 5.75)); /* not a whole number: slow, but without the picture in ink */ log.filter(e => e.w === 'strike').forEach((e, i) => { if (i % 6 === 1) add(e.t + 1); }); return P; },
   /* how fast time runs. It rushes towards the moment, hangs there, and rushes on */
   pace(s, tick, P) {
     const ramp = (d, lo, hi, a = 9, b = 13) => lo + (hi - lo) * Math.pow(clamp(Math.abs(d) / (d < 0 ? a : b), 0, 1), 1.7);

@@ -98,18 +98,22 @@ void main(){
     vec3 c=vec3(0.,2.7,0.); p-=c; rx(p,at);rx(n,at);rx(o,at); rz(p,pan);rz(n,pan);rz(o,pan); p+=c; p.y+=iC.x-.34*sin(ph)*wa+.03*sin(uT*1.9)*(1.-wa);
   }
   else if(uAct==11){ // one man, two swords. Two numbers travel in each value (see pack). His knees and elbows bend, his back turns, his cloth follows late
-    vec2 w0=two(wa),A=two(at),Q=two(gd),W=two(sd),Ln=two(aim),Tw=two(pan),E=two(ch); float run=w0.x,lag=w0.y,lean=Ln.x,cr=Ln.y,tb=1.; vec3 c;
+    vec2 w0=two(wa),A=two(at),Q=two(gd),W=two(sd),Ln=two(aim),Tw=two(pan),E=two(ch); vec2 Ph=two(ph); ph=Ph.x; float flip=Ph.y,run=max(w0.x,0.),bow=max(-w0.x,0.),lag=w0.y,lean=Ln.x,tk=clamp((Ln.y-1.6)/.9,0.,1.),bk=clamp(-Ln.y,0.,1.),cr=clamp(Ln.y,0.,1.6)*(1.-tk),tb=1.,hk=0.,hs=0.; vec3 c,p2=p,n2=n,o2=o;
     if(b==1||b==2){
-      float f=b==1?1.:-1.,th=f*sin(ph)*1.05*run+cr*(b==1?-1.05:.62),kn=(.22+1.3*max(0.,-f*cos(ph+.45)))*run+cr*(b==1?1.25:.6);
+      float f=b==1?1.:-1.,th=f*sin(ph)*1.05*run+cr*(b==1?-1.05:.62)-2.05*tk+(b==1?.95:.55)*bk,kn=(.22+1.3*max(0.,-f*cos(ph+.45)))*run+cr*(b==1?1.25:.6)+2.2*tk+(b==1?1.75:1.35)*bk; // tk: rolled up small in the air. bk: both heels behind him, like a bow
       c=vec3(aV.x,.5,.02); p-=c; float a=kn*smoothstep(.64,.38,aP.y); rx(p,a);rx(n,a);rx(o,a); p+=c;
       p-=aV; float z=-f*cr*.2; rz(p,z);rz(n,z);rz(o,z); rx(p,th);rx(n,th);rx(o,th); p+=aV; tb=.12;
     }else if(b==3||b==4||b==20||b==21){
       bool R=b==3||b==20; float s=R?-1.:1.,a;
-      if(b>=20){ c=vec3(.4*s,.82,.02); p-=c; a=R?W.x:W.y; rx(p,a);rx(n,a);rx(o,a); p+=c; }
+      if(b>=20){ a=R?W.x:W.y; hk=clamp((a-2.5)*2.,0.,1.); hs=clamp(a-3.,0.,1.); if(a>2.5)a=1.25;
+        if(hk>0.){ // on the way into its sheath, on the other hip: edge up, along the line of the sheath
+          vec3 U=normalize(vec3(-.19*s,-.3,-1.16)),V=normalize(vec3(0.,1.,0.)-U*U.y),X=cross(-U,V); float l=.82-aP.y,l2=l>.16?.16+(l-.16)*.62:l,t=clamp((l-.16)/1.85,0.,1.),sx=aP.x-.4*s,sz=aP.z-.02+.14*t*t; if(l>.16){sx*=.8;sz*=.55;}
+          p2=vec3(-.25*s,1.1,.24)+U*(l2-.15-(1.-hs)*.5)+X*sx+V*sz; n2=X*n.x-U*n.y+V*n.z; o2=X*o.x-U*o.y+V*o.z; }
+        c=vec3(.4*s,.82,.02); p-=c; rx(p,a);rx(n,a);rx(o,a); p+=c; }
       a=-(R?E.x:E.y)*(b>=20?1.:smoothstep(1.27,1.09,aP.y)); c=vec3(.4*s,1.18,0.); p-=c; rx(p,a);rx(n,a);rx(o,a); p+=c;
       c=vec3(.36*s,1.5,0.); p-=c; a=(R?Q.x:Q.y)*s; rz(p,a);rz(n,a);rz(o,a); a=R?A.x:A.y; rx(p,a);rx(n,a);rx(o,a); p+=c;
     }
-    else if(b==5){ c=vec3(0.,1.66,0.); p-=c; float a=-lean*.62+.02*sin(uT*1.7),y=-Tw.x*.72; rx(p,a);rx(n,a);rx(o,a); ry(p,y);ry(n,y);ry(o,y); p+=c; }
+    else if(b==5){ c=vec3(0.,1.66,0.); p-=c; float a=-lean*.62+.02*sin(uT*1.7)+bow,y=-Tw.x*.72; rx(p,a);rx(n,a);rx(o,a); ry(p,y);ry(n,y);ry(o,y); p+=c; }
     else if(b==6||b==9){ // scarf and hair: built straight backwards. They hang, wave, and swing out when he turns
       float k2=b==6?1.:.55,l=max(-(aP.z-aV.z),0.),sg=aP.x<0.?-1.:1.; p.x+=sin(uT*(4.2+run*4.)-l*3.1+sg*.9)*l*.11*k2+lag*l*l*.32*k2+sg*l*.05; p.y+=sin(uT*(3.7+run*5.)-l*3.7+sg)*l*(.07+.07*run)*k2;
       p-=aV; float a=-(1.-clamp(run,0.,1.))*(b==6?1.02:1.18)+.09*sin(uT*1.6+sg)-lean*.75*run; rx(p,a);rx(n,a);rx(o,a); p+=aV; }
@@ -117,6 +121,8 @@ void main(){
     else tb=smoothstep(.95,1.42,aP.y);
     float a=lean*(.3+.7*tb),y=Tw.x*(.25+.75*tb),z=Tw.y*tb; if(b==1||b==2)a=0.;
     c=vec3(0.,.98,0.); p-=c; ry(p,y);ry(n,y);ry(o,y); rz(p,z);rz(n,z);rz(o,z); rx(p,a);rx(n,a);rx(o,a); p+=c;
+    if(hk>0.){ tb=smoothstep(.95,1.42,min(p2.y,1.1)); a=lean*(.3+.7*tb); y=Tw.x*(.25+.75*tb); z=Tw.y*tb; p2-=c; ry(p2,y);ry(n2,y);ry(o2,y); rz(p2,z);rz(n2,z);rz(o2,z); rx(p2,a);rx(n2,a);rx(o2,a); p2+=c; p=mix(p,p2,hk); n=normalize(mix(n,n2,hk)); o=mix(o,o2,hk); }
+    if(flip!=0.){ c=vec3(0.,1.12,0.); p-=c; rx(p,flip);rx(n,flip);rx(o,flip); p+=c; } // head over heels
     p*=vec3(.95,1.2,.95); n.y*=.85; // tall and slim
     p.y+=iC.x-cr*.34+(.07*abs(cos(ph))-.05)*run+.012*sin(uT*2.1)*(1.-min(run,1.));
   }
@@ -126,30 +132,46 @@ void main(){
     bool rider=b>=14&&b<=18; int q=rider?(b==14?0:b==15?3:b==16?4:b==17?5:6):b; float bob=0.;
     int cw=int(fract(sd*13.71)*4.); ch=clamp(ch*1.9-fract(sd*5.3)*.9,0.,1.); // what kind of winner he is, and not all at once
     vec3 pv=aV; p-=pv; float a=0.,ay=0.,az=0.; vec3 mv=vec3(0.);
-    bool foot=b<=6&&uAct!=7; float fight=foot&&(uAct==0||uAct==1||uAct==2||uAct==8)?aim*(1.-min(wa,1.)):0., st1=-.42*fight+(cw==2?-1.15*ch:0.)-.3*st*rc,st2=.38*fight+(cw==2?.75*ch:0.)+.15*st*rc, t1=sin(ph)*.82*wa+st1,t2=-sin(ph)*.82*wa+st2;
-    if((q==1||q==2)&&foot){ // knees
-      float kn=q==1?1.15*max(0.,-cos(ph+.45))*wa+.12*wa+.5*fight+(cw==2?1.35*ch:0.):1.15*max(0.,cos(ph+.45))*wa+.12*wa+.3*fight+(cw==2?1.5*ch:0.);
-      vec3 kc=vec3(0.,.54-aV.y,.02); float kr=kn*smoothstep(.68,.42,aP.y); p-=kc; rx(p,kr);rx(n,kr);rx(o,kr); p+=kc; }
+    /* men on foot move with their whole body. Every one of them does it a little differently (v), nobody swings like a clock:
+       the thigh shoots forward and pushes back slowly, the heel kicks up, the foot rolls, hips and shoulders turn against each other, arms are bent */
+    bool foot=b<=6&&uAct!=7&&uAct!=6; float v=fract(sd*17.3),v2=fract(sd*41.7),kd=0.; if(at>=1.99){kd=floor(at*.5);at-=kd*2.;}
+    if(foot){ ph+=sd*6.28; wu=smoothstep(0.,.27,at)*(1.-smoothstep(.6,.95,at)); st=smoothstep(.25,.37,at); rc=1.-smoothstep(.55,1.,at); if(at<=0.){wu=0.;st=0.;rc=0.;} else if(at>.37)st+=.16*sin((at-.37)*22.)*exp(-(at-.37)*8.); }
+    float die=foot?min(iC.x*3.2,1.):0.,buck=sin(min(iC.x*3.6,1.)*3.14159),dk=floor(v2*3.),hurt=foot&&iC.x<=0.?min(iC.y*1.5,1.):0.; if(die>0.){aim*=1.-die;gd=0.;}
+    float w=min(wa,1.2)*(.88+.24*v),still=1.-min(wa,1.),fight=foot&&(uAct==0||uAct==1||uAct==2||uAct==8)?aim*still:0.,idle=foot?still*(1.-die):0.;
+    float lead=v>.5||uAct!=0?1.:-1.,shuf=sin(uT*(2.1+v)+sd*50.)*fight*.12,sway=sin(uT*(.7+.5*v)+sd*40.)*idle;
+    float lg1=.9*sin(ph)+.2*sin(2.*ph+.9)-.2,lg2=-.9*sin(ph)+.2*sin(2.*ph+.9)-.2; // sin(2ph) is the same for both legs
+    float t1=lg1*w*.95-.46*fight*lead+shuf-.42*st*rc*(lead>0.?1.:-.6)+(cw==2?-1.15*ch:0.)+(cw==2?0.:-.1*sway),t2=lg2*w*.95+.42*fight*lead-shuf+.42*st*rc*(lead>0.?.7:-1.)+(cw==2?.75*ch:0.)+(cw==2?0.:.1*sway);
+    if(!foot){t1=sin(ph)*.82*wa;t2=-t1;}
+    t1+=buck*(dk==1.?-.9:-.35)-.35*die*v; t2+=buck*(dk==1.?-.7:.1)+.3*die*(v-.5);
+    if((q==1||q==2)&&foot){ // knees and ankles
+      float s0=q==1?1.:-1.,kn=w*(.2+1.75*pow(max(0.,-s0*cos(ph+.3)),1.4)),ank=w*(.75*max(0.,s0*sin(ph))-.4*max(0.,-s0*sin(ph)));
+      kn+=(q==1)==(lead>0.)?.62*fight+.42*st*rc:.36*fight+.1*st*rc; kn+=(cw==2?(q==1?1.35:1.5)*ch:0.)+.1*idle*(1.+(q==1?1.:-1.)*sway)+buck*1.2+die*(q==1?.55*v:.8*v2)+.35*hurt;
+      vec3 kc=vec3(0.,.1-aV.y,-.02); float an=ank*smoothstep(.17,.07,aP.y); p-=kc; rx(p,an);rx(n,an);rx(o,an); p+=kc;
+      kc=vec3(0.,.54-aV.y,.02); float kr=kn*smoothstep(.7,.42,aP.y); p-=kc; rx(p,kr);rx(n,kr);rx(o,kr); p+=kc; }
     if(hand){ // elbows
-      float e=uAct==0?.2+(1.15*wu-1.5*st)*rc+.25*wa+.35*fight:uAct==3&&q==3?1.75*aim*(1.-st*rc):uAct==8?.3+(.8*wu-1.*st)*rc:(uAct==1||uAct==5)&&q==4?.25*gd:uAct==2&&q==4?.3+.3*wa:0.; if(q==4&&uAct==0)e=.15+.35*wa+.3*gd;
+      float e=uAct==0?(kd<.5?.25+(1.25*wu-1.6*st)*rc:kd<1.5?.3+(.5*wu-.75*st)*rc:kd<2.5?.35+(.8*wu-1.05*st)*rc:.25+(.2*wu+.5*st)*rc)+.75*w-.35*sin(ph)*w+.45*fight*(.7+.6*v):uAct==3&&q==3?1.75*aim*(1.-st*rc):uAct==8?.3+(.8*wu-1.*st)*rc:(uAct==1||uAct==5)&&q==4?.25*gd+.3*w:uAct==2&&q==4?.35+.4*w:0.; if(q==4&&uAct==0)e=.25+.7*w+.35*sin(ph)*w+.3*gd+.25*fight;
+      e+=.1*sin(uT*(1.3+v)+sd*31.)*idle+die*(.3+.7*v); e=max(e,-.05);
       vec3 ec=vec3(q==3?-.12:.12,-.3,-.05); if(rider)ec*=.94; p-=ec; rx(p,-e);rx(n,-e);rx(o,-e); p+=ec; }
     if(q==1)a=t1; else if(q==2)a=t2;
     if(b==0&&foot&&aP.y<1.1){ // the skirt of the tunic goes with the legs
       float l=clamp((1.1-aP.y)/.7,0.,1.),sk=mix(t1,t2,smoothstep(-.16,.16,aP.x))*l*.82; vec3 c0=vec3(0.,1.08,0.); p-=c0; rx(p,sk);rx(n,sk);rx(o,sk); p+=c0; p.z+=sin(uT*3.+aP.x*7.+sd*20.)*.02*l*(1.+wa*2.); }
     else if(q==3){
-      if(uAct==0){a=(-1.1*wu+2.5*st)*rc;ay=(-.7*wu+1.3*st)*rc;}
+      if(uAct==0){ if(!foot||kd<.5){a=(-1.1*wu+2.5*st)*rc;ay=(-.7*wu+1.3*st)*rc;} // from above across
+        else if(kd<1.5){a=(-1.25*wu-.1*st)*rc;ay=(-1.5*wu+2.9*st)*rc;az=.25*wu*rc;} // flat from one side to the other
+        else if(kd<2.5){a=(-1.2*wu+.15*st)*rc;ay=(1.05*wu-2.5*st)*rc;az=-.2*wu*rc;} // and back again
+        else {a=(.85*wu-2.9*st)*rc;ay=(.5*wu-.9*st)*rc;} } // from below upwards
       else if(uAct==1||uAct==5){a=1.42*aim+(uAct==5?.16*(1.-aim):.08*(1.-aim));mv.z=(-.45*wu+1.5*st)*rc;mv.y=.12*aim;}
-      else if(uAct==2)a=(-1.7*wu+3.2*st)*rc;
+      else if(uAct==2){a=(-1.7*wu+3.2*st)*rc;if(foot&&kd>.5){ay=(kd<1.5?-1.:.8)*(.8*wu-1.6*st)*rc;a*=.82;}}
       else if(uAct==3){a=-1.45*aim;mv.z=-.26*aim*(1.-st*rc);ay=.5*aim;}
       else if(uAct==4)a=-1.5*aim+(-.25*st*rc);
       else if(uAct==9){a=1.5*aim+.06*(1.-aim)-.3*st*rc;mv.y=.2*aim;mv.z=(-.12-.22*st*rc)*aim;}
       else if(uAct==8)a=(-.4*wu+.9*st)*rc;
-      a+=sin(ph)*.3*wa*(uAct==1||uAct==5||uAct==9?.15:1.)*(1.-aim);
+      a+=sin(ph)*(foot?.5:.3)*wa*(uAct==1||uAct==5||uAct==9?.15:1.)*(1.-aim); if(foot&&uAct!=3&&uAct!=4){a+=(.09*sin(uT*(1.5+v)+sd*23.)+.12*(v-.5))*idle-.22*fight*v2;az+=-.1*idle*v2-.06*w;}
     }
     else if(q==4){
-      if(uAct==3){a=-1.5*aim;} else if(uAct==4){a=-1.35*aim;} else if(uAct==9){a=-1.15*aim;ay=-.3*aim;} else {a=-sin(ph)*.22*wa;mv.z=.22*gd;mv.y=.16*gd;}
+      if(uAct==3){a=-1.5*aim;} else if(uAct==4){a=-1.35*aim;} else if(uAct==9){a=-1.15*aim;ay=-.3*aim;} else {a=-sin(ph)*(foot?.42:.22)*wa;mv.z=.22*gd;mv.y=.16*gd;if(foot){a+=.07*sin(uT*(1.2+v2)+sd*29.)*idle-.18*fight+.3*st*rc;az+=.08*idle*v;}}
     }
-    else if(q==5){az=sin(ph)*.05*wa;a=.05*sin(uT*1.7+sd*20.)+(-.16*gd);ay=.18*sin(uT*.6+sd*40.)*(1.-wa);}
+    else if(q==5){az=sin(ph)*.05*wa;a=.05*sin(uT*1.7+sd*20.)+(-.16*gd);ay=.18*sin(uT*.6+sd*40.)*(1.-wa);if(foot){ay+=.3*smoothstep(.3,.8,sin(uT*(.35+.3*v)+sd*60.))*idle*(1.-aim)*(v2>.5?1.:-1.);a+=-.26*w-.1*fight+.35*hurt+.55*die*(dk==1.?1.:-1.);az+=-.1*sway;}}
     else if(q==6){a=.12+wa*.55+sin(uT*5.+sd*9.)*.07*(1.+wa);}
     else if(b==8)a=sin(ph)*.85*wa; else if(b==9)a=sin(ph+.7)*.85*wa; else if(b==10)a=sin(ph+2.7)*.85*wa; else if(b==11)a=sin(ph+3.3)*.85*wa;
     else if(b==12){a=sin(ph+1.2)*.12*wa+.05*sin(uT*1.3+sd*30.)+(uAct==6?(-.55*wu+.75*st)*rc:0.);}
@@ -159,6 +181,7 @@ void main(){
     else if(b==22)a=.18*sin(uT*1.6+sd*9.)+(uAct==6?(1.1*wu-1.5*st)*rc:0.);
     else if(b==23)ay=.22*sin(uT*2.2+sd*9.); else if(b==24)ay=-.22*sin(uT*2.2+sd*9.);
     else if(b==26){az=.035*sin(uT*1.1+sd*20.);a=.03*sin(uT*.9+sd*11.);}
+    if((q==3||q==4)&&foot&&die>0.){float s1=q==3?-1.:1.;a+=(dk==1.?-.7:-2.1-.7*(q==3?v:v2))*die;az+=s1*(.5+.7*(q==3?v2:v))*die;}
     if(q==3||q==4){float up=max(pan*(1.+.12*sin(uT*22.+sd*9.)),0.);a=mix(a,(uAct==1||uAct==5||uAct==9)&&q==3?.5*sin(uT*14.+sd*9.):-2.7,up);if(q==3&&uAct!=1&&uAct!=5&&uAct!=9)a-=(cw==2?.35:cw==0?2.35+.42*sin(uT*5.+sd*40.):2.5+.15*sin(uT*3.+sd*9.))*ch; if(q==4&&cw==3&&!rider)a-=2.4*ch;if((uAct==1||uAct==5||uAct==9)&&q==3)mv.y+=.5*ch;}
     if(b==19){float w=p.x;p.z+=sin(w*2.6-uT*7.+sd*9.)*.16*min(w,1.4);p.y+=sin(w*1.9-uT*6.+sd*9.)*.07*w;n=normalize(n+vec3(-.45*cos(w*2.6-uT*7.+sd*9.),0.,0.));}
     if(a!=0.){rx(p,a);rx(n,a);rx(o,a);} if(ay!=0.){ry(p,ay);ry(n,ay);ry(o,ay);} if(az!=0.){rz(p,az);rz(n,az);rz(o,az);}
@@ -166,10 +189,12 @@ void main(){
     bool horse=b>=7&&b<=18;
     if(uAct!=7&&b!=25&&b!=26){
       bool leg=b==1||b==2||(b>=8&&b<=11);
-      if(!leg)p.y+=horse?(.5+.5*sin(ph+.5))*.2*wa:abs(sin(ph))*.1*wa;
+      if(!leg||foot)p.y+=horse?(.5+.5*sin(ph+.5))*.2*wa:foot?(sin(ph+.25)*sin(ph+.25)*.15-.055)*w:abs(sin(ph))*.1*wa;
       if(horse&&!leg){float g=sin(ph)*.05*wa+(uAct==6?(-.2*wu+.22*st)*rc:0.);rx(p,g);}
-      if(!horse){p.y*=1.+.014*sin(uT*2.3+sd*20.)*(1.-wa);float ln=.13*wa+(.2*st-.1*wu)*rc-.12*gd;{ // he bends at the waist and turns his shoulders into the blow; his legs stay under him
-          float w1=leg?0.:smoothstep(1.0,1.5,b==0?aP.y:2.),tw=((uAct==0||uAct==2||uAct==8?-.62*wu+1.15*st:uAct==1?-.5*wu+.75*st:0.)*rc+(uAct==3?-.75*aim*(1.-st*rc*.4):0.)+.16*sin(ph)*wa+.22*fight)*w1; vec3 wc=vec3(0.,1.08,0.); p-=wc; if(b!=5){ry(p,tw);ry(n,tw);ry(o,tw);}else{ry(p,tw*.25);ry(n,tw*.25);ry(o,tw*.25);} float l2=(ln*1.7+.14*fight)*(leg?0.:mix(.25,1.,w1)); rx(p,l2);rx(n,l2);rx(o,l2); p+=wc; p.y-=.075*fight+.05*st*rc; } p.z+=.28*st*rc;}
+      if(!horse){p.y*=1.+.014*sin(uT*2.3+sd*20.)*(1.-wa);float ln=.13*wa+(.2*st-.1*wu)*rc-.12*gd+(foot?.05*w+(.1*st-.08*wu)*rc-.3*hurt+buck*(dk==1.?.55:-.3)-.12*die*(dk==1.?-1.:1.):0.);{ // he bends at the waist and turns his shoulders into the blow; his legs stay under him
+          float w1=leg?0.:smoothstep(1.0,1.5,b==0?aP.y:2.),tw=((uAct==0||uAct==2||uAct==8?-.62*wu+1.15*st:uAct==1?-.5*wu+.75*st:0.)*rc+(uAct==3?-.75*aim*(1.-st*rc*.4):0.)*(foot&&uAct==0&&kd>.5?kd<1.5?1.35:kd<2.5?-1.1:-.8:1.)+(foot?.36*sin(ph-.25)*w+.22*fight*lead+.1*sin(uT*(1.4+v)+sd*37.)*idle+(v-.5)*1.1*die+.5*hurt*(v2-.5):.16*sin(ph)*wa))*w1; vec3 wc=vec3(0.,1.08,0.); p-=wc; if(b!=5){ry(p,tw);ry(n,tw);ry(o,tw);}else{ry(p,tw*.25);ry(n,tw*.25);ry(o,tw*.25);} float l2=(ln*1.7+.14*fight)*(leg?0.:mix(.25,1.,w1)); rx(p,l2);rx(n,l2);rx(o,l2); p+=wc; p.y-=foot?.1*fight+.09*st*rc+.05*wu*rc+.02*abs(sway)+.022*sin(uT*(4.2+2.*v)+sd*30.)*fight+buck*(dk==1.?.42:.16)+.05*hurt:.075*fight+.05*st*rc; }
+        p.z+=(foot?.42*st-.12*wu-.2*hurt/max(rc,.3):.28*st)*rc;
+        if(foot){ float yw=-.13*sin(ph)*w,rl=.055*cos(ph)*w+.045*sway; vec3 hc=vec3(0.,leg?1.05:0.,0.); p.x+=(.05*sway-.045*cos(ph)*w)*smoothstep(0.,1.,p.y); p-=hc; ry(p,yw);ry(n,yw); rz(p,leg?rl*.3:rl);rz(n,leg?rl*.3:rl); p+=hc; } }
       else if(rider){p.y+=.012*sin(uT*2.3+sd*20.);}
       if(ch>0.){ // after the victory: some shake their weapon in the air, some leap now and then, some go down on one knee to breathe, some lift both arms and turn around
         if(cw==0)p.y+=max(0.,sin(uT*5.+sd*40.))*.07*ch;
@@ -179,7 +204,9 @@ void main(){
         else p.y+=.08*abs(sin(uT*4.+sd*9.))*ch;
       }
     }
-    float d=iC.x; if(d>0.){float f=min(d*2.6,1.);f=f*f*(3.-2.*f);if(horse){rz(p,1.45*f);rz(n,1.45*f);rz(o,1.45*f);p.y+=.55*f;}else{rx(p,-1.5*f);rx(n,-1.5*f);rx(o,-1.5*f);p.y+=sin(f*3.14)*.5+.28*f;}p*=1.-smoothstep(.72,1.,d);}
+    float d=iC.x; if(d>0.){float f=min(d*2.6,1.);f=f*f*(3.-2.*f);if(horse){rz(p,1.45*f);rz(n,1.45*f);rz(o,1.45*f);p.y+=.55*f;}else if(foot){ // not like a plank: knees give way, arms fly up, he turns while he falls, and some go down on their knees first
+        float g1=dk==1.?smoothstep(.12,.42,d):smoothstep(0.,.36,d),bn=smoothstep(.36,.46,d)*(1.-smoothstep(.46,.58,d)),r1=dk==1.?1.42*g1:-1.5*g1,y1=(dk==2.?1.3:.5)*(v-.5)*2.*g1,z1=dk==2.?.55*(v2>.5?1.:-1.)*sin(g1*3.14)+.25*g1*(v-.5):0.; ry(p,y1);ry(n,y1);ry(o,y1); rz(p,z1);rz(n,z1);rz(o,z1); rx(p,r1);rx(n,r1);rx(o,r1); p.y+=sin(g1*3.14)*(dk==1.?.12:.34)+.25*g1+.07*bn; }
+      else{rx(p,-1.5*f);rx(n,-1.5*f);rx(o,-1.5*f);p.y+=sin(f*3.14)*.5+.28*f;}p*=1.-smoothstep(.72,1.,d);}
   }
   /* procedural ambient occlusion: darker near feet, under helmets/brims, under arms and shields.
      Heads stay completely smooth with no face patterns or shadows. */
@@ -783,6 +810,12 @@ void main(){
       a=clamp(core+rim*.45+crk*.4,0.,1.)*vC.a;
       c=mix(c*.65,c*1.25,rim*.6);
     } // crater / scorch
+    else if(k==8){ // the ground breaks: cracks run outwards from the blow
+      float an=atan(u.y,u.x)/6.28319*11.,j=(ns(vec2(r*7.,vB.x*5.))-.5)*1.1+(ns(vec2(r*19.+4.,vB.x*3.))-.5)*.5,id=floor(an+j+.5),q=fract(sin(mod(id+22.,11.)*12.99+vB.x*7.)*4375.5),L=(.5+.5*q)*t;
+      float d=abs(an+j-id)*r*.571,wd=.052*max(0.,1.-r/max(L,.01))+.004,pw=max(w,.004); float ck=smoothstep(wd+pw,wd-pw,d)*step(r,L);
+      float ro=.3+.13*(ns(vec2(an*1.7+9.,vB.x))-.5)+.0*q,ri=smoothstep(.016+pw,.016-pw,abs(r-ro*t))*step(.35,q); float r2=.58+.2*(ns(vec2(an*1.3+3.,vB.x+5.))-.5); ri=max(ri,smoothstep(.011+pw,.011-pw,abs(r-r2*t))*step(q,.55));
+      float hole=smoothstep(.17,.1,r+(ns(u*14.+vB.x)-.5)*.1)*t; a=max(max(ck,ri),hole)*vC.a; float lip=smoothstep(wd+.03,wd+.012,d)*step(r,L); c=mix(vec3(.62,.5,.36),c,clamp(a*1.4,0.,1.)); a=max(a,lip*.45*vC.a);
+    }
     else if(k==5){
       float e=smoothstep(.06+w,.055,abs(r-.92)),x=min(abs(u.x),abs(u.y));
       e=max(e,step(x,.035)*step(.55,r)*step(r,1.));

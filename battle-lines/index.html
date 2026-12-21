@@ -1163,7 +1163,7 @@ class Battle {
     for (const f of this.sq) { if (f.t !== 'shield' && !f.u.fort && !f.u.roll || f.side !== d.side || f.n < (f.u.fort || f.u.roll ? 1 : 3) || f.state === 'rout' || f.pins > f.n * .6) continue; const ax = f.cx - d.x, az = f.cz - d.z, al = (ax * dx + az * dz) / l; if (al > .5 && al < 8.5 && Math.abs(ax * dz - az * dx) / l < 3.6) { this.rolled = !!f.u.roll; return true; } }
     return false;
   }
-  kill(d, a, kind) {
+  kill(d, a, kind) { if (d.doom && kind !== 'blade') return; /* he is already cut, he only does not know it yet */
     d.dead = true; d.dt = 0; d.s.st.lost++; d.hp = 0;
     if (a) { d.fx = d.x - a.x; d.fz = d.z - a.z; if (a.side !== d.side) { a.s.st.kills++; if (d.u.horse) a.s.st.horseKills++; if (a.s.cour < a.s.cour0) a.s.cour += d.u.soft ? 2.5 : 1; } }
     this.emit('dead', { x: d.x, z: d.z, m: d, kind });
@@ -1328,30 +1328,33 @@ class Battle {
      No magic. He is only faster than the eye: first he is past you, and then you fall. He is no squad, nobody can aim at him, and nothing hurts him */
   solo(d, dt) {
     for (const k of WYRM) d['_' + k] = d[k]; d.t += dt; if (!this.over) for (const s of this.sq) if (s.side !== d.side && s.n && s.state === 'ok' && s.cour < 30) s.cour = 30; // it is over before anybody can think of running
-    const go = m => { d.m = m; d.t = 0; }, cry = (w, o) => this.emit('blade', Object.assign({ w, d, x: d.x, z: d.z }, o)), up = 13.5;
+    const go = m => { d.m = m; d.t = 0; }, cry = (w, o) => this.emit('blade', Object.assign({ w, d, x: d.x, z: d.z }, o)), up = 12.5;
     if (d.m === 'calm') { if (d.t > 1) { go('draw'); cry('draw', { big: 1 }); } }
     else if (d.m === 'draw') { if (d.t > 1.25) this.plot(d); }
     else if (d.m === 'dash') { const k = Math.min(1, d.t / d.T); d.x = d.x0 + (d.wx - d.x0) * k; d.z = d.z0 + (d.wz - d.z0) * k; if (k === 1) go('hold'); }
     else if (d.m === 'hold') { if (d.t > d.H) this.plot(d); }
-    else if (d.m === 'leap') { const k = Math.min(1, d.t / .46), e = 1 - (1 - k) * (1 - k); d.h = up * e; d.x = d.x0 + (d.wx - d.x0) * .6 * e; d.z = d.z0 + (d.wz - d.z0) * .6 * e; if (d.t > .84) { go('drop'); d.x0 = d.x; d.z0 = d.z; cry('dive'); } }
-    else if (d.m === 'drop') { const k = Math.min(1, d.t / .17); d.h = up * (1 - k * k); d.x = d.x0 + (d.wx - d.x0) * k; d.z = d.z0 + (d.wz - d.z0) * k; if (k === 1) { d.h = 0; go('hold'); d.H = .34; d.low = 1; this.burst(d, 7.2); cry('land'); } }
+    else if (d.m === 'coil') { d.yaw = wrapA(d.yaw + clamp(wrapA(dAtan(d.wx - d.x, d.wz - d.z) - d.yaw), -12 * dt, 12 * dt)); if (d.t > .42) { go('leap'); d.x0 = d.x; d.z0 = d.z; cry('leap'); } } // deep down, and then
+    else if (d.m === 'leap') { const k = Math.min(1, d.t / .72), e = 1 - (1 - k) * (1 - k), k2 = Math.min(1, d.t / 1.1); d.h = up * e; d.x = d.x0 + (d.wx - d.x0) * .8 * k2; d.z = d.z0 + (d.wz - d.z0) * .8 * k2; if (d.t > 1.1) { go('drop'); d.x0 = d.x; d.z0 = d.z; cry('dive'); } }
+    else if (d.m === 'drop') { const k = Math.min(1, d.t / .2); d.h = up * (1 - k * k); d.x = d.x0 + (d.wx - d.x0) * k; d.z = d.z0 + (d.wz - d.z0) * k; if (k === 1) { d.h = 0; go('hold'); d.H = .95; d.low = 1; this.burst(d, 7.2); cry('land'); } }
     else if (d.m === 'duel') this.duel(d, dt);
     else if (d.m === 'gone') { // he is nowhere, and everywhere
       const Q = d.Q; while (d.q < Q.length && d.t > .3 + d.Qs * d.q) { const a = d.q ? Q[d.q - 1] : [d.x0, d.z0], b = Q[d.q], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, x = (b[0] - a[0]) / l * 4, z = (b[1] - a[1]) / l * 4; cry('cut', { x0: d.q ? a[0] - x : a[0], z0: d.q ? a[1] - z : a[1], x1: b[0] + x, z1: b[1] + z, x: b[0], z: b[1] }); d.q++; }
       if (d.t > .6 + d.Qs * Q.length) { go('back'); d.x = d.bx; d.z = d.bz; d.yaw = d.side ? Math.PI : 0; for (const k of WYRM) d['_' + k] = d[k]; cry('back'); } }
-    else if (d.m === 'back') { if (!d.k && d.t > .85) { d.k = 1; cry('sheath'); } if (d.t > 1.9) this.plot(d); }
+    else if (d.m === 'back') { if (!d.k && d.t > 1.02) { d.k = 1; cry('slide'); } if (d.k === 1 && d.t > 2.5) { d.k = 2; cry('sheath'); } if (d.t > 3.9) this.plot(d); } // one sword goes home, then the other, slowly. Only after that do they fall
   }
   /* what next? */
   plot(d) {
     const L = this.over ? [] : this.prey(d).filter(s => s.men.some(m => !m.dead && !m.out && !m.doom)), go = m => { d.m = m; d.t = 0; d.x0 = d.x; d.z0 = d.z; }, cry = (w, o) => this.emit('blade', Object.assign({ w, d, x: d.x, z: d.z }, o)); d.low = 0; if (!L.length) { go('end'); return; }
     const n = ++d.n; // 1 one by one, 2 the jump, 3 one by one, 4 the last move
     const left = L.reduce((a, s) => a + s.men.filter(m => !m.dead && !m.out && !m.doom).length, 0); if (n === 1) d.all = left;
-    if (n === 1 || n === 3) { const goal = Math.max(2, Math.round(d.all * (n === 1 ? .66 : .34))); d.goal = goal; d.lim = n === 1 ? 8 : 8.5; d.beat = clamp(d.lim / Math.max(1, left - goal), .21, .55); d.e = null; d.hits = 0; d.vx = d.vz = 0; go('duel'); return; }
-    if (n === 2) { let b = L[0], bq = 0; for (const s of L) { let q = 0; for (const e of L) if (hyp(e.cx - s.cx, e.cz - s.cz) < 8) q += e.n; if (q > bq) { bq = q; b = s; } } d.wx = clamp(b.cx, -26, 26); d.wz = clamp(b.cz, -42, 42); d.yaw = dAtan(d.wx - d.x, d.wz - d.z); go('leap'); cry('leap'); return; }
+    if (n === 1 || n === 3) { const goal = Math.max(2, Math.round(d.all * (n === 1 ? .66 : .34))); d.goal = goal; d.lim = n === 1 ? 7 : 6.8; d.beat = clamp(d.lim / Math.max(1, left - goal), .21, .55); d.e = null; d.hits = 0; d.vx = d.vz = 0; go('duel'); return; }
+    if (n === 2) { let b = L[0], bq = 0; for (const s of L) { let q = 0; for (const e of L) if (hyp(e.cx - s.cx, e.cz - s.cz) < 8) q += e.n; if (q > bq) { bq = q; b = s; } } d.wx = clamp(b.cx, -26, 26); d.wz = clamp(b.cz, -42, 42); go('coil'); cry('coil'); return; }
     // the last move: he cuts all who are left, comes back, puts his swords away, and only then do they fall
     const Q = []; let x = d.x, z = d.z; while (L.length) { let b = 0, bl = 1e9; L.forEach((s, i) => { const l = hyp(s.cx - x, s.cz - z); if (l < bl) { bl = l; b = i; } }); const s = L.splice(b, 1)[0]; Q.push([s.cx, s.cz, s]); x = s.cx; z = s.cz; }
-    d.Qs = Math.min(.12, 1.4 / Q.length); const T = .6 + d.Qs * Q.length + .95; let mx = 0, mz = d.side ? 99 : -99; for (const q of Q) { mx += q[0] / Q.length; mz = d.side ? Math.min(mz, q[1]) : Math.max(mz, q[1]); const M = q[2].men.filter(m => !m.dead && !m.out && !m.doom); for (const m of M) { m.doom = 1; m.stun = T + .2; } this.cuts.push({ t: T + this.R() * .12, L: M, dx: 0, dz: d.side ? -1 : 1, x: q[0], z: q[1], big: 1 }); }
-    d.Q = Q; d.q = d.k = 0; d.bx = clamp(mx, -18, 18); d.bz = clamp(mz + (d.side ? -8.5 : 8.5), -42, 42); go('gone'); cry('gone');
+    d.Qs = Math.min(.12, 1.4 / Q.length); const T = .6 + d.Qs * Q.length + 2.95; for (const m of this.men) if (m.side === d.side && !m.dead) m.stun = Math.max(m.stun, T); // nobody moves
+    let mx = 0, mz = d.side ? 99 : -99; for (const q of Q) { mx += q[0] / Q.length; mz = d.side ? Math.min(mz, q[1]) : Math.max(mz, q[1]); const M = q[2].men.filter(m => !m.dead && !m.out && !m.doom); for (const m of M) { m.doom = 1; m.stun = T + .2; } this.cuts.push({ t: T + this.R() * .12, L: M, dx: 0, dz: d.side ? -1 : 1, x: q[0], z: q[1], big: 1 }); }
+    let c = Q[0], cq = 0; for (const q of Q) { let k = 0; for (const e of Q) if (hyp(e[0] - q[0], e[1] - q[1]) < 11) k += e[2].n; if (k > cq) { cq = k; c = q; } } const N = Q.filter(e => hyp(e[0] - c[0], e[1] - c[1]) < 11); mx = N.reduce((a, e) => a + e[0], 0) / N.length; mz = d.side ? Math.min(...N.map(e => e[1])) : Math.max(...N.map(e => e[1])); // he comes back in front of the thickest crowd
+    d.Q = Q; d.q = d.k = 0; d.bx = clamp(mx, -22, 22); d.bz = clamp(mz + (d.side ? -7.5 : 7.5), -42, 42); go('gone'); cry('gone');
   }
   /* man against man, one after the other. Those around him turn to him and strike, and hit only steel */
   duel(d, dt) {
@@ -2012,18 +2015,22 @@ void main(){
     vec3 c=vec3(0.,2.7,0.); p-=c; rx(p,at);rx(n,at);rx(o,at); rz(p,pan);rz(n,pan);rz(o,pan); p+=c; p.y+=iC.x-.34*sin(ph)*wa+.03*sin(uT*1.9)*(1.-wa);
   }
   else if(uAct==11){ // one man, two swords. Two numbers travel in each value (see pack). His knees and elbows bend, his back turns, his cloth follows late
-    vec2 w0=two(wa),A=two(at),Q=two(gd),W=two(sd),Ln=two(aim),Tw=two(pan),E=two(ch); float run=w0.x,lag=w0.y,lean=Ln.x,cr=Ln.y,tb=1.; vec3 c;
+    vec2 w0=two(wa),A=two(at),Q=two(gd),W=two(sd),Ln=two(aim),Tw=two(pan),E=two(ch); vec2 Ph=two(ph); ph=Ph.x; float flip=Ph.y,run=max(w0.x,0.),bow=max(-w0.x,0.),lag=w0.y,lean=Ln.x,tk=clamp((Ln.y-1.6)/.9,0.,1.),bk=clamp(-Ln.y,0.,1.),cr=clamp(Ln.y,0.,1.6)*(1.-tk),tb=1.,hk=0.,hs=0.; vec3 c,p2=p,n2=n,o2=o;
     if(b==1||b==2){
-      float f=b==1?1.:-1.,th=f*sin(ph)*1.05*run+cr*(b==1?-1.05:.62),kn=(.22+1.3*max(0.,-f*cos(ph+.45)))*run+cr*(b==1?1.25:.6);
+      float f=b==1?1.:-1.,th=f*sin(ph)*1.05*run+cr*(b==1?-1.05:.62)-2.05*tk+(b==1?.95:.55)*bk,kn=(.22+1.3*max(0.,-f*cos(ph+.45)))*run+cr*(b==1?1.25:.6)+2.2*tk+(b==1?1.75:1.35)*bk; // tk: rolled up small in the air. bk: both heels behind him, like a bow
       c=vec3(aV.x,.5,.02); p-=c; float a=kn*smoothstep(.64,.38,aP.y); rx(p,a);rx(n,a);rx(o,a); p+=c;
       p-=aV; float z=-f*cr*.2; rz(p,z);rz(n,z);rz(o,z); rx(p,th);rx(n,th);rx(o,th); p+=aV; tb=.12;
     }else if(b==3||b==4||b==20||b==21){
       bool R=b==3||b==20; float s=R?-1.:1.,a;
-      if(b>=20){ c=vec3(.4*s,.82,.02); p-=c; a=R?W.x:W.y; rx(p,a);rx(n,a);rx(o,a); p+=c; }
+      if(b>=20){ a=R?W.x:W.y; hk=clamp((a-2.5)*2.,0.,1.); hs=clamp(a-3.,0.,1.); if(a>2.5)a=1.25;
+        if(hk>0.){ // on the way into its sheath, on the other hip: edge up, along the line of the sheath
+          vec3 U=normalize(vec3(-.19*s,-.3,-1.16)),V=normalize(vec3(0.,1.,0.)-U*U.y),X=cross(-U,V); float l=.82-aP.y,l2=l>.16?.16+(l-.16)*.62:l,t=clamp((l-.16)/1.85,0.,1.),sx=aP.x-.4*s,sz=aP.z-.02+.14*t*t; if(l>.16){sx*=.8;sz*=.55;}
+          p2=vec3(-.25*s,1.1,.24)+U*(l2-.15-(1.-hs)*.5)+X*sx+V*sz; n2=X*n.x-U*n.y+V*n.z; o2=X*o.x-U*o.y+V*o.z; }
+        c=vec3(.4*s,.82,.02); p-=c; rx(p,a);rx(n,a);rx(o,a); p+=c; }
       a=-(R?E.x:E.y)*(b>=20?1.:smoothstep(1.27,1.09,aP.y)); c=vec3(.4*s,1.18,0.); p-=c; rx(p,a);rx(n,a);rx(o,a); p+=c;
       c=vec3(.36*s,1.5,0.); p-=c; a=(R?Q.x:Q.y)*s; rz(p,a);rz(n,a);rz(o,a); a=R?A.x:A.y; rx(p,a);rx(n,a);rx(o,a); p+=c;
     }
-    else if(b==5){ c=vec3(0.,1.66,0.); p-=c; float a=-lean*.62+.02*sin(uT*1.7),y=-Tw.x*.72; rx(p,a);rx(n,a);rx(o,a); ry(p,y);ry(n,y);ry(o,y); p+=c; }
+    else if(b==5){ c=vec3(0.,1.66,0.); p-=c; float a=-lean*.62+.02*sin(uT*1.7)+bow,y=-Tw.x*.72; rx(p,a);rx(n,a);rx(o,a); ry(p,y);ry(n,y);ry(o,y); p+=c; }
     else if(b==6||b==9){ // scarf and hair: built straight backwards. They hang, wave, and swing out when he turns
       float k2=b==6?1.:.55,l=max(-(aP.z-aV.z),0.),sg=aP.x<0.?-1.:1.; p.x+=sin(uT*(4.2+run*4.)-l*3.1+sg*.9)*l*.11*k2+lag*l*l*.32*k2+sg*l*.05; p.y+=sin(uT*(3.7+run*5.)-l*3.7+sg)*l*(.07+.07*run)*k2;
       p-=aV; float a=-(1.-clamp(run,0.,1.))*(b==6?1.02:1.18)+.09*sin(uT*1.6+sg)-lean*.75*run; rx(p,a);rx(n,a);rx(o,a); p+=aV; }
@@ -2031,6 +2038,8 @@ void main(){
     else tb=smoothstep(.95,1.42,aP.y);
     float a=lean*(.3+.7*tb),y=Tw.x*(.25+.75*tb),z=Tw.y*tb; if(b==1||b==2)a=0.;
     c=vec3(0.,.98,0.); p-=c; ry(p,y);ry(n,y);ry(o,y); rz(p,z);rz(n,z);rz(o,z); rx(p,a);rx(n,a);rx(o,a); p+=c;
+    if(hk>0.){ tb=smoothstep(.95,1.42,min(p2.y,1.1)); a=lean*(.3+.7*tb); y=Tw.x*(.25+.75*tb); z=Tw.y*tb; p2-=c; ry(p2,y);ry(n2,y);ry(o2,y); rz(p2,z);rz(n2,z);rz(o2,z); rx(p2,a);rx(n2,a);rx(o2,a); p2+=c; p=mix(p,p2,hk); n=normalize(mix(n,n2,hk)); o=mix(o,o2,hk); }
+    if(flip!=0.){ c=vec3(0.,1.12,0.); p-=c; rx(p,flip);rx(n,flip);rx(o,flip); p+=c; } // head over heels
     p*=vec3(.95,1.2,.95); n.y*=.85; // tall and slim
     p.y+=iC.x-cr*.34+(.07*abs(cos(ph))-.05)*run+.012*sin(uT*2.1)*(1.-min(run,1.));
   }
@@ -2040,30 +2049,46 @@ void main(){
     bool rider=b>=14&&b<=18; int q=rider?(b==14?0:b==15?3:b==16?4:b==17?5:6):b; float bob=0.;
     int cw=int(fract(sd*13.71)*4.); ch=clamp(ch*1.9-fract(sd*5.3)*.9,0.,1.); // what kind of winner he is, and not all at once
     vec3 pv=aV; p-=pv; float a=0.,ay=0.,az=0.; vec3 mv=vec3(0.);
-    bool foot=b<=6&&uAct!=7; float fight=foot&&(uAct==0||uAct==1||uAct==2||uAct==8)?aim*(1.-min(wa,1.)):0., st1=-.42*fight+(cw==2?-1.15*ch:0.)-.3*st*rc,st2=.38*fight+(cw==2?.75*ch:0.)+.15*st*rc, t1=sin(ph)*.82*wa+st1,t2=-sin(ph)*.82*wa+st2;
-    if((q==1||q==2)&&foot){ // knees
-      float kn=q==1?1.15*max(0.,-cos(ph+.45))*wa+.12*wa+.5*fight+(cw==2?1.35*ch:0.):1.15*max(0.,cos(ph+.45))*wa+.12*wa+.3*fight+(cw==2?1.5*ch:0.);
-      vec3 kc=vec3(0.,.54-aV.y,.02); float kr=kn*smoothstep(.68,.42,aP.y); p-=kc; rx(p,kr);rx(n,kr);rx(o,kr); p+=kc; }
+    /* men on foot move with their whole body. Every one of them does it a little differently (v), nobody swings like a clock:
+       the thigh shoots forward and pushes back slowly, the heel kicks up, the foot rolls, hips and shoulders turn against each other, arms are bent */
+    bool foot=b<=6&&uAct!=7&&uAct!=6; float v=fract(sd*17.3),v2=fract(sd*41.7),kd=0.; if(at>=1.99){kd=floor(at*.5);at-=kd*2.;}
+    if(foot){ ph+=sd*6.28; wu=smoothstep(0.,.27,at)*(1.-smoothstep(.6,.95,at)); st=smoothstep(.25,.37,at); rc=1.-smoothstep(.55,1.,at); if(at<=0.){wu=0.;st=0.;rc=0.;} else if(at>.37)st+=.16*sin((at-.37)*22.)*exp(-(at-.37)*8.); }
+    float die=foot?min(iC.x*3.2,1.):0.,buck=sin(min(iC.x*3.6,1.)*3.14159),dk=floor(v2*3.),hurt=foot&&iC.x<=0.?min(iC.y*1.5,1.):0.; if(die>0.){aim*=1.-die;gd=0.;}
+    float w=min(wa,1.2)*(.88+.24*v),still=1.-min(wa,1.),fight=foot&&(uAct==0||uAct==1||uAct==2||uAct==8)?aim*still:0.,idle=foot?still*(1.-die):0.;
+    float lead=v>.5||uAct!=0?1.:-1.,shuf=sin(uT*(2.1+v)+sd*50.)*fight*.12,sway=sin(uT*(.7+.5*v)+sd*40.)*idle;
+    float lg1=.9*sin(ph)+.2*sin(2.*ph+.9)-.2,lg2=-.9*sin(ph)+.2*sin(2.*ph+.9)-.2; // sin(2ph) is the same for both legs
+    float t1=lg1*w*.95-.46*fight*lead+shuf-.42*st*rc*(lead>0.?1.:-.6)+(cw==2?-1.15*ch:0.)+(cw==2?0.:-.1*sway),t2=lg2*w*.95+.42*fight*lead-shuf+.42*st*rc*(lead>0.?.7:-1.)+(cw==2?.75*ch:0.)+(cw==2?0.:.1*sway);
+    if(!foot){t1=sin(ph)*.82*wa;t2=-t1;}
+    t1+=buck*(dk==1.?-.9:-.35)-.35*die*v; t2+=buck*(dk==1.?-.7:.1)+.3*die*(v-.5);
+    if((q==1||q==2)&&foot){ // knees and ankles
+      float s0=q==1?1.:-1.,kn=w*(.2+1.75*pow(max(0.,-s0*cos(ph+.3)),1.4)),ank=w*(.75*max(0.,s0*sin(ph))-.4*max(0.,-s0*sin(ph)));
+      kn+=(q==1)==(lead>0.)?.62*fight+.42*st*rc:.36*fight+.1*st*rc; kn+=(cw==2?(q==1?1.35:1.5)*ch:0.)+.1*idle*(1.+(q==1?1.:-1.)*sway)+buck*1.2+die*(q==1?.55*v:.8*v2)+.35*hurt;
+      vec3 kc=vec3(0.,.1-aV.y,-.02); float an=ank*smoothstep(.17,.07,aP.y); p-=kc; rx(p,an);rx(n,an);rx(o,an); p+=kc;
+      kc=vec3(0.,.54-aV.y,.02); float kr=kn*smoothstep(.7,.42,aP.y); p-=kc; rx(p,kr);rx(n,kr);rx(o,kr); p+=kc; }
     if(hand){ // elbows
-      float e=uAct==0?.2+(1.15*wu-1.5*st)*rc+.25*wa+.35*fight:uAct==3&&q==3?1.75*aim*(1.-st*rc):uAct==8?.3+(.8*wu-1.*st)*rc:(uAct==1||uAct==5)&&q==4?.25*gd:uAct==2&&q==4?.3+.3*wa:0.; if(q==4&&uAct==0)e=.15+.35*wa+.3*gd;
+      float e=uAct==0?(kd<.5?.25+(1.25*wu-1.6*st)*rc:kd<1.5?.3+(.5*wu-.75*st)*rc:kd<2.5?.35+(.8*wu-1.05*st)*rc:.25+(.2*wu+.5*st)*rc)+.75*w-.35*sin(ph)*w+.45*fight*(.7+.6*v):uAct==3&&q==3?1.75*aim*(1.-st*rc):uAct==8?.3+(.8*wu-1.*st)*rc:(uAct==1||uAct==5)&&q==4?.25*gd+.3*w:uAct==2&&q==4?.35+.4*w:0.; if(q==4&&uAct==0)e=.25+.7*w+.35*sin(ph)*w+.3*gd+.25*fight;
+      e+=.1*sin(uT*(1.3+v)+sd*31.)*idle+die*(.3+.7*v); e=max(e,-.05);
       vec3 ec=vec3(q==3?-.12:.12,-.3,-.05); if(rider)ec*=.94; p-=ec; rx(p,-e);rx(n,-e);rx(o,-e); p+=ec; }
     if(q==1)a=t1; else if(q==2)a=t2;
     if(b==0&&foot&&aP.y<1.1){ // the skirt of the tunic goes with the legs
       float l=clamp((1.1-aP.y)/.7,0.,1.),sk=mix(t1,t2,smoothstep(-.16,.16,aP.x))*l*.82; vec3 c0=vec3(0.,1.08,0.); p-=c0; rx(p,sk);rx(n,sk);rx(o,sk); p+=c0; p.z+=sin(uT*3.+aP.x*7.+sd*20.)*.02*l*(1.+wa*2.); }
     else if(q==3){
-      if(uAct==0){a=(-1.1*wu+2.5*st)*rc;ay=(-.7*wu+1.3*st)*rc;}
+      if(uAct==0){ if(!foot||kd<.5){a=(-1.1*wu+2.5*st)*rc;ay=(-.7*wu+1.3*st)*rc;} // from above across
+        else if(kd<1.5){a=(-1.25*wu-.1*st)*rc;ay=(-1.5*wu+2.9*st)*rc;az=.25*wu*rc;} // flat from one side to the other
+        else if(kd<2.5){a=(-1.2*wu+.15*st)*rc;ay=(1.05*wu-2.5*st)*rc;az=-.2*wu*rc;} // and back again
+        else {a=(.85*wu-2.9*st)*rc;ay=(.5*wu-.9*st)*rc;} } // from below upwards
       else if(uAct==1||uAct==5){a=1.42*aim+(uAct==5?.16*(1.-aim):.08*(1.-aim));mv.z=(-.45*wu+1.5*st)*rc;mv.y=.12*aim;}
-      else if(uAct==2)a=(-1.7*wu+3.2*st)*rc;
+      else if(uAct==2){a=(-1.7*wu+3.2*st)*rc;if(foot&&kd>.5){ay=(kd<1.5?-1.:.8)*(.8*wu-1.6*st)*rc;a*=.82;}}
       else if(uAct==3){a=-1.45*aim;mv.z=-.26*aim*(1.-st*rc);ay=.5*aim;}
       else if(uAct==4)a=-1.5*aim+(-.25*st*rc);
       else if(uAct==9){a=1.5*aim+.06*(1.-aim)-.3*st*rc;mv.y=.2*aim;mv.z=(-.12-.22*st*rc)*aim;}
       else if(uAct==8)a=(-.4*wu+.9*st)*rc;
-      a+=sin(ph)*.3*wa*(uAct==1||uAct==5||uAct==9?.15:1.)*(1.-aim);
+      a+=sin(ph)*(foot?.5:.3)*wa*(uAct==1||uAct==5||uAct==9?.15:1.)*(1.-aim); if(foot&&uAct!=3&&uAct!=4){a+=(.09*sin(uT*(1.5+v)+sd*23.)+.12*(v-.5))*idle-.22*fight*v2;az+=-.1*idle*v2-.06*w;}
     }
     else if(q==4){
-      if(uAct==3){a=-1.5*aim;} else if(uAct==4){a=-1.35*aim;} else if(uAct==9){a=-1.15*aim;ay=-.3*aim;} else {a=-sin(ph)*.22*wa;mv.z=.22*gd;mv.y=.16*gd;}
+      if(uAct==3){a=-1.5*aim;} else if(uAct==4){a=-1.35*aim;} else if(uAct==9){a=-1.15*aim;ay=-.3*aim;} else {a=-sin(ph)*(foot?.42:.22)*wa;mv.z=.22*gd;mv.y=.16*gd;if(foot){a+=.07*sin(uT*(1.2+v2)+sd*29.)*idle-.18*fight+.3*st*rc;az+=.08*idle*v;}}
     }
-    else if(q==5){az=sin(ph)*.05*wa;a=.05*sin(uT*1.7+sd*20.)+(-.16*gd);ay=.18*sin(uT*.6+sd*40.)*(1.-wa);}
+    else if(q==5){az=sin(ph)*.05*wa;a=.05*sin(uT*1.7+sd*20.)+(-.16*gd);ay=.18*sin(uT*.6+sd*40.)*(1.-wa);if(foot){ay+=.3*smoothstep(.3,.8,sin(uT*(.35+.3*v)+sd*60.))*idle*(1.-aim)*(v2>.5?1.:-1.);a+=-.26*w-.1*fight+.35*hurt+.55*die*(dk==1.?1.:-1.);az+=-.1*sway;}}
     else if(q==6){a=.12+wa*.55+sin(uT*5.+sd*9.)*.07*(1.+wa);}
     else if(b==8)a=sin(ph)*.85*wa; else if(b==9)a=sin(ph+.7)*.85*wa; else if(b==10)a=sin(ph+2.7)*.85*wa; else if(b==11)a=sin(ph+3.3)*.85*wa;
     else if(b==12){a=sin(ph+1.2)*.12*wa+.05*sin(uT*1.3+sd*30.)+(uAct==6?(-.55*wu+.75*st)*rc:0.);}
@@ -2073,6 +2098,7 @@ void main(){
     else if(b==22)a=.18*sin(uT*1.6+sd*9.)+(uAct==6?(1.1*wu-1.5*st)*rc:0.);
     else if(b==23)ay=.22*sin(uT*2.2+sd*9.); else if(b==24)ay=-.22*sin(uT*2.2+sd*9.);
     else if(b==26){az=.035*sin(uT*1.1+sd*20.);a=.03*sin(uT*.9+sd*11.);}
+    if((q==3||q==4)&&foot&&die>0.){float s1=q==3?-1.:1.;a+=(dk==1.?-.7:-2.1-.7*(q==3?v:v2))*die;az+=s1*(.5+.7*(q==3?v2:v))*die;}
     if(q==3||q==4){float up=max(pan*(1.+.12*sin(uT*22.+sd*9.)),0.);a=mix(a,(uAct==1||uAct==5||uAct==9)&&q==3?.5*sin(uT*14.+sd*9.):-2.7,up);if(q==3&&uAct!=1&&uAct!=5&&uAct!=9)a-=(cw==2?.35:cw==0?2.35+.42*sin(uT*5.+sd*40.):2.5+.15*sin(uT*3.+sd*9.))*ch; if(q==4&&cw==3&&!rider)a-=2.4*ch;if((uAct==1||uAct==5||uAct==9)&&q==3)mv.y+=.5*ch;}
     if(b==19){float w=p.x;p.z+=sin(w*2.6-uT*7.+sd*9.)*.16*min(w,1.4);p.y+=sin(w*1.9-uT*6.+sd*9.)*.07*w;n=normalize(n+vec3(-.45*cos(w*2.6-uT*7.+sd*9.),0.,0.));}
     if(a!=0.){rx(p,a);rx(n,a);rx(o,a);} if(ay!=0.){ry(p,ay);ry(n,ay);ry(o,ay);} if(az!=0.){rz(p,az);rz(n,az);rz(o,az);}
@@ -2080,10 +2106,12 @@ void main(){
     bool horse=b>=7&&b<=18;
     if(uAct!=7&&b!=25&&b!=26){
       bool leg=b==1||b==2||(b>=8&&b<=11);
-      if(!leg)p.y+=horse?(.5+.5*sin(ph+.5))*.2*wa:abs(sin(ph))*.1*wa;
+      if(!leg||foot)p.y+=horse?(.5+.5*sin(ph+.5))*.2*wa:foot?(sin(ph+.25)*sin(ph+.25)*.15-.055)*w:abs(sin(ph))*.1*wa;
       if(horse&&!leg){float g=sin(ph)*.05*wa+(uAct==6?(-.2*wu+.22*st)*rc:0.);rx(p,g);}
-      if(!horse){p.y*=1.+.014*sin(uT*2.3+sd*20.)*(1.-wa);float ln=.13*wa+(.2*st-.1*wu)*rc-.12*gd;{ // he bends at the waist and turns his shoulders into the blow; his legs stay under him
-          float w1=leg?0.:smoothstep(1.0,1.5,b==0?aP.y:2.),tw=((uAct==0||uAct==2||uAct==8?-.62*wu+1.15*st:uAct==1?-.5*wu+.75*st:0.)*rc+(uAct==3?-.75*aim*(1.-st*rc*.4):0.)+.16*sin(ph)*wa+.22*fight)*w1; vec3 wc=vec3(0.,1.08,0.); p-=wc; if(b!=5){ry(p,tw);ry(n,tw);ry(o,tw);}else{ry(p,tw*.25);ry(n,tw*.25);ry(o,tw*.25);} float l2=(ln*1.7+.14*fight)*(leg?0.:mix(.25,1.,w1)); rx(p,l2);rx(n,l2);rx(o,l2); p+=wc; p.y-=.075*fight+.05*st*rc; } p.z+=.28*st*rc;}
+      if(!horse){p.y*=1.+.014*sin(uT*2.3+sd*20.)*(1.-wa);float ln=.13*wa+(.2*st-.1*wu)*rc-.12*gd+(foot?.05*w+(.1*st-.08*wu)*rc-.3*hurt+buck*(dk==1.?.55:-.3)-.12*die*(dk==1.?-1.:1.):0.);{ // he bends at the waist and turns his shoulders into the blow; his legs stay under him
+          float w1=leg?0.:smoothstep(1.0,1.5,b==0?aP.y:2.),tw=((uAct==0||uAct==2||uAct==8?-.62*wu+1.15*st:uAct==1?-.5*wu+.75*st:0.)*rc+(uAct==3?-.75*aim*(1.-st*rc*.4):0.)*(foot&&uAct==0&&kd>.5?kd<1.5?1.35:kd<2.5?-1.1:-.8:1.)+(foot?.36*sin(ph-.25)*w+.22*fight*lead+.1*sin(uT*(1.4+v)+sd*37.)*idle+(v-.5)*1.1*die+.5*hurt*(v2-.5):.16*sin(ph)*wa))*w1; vec3 wc=vec3(0.,1.08,0.); p-=wc; if(b!=5){ry(p,tw);ry(n,tw);ry(o,tw);}else{ry(p,tw*.25);ry(n,tw*.25);ry(o,tw*.25);} float l2=(ln*1.7+.14*fight)*(leg?0.:mix(.25,1.,w1)); rx(p,l2);rx(n,l2);rx(o,l2); p+=wc; p.y-=foot?.1*fight+.09*st*rc+.05*wu*rc+.02*abs(sway)+.022*sin(uT*(4.2+2.*v)+sd*30.)*fight+buck*(dk==1.?.42:.16)+.05*hurt:.075*fight+.05*st*rc; }
+        p.z+=(foot?.42*st-.12*wu-.2*hurt/max(rc,.3):.28*st)*rc;
+        if(foot){ float yw=-.13*sin(ph)*w,rl=.055*cos(ph)*w+.045*sway; vec3 hc=vec3(0.,leg?1.05:0.,0.); p.x+=(.05*sway-.045*cos(ph)*w)*smoothstep(0.,1.,p.y); p-=hc; ry(p,yw);ry(n,yw); rz(p,leg?rl*.3:rl);rz(n,leg?rl*.3:rl); p+=hc; } }
       else if(rider){p.y+=.012*sin(uT*2.3+sd*20.);}
       if(ch>0.){ // after the victory: some shake their weapon in the air, some leap now and then, some go down on one knee to breathe, some lift both arms and turn around
         if(cw==0)p.y+=max(0.,sin(uT*5.+sd*40.))*.07*ch;
@@ -2093,7 +2121,9 @@ void main(){
         else p.y+=.08*abs(sin(uT*4.+sd*9.))*ch;
       }
     }
-    float d=iC.x; if(d>0.){float f=min(d*2.6,1.);f=f*f*(3.-2.*f);if(horse){rz(p,1.45*f);rz(n,1.45*f);rz(o,1.45*f);p.y+=.55*f;}else{rx(p,-1.5*f);rx(n,-1.5*f);rx(o,-1.5*f);p.y+=sin(f*3.14)*.5+.28*f;}p*=1.-smoothstep(.72,1.,d);}
+    float d=iC.x; if(d>0.){float f=min(d*2.6,1.);f=f*f*(3.-2.*f);if(horse){rz(p,1.45*f);rz(n,1.45*f);rz(o,1.45*f);p.y+=.55*f;}else if(foot){ // not like a plank: knees give way, arms fly up, he turns while he falls, and some go down on their knees first
+        float g1=dk==1.?smoothstep(.12,.42,d):smoothstep(0.,.36,d),bn=smoothstep(.36,.46,d)*(1.-smoothstep(.46,.58,d)),r1=dk==1.?1.42*g1:-1.5*g1,y1=(dk==2.?1.3:.5)*(v-.5)*2.*g1,z1=dk==2.?.55*(v2>.5?1.:-1.)*sin(g1*3.14)+.25*g1*(v-.5):0.; ry(p,y1);ry(n,y1);ry(o,y1); rz(p,z1);rz(n,z1);rz(o,z1); rx(p,r1);rx(n,r1);rx(o,r1); p.y+=sin(g1*3.14)*(dk==1.?.12:.34)+.25*g1+.07*bn; }
+      else{rx(p,-1.5*f);rx(n,-1.5*f);rx(o,-1.5*f);p.y+=sin(f*3.14)*.5+.28*f;}p*=1.-smoothstep(.72,1.,d);}
   }
   /* procedural ambient occlusion: darker near feet, under helmets/brims, under arms and shields.
      Heads stay completely smooth with no face patterns or shadows. */
@@ -2697,6 +2727,12 @@ void main(){
       a=clamp(core+rim*.45+crk*.4,0.,1.)*vC.a;
       c=mix(c*.65,c*1.25,rim*.6);
     } // crater / scorch
+    else if(k==8){ // the ground breaks: cracks run outwards from the blow
+      float an=atan(u.y,u.x)/6.28319*11.,j=(ns(vec2(r*7.,vB.x*5.))-.5)*1.1+(ns(vec2(r*19.+4.,vB.x*3.))-.5)*.5,id=floor(an+j+.5),q=fract(sin(mod(id+22.,11.)*12.99+vB.x*7.)*4375.5),L=(.5+.5*q)*t;
+      float d=abs(an+j-id)*r*.571,wd=.052*max(0.,1.-r/max(L,.01))+.004,pw=max(w,.004); float ck=smoothstep(wd+pw,wd-pw,d)*step(r,L);
+      float ro=.3+.13*(ns(vec2(an*1.7+9.,vB.x))-.5)+.0*q,ri=smoothstep(.016+pw,.016-pw,abs(r-ro*t))*step(.35,q); float r2=.58+.2*(ns(vec2(an*1.3+3.,vB.x+5.))-.5); ri=max(ri,smoothstep(.011+pw,.011-pw,abs(r-r2*t))*step(q,.55));
+      float hole=smoothstep(.17,.1,r+(ns(u*14.+vB.x)-.5)*.1)*t; a=max(max(ck,ri),hole)*vC.a; float lip=smoothstep(wd+.03,wd+.012,d)*step(r,L); c=mix(vec3(.62,.5,.36),c,clamp(a*1.4,0.,1.)); a=max(a,lip*.45*vC.a);
+    }
     else if(k==5){
       float e=smoothstep(.06+w,.055,abs(r-.92)),x=min(abs(u.x),abs(u.y));
       e=max(e,step(x,.035)*step(.55,r)*step(r,1.));
@@ -3188,7 +3224,7 @@ function buildModels(R) {
     const T0 = M.T, up = fn => { if (dy) M.put([0, dy, 0], null, fn); else fn(); };
     if (ride) { M.on(14); for (const s of [-1, 1]) M.tube([.16 * s, .66, 0], [.5 * s, .5, .3], .15, .12, leg, { seg: 8 }).ball(.5 * s, .49, .3, .125, .125, .125, leg, { seg: 7, ring: 4 }).tube([.5 * s, .5, .3], [.56 * s, .02, .1], .115, .09, boot, { seg: 8 }).tube([.505 * s, .46, .28], [.515 * s, .38, .25], .13, .125, C.LE, { seg: 8, open: 1 }).box(.57 * s, -.04, .19, .14, .11, .36, boot, { tz: .7, tx: .8 }); }
     else for (const s of [-1, 1]) { const x = .145 * s; M.on(s < 0 ? 1 : 2, [x, 1.05, 0]);
-      loft(M, [[1.1, .135, .14, x], [.92, .145, .15, x], [.74, .13, .135, x, .008], [.62, .112, .12, x, .01], [.54, .105, .112, x, .012], [.45, .108, .115, x, .004]].filter((q, i) => !M.low || i !== 1 && i !== 3), leg, { seg: 9 });
+      loft(M, [[1.1, .14, .15, x], [.92, .16, .175, x, .005], [.74, .148, .16, x, .012], [.62, .122, .135, x, .012], [.54, .105, .112, x, .012], [.45, .108, .115, x, .004]].filter((q, i) => !M.low || i !== 1 && i !== 3), leg, { seg: 9 });
       loft(M, [[.5, .125, .132, x, .004], [.44, .118, .125, x], [.3, .1, .112, x, -.012], [.16, .082, .09, x, -.008], [.08, .085, .1, x]].filter((q, i) => !M.low || i !== 2 && i !== 4), (i, u) => i === 0 ? C.LE : boot, { seg: 9 });
       M.box(x, .05, .075, .16, .1, .38, boot, { tz: .72, tx: .82 }); fine(M, () => { for (const y of [.18, .27, .36]) M.tube([x, y, 0], [x, y + .03, 0], .112, .114, C.SW, { seg: 8, open: 1 }); }); }
     up(() => {
@@ -3203,7 +3239,7 @@ function buildModels(R) {
         for (const s of [-1, 1]) { rivet(M, .2 * s, 1.63, .19, .022, gold); rivet(M, .19 * s, 1.32, .19, .02, gold); } }
       if (o.pads) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) M.put([(.35 + i * .035) * s, 1.76 - i * .085, 0], [0, 0, -(.5 + i * .22) * s], () => M.ball(0, 0, 0, .155 - i * .008, .06, .175 - i * .006, i === 1 ? o.goldTrim ? C.GO : C.SD : o.pads, { seg: 9, ring: 4 }));
       // arms: upper arm, elbow, forearm, hand
-      const AR = o.arms || 'slash', arm = (s, h, b, hb) => { const a = [.325 * s, 1.7, 0], q = AR === 'throw' && s < 0 ? [-.56, 1.74, -.1] : AR === 'aim' ? [(a[0] + h[0]) / 2 + .03 * s, 1.4, 0] : [(a[0] + h[0]) / 2 + .1 * s, 1.4, -.06]; M.on(b, a).ball(a[0], a[1], a[2], .115, .115, .115, sl, { seg: 8, ring: 5 }).tube(a, q, .11, .088, sl, { seg: 8 }); M.on(hb, a); if (!M.low) M.ball(q[0], q[1], q[2], .088, .088, .088, sl, { seg: 7, ring: 4 }); M.tube(q, h, .092, .066, sl, { seg: 8 }).ball(h[0], h[1], h[2], .072, .075, .078, gl, { seg: 7, ring: 5 }); const v = k => V3.add(V3.mul(q, 1 - k), V3.mul(h, k)); M.tube(v(.42), v(.94), .092, .078, wrap, { seg: 8, open: 1 }); fine(M, () => M.tube(v(.42), v(.5), .099, .097, gold, { seg: 8, open: 1 }).tube(v(.86), v(.94), .086, .085, gold, { seg: 8, open: 1 })); };
+      const AR = o.arms || 'slash', arm = (s, h, b, hb) => { const a = [.325 * s, 1.7, 0], q = AR === 'throw' && s < 0 ? [-.56, 1.74, -.1] : AR === 'aim' ? [(a[0] + h[0]) / 2 + .03 * s, 1.4, 0] : [(a[0] + h[0]) / 2 + .1 * s, 1.4, -.06]; M.on(b, a).ball(a[0], a[1], a[2], .135, .13, .135, sl, { seg: 8, ring: 5 }).tube(a, q, .132, .108, sl, { seg: 8 }); M.on(hb, a); if (!M.low) M.ball(q[0], q[1], q[2], .11, .108, .11, sl, { seg: 7, ring: 4 }); M.tube(q, h, .112, .072, sl, { seg: 8 }).ball(h[0], h[1], h[2], .082, .085, .088, gl, { seg: 7, ring: 5 }); const v = k => V3.add(V3.mul(q, 1 - k), V3.mul(h, k)); M.tube(v(.42), v(.94), .104, .086, wrap, { seg: 8, open: 1 }); fine(M, () => M.tube(v(.42), v(.5), .111, .109, gold, { seg: 8, open: 1 }).tube(v(.86), v(.94), .095, .093, gold, { seg: 8, open: 1 })); };
       if (AR === 'pole') arm(-1, [-.5, 1.2, .26], B[0], B[0]); else arm(-1, AR === 'aim' ? [-.36, 1.08, .06] : AR === 'throw' ? [-.62, 2.02, -.06] : [-.5, 1.16, .22], B[1], H[0]);
       if (AR === 'two') arm(1, [-.02, 1.1, .36], B[1], H[0]); else arm(1, AR === 'aim' ? [.38, 1.08, .06] : [.43, 1.16, .2], B[2], H[1]);
       // head: shadow, and the cloth over mouth and neck
@@ -3761,7 +3797,7 @@ function buildModels(R) {
     loft(M, [[1.63, .19, .17, 0, -.01], [1.56, .31, .21, 0, -.01], [1.46, .385, .245, 0, -.01], [1.32, .35, .245], [1.18, .29, .225], [1.04, .28, .23]], (i, u, sd) => u < .06 || u > .94 ? C.P : K, { seg: 16, a0: .42, a1: 5.86, two: 1 });
     // the sash, its knot, and two empty sheaths
     loft(M, [[1.14, .27, .225], [1.08, .285, .24], [.98, .285, .24], [.93, .27, .23]], C.P, { seg: 14 }); M.tube([0, 1.035, 0], [0, 1.06, 0], .3, .3, C.GO, { seg: 14, fl: .85, open: 1 });
-    for (const k of [0, 1]) M.tube([.27 + k * .06, 1.08 - k * .08, .2], [.4 + k * .08, .74 - k * .1, -.88], .045, .04, K, { seg: 6 }).tube([.27 + k * .06, 1.08 - k * .08, .2], [.283 + k * .06, 1.046 - k * .08, .1], .058, .056, C.GO, { seg: 6 }).tube([.392 + k * .08, .76 - k * .1, -.8], [.4 + k * .08, .74 - k * .1, -.89], .052, .05, C.GO, { seg: 6 });
+    for (const s of [1, -1]) { const S = t => [(.25 + .19 * t) * s, 1.1 - .3 * t - .12 * t * t, .24 - 1.16 * t]; for (let i = 0; i < 6; i++) M.tube(S(i / 6), S((i + 1) / 6), .062 - i * .002, .06 - i * .002, K, { seg: 7, fl: .8, open: 1 }); M.ball(...S(1), .056, .056, .056, C.GO, { seg: 7, ring: 4 }).tube(S(-.01), S(.05), .076, .072, C.GO, { seg: 8 }).tube(S(.2), S(.25), .07, .07, C.P, { seg: 7 }).tube(S(.29), S(.33), .068, .068, C.P, { seg: 7 }).tube(S(.84), S(.99), .06, .056, C.GO, { seg: 7 }); } // one sheath on each hip, bent like the blade
     // the coat below the belt: two long halves that fly
     M.on(8, [0, 1.04, 0]); for (const s of [-1, 1]) { const R2 = []; for (let i = 0; i <= 8; i++) { const t = i / 8; R2.push([1.06 - t * .86, .285 + t * .2 + t * t * .06, .235 + t * .2 + t * t * .08, s * t * .03, -t * .05]); } loft(M, R2, (i, u, sd) => sd < 0 ? C.PD : i > 6 ? C.P : (s > 0 ? u < .09 : u > .91) ? C.P : K, { seg: 9, two: 1, a0: s > 0 ? .62 : 3.24, a1: s > 0 ? 3.04 : 5.66 }); }
     for (const x of [-.05, .06]) M.sheet(2, 5, (u, v) => [x + (u - .5) * .11 + v * x * .5, 1.0 - v * .62, .27 + v * .07], (u, v) => v > .82 ? C.GO : C.P, .025);
@@ -3772,12 +3808,15 @@ function buildModels(R) {
       loft(M, [[1.1, .112, .122, x], [.98, .102, .112, x], [.92, .098, .108, x]], (i, u) => i === 1 ? C.SD : C.ST, { seg: 9, a0: -1.7, a1: 1.7 }); for (const y of [1.09, .925]) M.tube([x, y, 0], [x, y + .03, 0], .122, .122, C.GO, { seg: 9, open: 1 });
       M.ball(x, .82, .02, .075, .085, .08, K, { seg: 7, ring: 5 }); }
     M.on(4, [.36, 1.5, 0]); for (let i = 0; i < 3; i++) M.put([.42 + i * .045, 1.56 - i * .115, 0], [0, 0, -.62 - i * .22], () => M.ball(0, 0, 0, .2 - i * .012, .07, .215 - i * .01, i & 1 ? C.SD : C.ST, { seg: 10, ring: 5 }).tube([0, -.03, 0], [0, .0, 0], .212 - i * .012, .212 - i * .012, C.GO, { seg: 10, open: 1 }));
-    // the swords: slim, bent, one edge. Dark back, bright edge, bound grip, round guard
-    for (const s of [-1, 1]) { const x = .4 * s; M.on(s < 0 ? 20 : 21, [x, .82, .02]).tube([x, 1.02, .02], [x, .7, .02], .034, .036, K, { seg: 7 }); for (let i = 0; i < 4; i++) M.box(x, .97 - i * .072, .02, .078, .03, .078, C.P, { rot: [0, .785, 0] }); M.ball(x, 1.035, .02, .046, .035, .046, C.GO, { seg: 7, ring: 4 }).tube([x, .695, .02], [x, .672, .02], .108, .108, C.GO, { seg: 10 }).tube([x, .675, .02], [x, .62, .02], .05, .04, C.GO, { seg: 6 });
-      const L = 1.72, P = t => [.66 - t * L, .02 + t * t * -.26], n = 9; for (let i = 0; i < n; i++) { const t = i / n, q = (i + 1) / n, [y, z] = P(t), [y1, z1] = P(q), w = .058 * (1 - t * .22), w1 = i === n - 1 ? .004 : .058 * (1 - q * .22), V = (dx, yy, zz, nx, nz, c) => M.vert([x + dx, yy, zz], V3.norm([nx, 0, nz]), V3.norm([nx, 0, nz]), c);
-        for (const e of [1, -1]) { M.quad(V(.017 * e, y, z - w, e, -.6, C.SD), V(.02 * e, y, z + w * .15, e, 0, C.ST), V(.02 * e, y1, z1 + w1 * .15, e, 0, C.ST), V(.017 * e, y1, z1 - w1, e, -.6, C.SD)); M.quad(V(.02 * e, y, z + w * .15, e, .25, C.GL), V(.002 * e, y, z + w, e, .7, C.WH), V(.002 * e, y1, z1 + w1, e, .7, C.WH), V(.02 * e, y1, z1 + w1 * .15, e, .25, C.GL)); }
-        M.quad(V(.017, y, z - w, 0, -1, C.SD), V(-.017, y, z - w, 0, -1, C.SD), V(-.017, y1, z1 - w1, 0, -1, C.SD), V(.017, y1, z1 - w1, 0, -1, C.SD)); }
-      M.sheet(1, 5, (u, v) => [x + (u - .5) * .05, 1.05 + v * .02, .02 - v * .34], C.P, .015); }
+    // two katanas: long, bent, sharp on one side only. Dark back, a ridge, a wavy temper line and a white edge that runs back to the point. Bound grip, round guard
+    for (const s of [-1, 1]) { const x = .4 * s; M.on(s < 0 ? 20 : 21, [x, .82, .02]); for (let i = 0; i < 4; i++) M.tube([x, .72 + i * .13, .02 - i * i * .004], [x, .85 + i * .13, .02 - (i + 1) * (i + 1) * .004], .044, .044, K, { seg: 7, fl: 1.25, open: 1 });
+      for (let i = 0; i < 7; i++) for (const e of [1, -1]) M.put([x + .036 * e, .76 + i * .068, .02 - i * i * .001], [.785, 0, 0], () => M.box(0, 0, 0, .02, .05, .05, C.CL)); M.ball(x, 1.25, -.045, .055, .04, .065, C.GO, { seg: 7, ring: 4 });
+      M.tube([x, .715, .02], [x, .685, .02], .15, .15, K, { seg: 14 }).tube([x, .708, .02], [x, .692, .02], .16, .16, C.GO, { seg: 14 }).tube([x, .69, .02], [x, .6, .02], .036, .034, C.GO, { seg: 6, fl: 2.1 });
+      const ik = M.ink; M.ink = ik * .5; const L = 1.85, n = 16, P = t => [.66 - t * L, .02 - .26 * t * t], W = t => .088 * (1 - .2 * t), edge = t => t < .91 ? W(t) : W(t) * (1 - Math.pow((t - .91) / .09, 1.6) * 1.9), ham = t => t > .93 ? -W(t) * .2 : W(t) * (.42 + .16 * Math.sin(t * 46) + .07 * Math.sin(t * 91)), R = t => [[.013, -W(t), C.SD], [.026, -W(t) * .15, C.SD], [.021, Math.min(ham(t), edge(t) - .004), C.GL], [.0015, edge(t), C.WH]];
+      const V = (dx, y, z, nx, nz, c) => M.vert([x + dx, y, z], V3.norm([nx, 0, nz]), V3.norm([nx, 0, nz]), c); for (let i = 0; i < n; i++) { const t = i / n, q = i === n - 1 ? .999 : (i + 1) / n, [y, z] = P(t), [y1, z1] = P(q), a = R(t), b = R(q), cs = [C.SD, C.GL, C.WH];
+        for (const e of [1, -1]) for (let k = 0; k < 3; k++) { const N = [-.5, .15, .5][k], N2 = [.1, .5, .8][k]; M.quad(V(a[k][0] * e, y, z + a[k][1], e, N, cs[k]), V(a[k + 1][0] * e, y, z + a[k + 1][1], e, N2, cs[k]), V(b[k + 1][0] * e, y1, z1 + b[k + 1][1], e, N2, cs[k]), V(b[k][0] * e, y1, z1 + b[k][1], e, N, cs[k])); }
+        M.quad(V(a[0][0], y, z + a[0][1], 0, -1, C.SD), V(-a[0][0], y, z + a[0][1], 0, -1, C.SD), V(-b[0][0], y1, z1 + b[0][1], 0, -1, C.SD), V(b[0][0], y1, z1 + b[0][1], 0, -1, C.SD)); }
+      M.ink = ik; }
     // head: only shadow, and the hat low over it
     M.on(5, [0, 1.66, 0]).ball(0, 1.87, .01, .2, .225, .21, K, { seg: 10, ring: 7 }); M.put([0, 2.0, 0], [.2, 0, 0], () => {
       loft(M, [[.33, .012, .012], [.31, .06, .06], [.225, .17, .17], [.13, .32, .32], [.05, .45, .45], [.0, .515, .515]], (i, u) => i > 4 ? C.GO : i === 3 ? C.P : C.PD, { seg: 18 }); loft(M, [[-.03, .515, .515], [-.01, .49, .49], [.05, .35, .35], [.08, .05, .05]].map(r => [r[0], r[1], r[2]]).reverse(), K, { seg: 18 }); loft(M, [[.0, .515, .515], [-.03, .517, .517]], C.GO, { seg: 18 }); M.ball(0, .335, 0, .04, .035, .04, C.GO, { seg: 6, ring: 4 }); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, u = Math.sin(a), w = Math.cos(a); M.tube([u * .06, .318, w * .06], [u * .48, .036, w * .48], .012, .014, C.SD, { seg: 3, open: 1 }); } });
@@ -4179,6 +4218,10 @@ function buildModels(R) {
     }
   });
 
+  // plates of earth, broken out of the ground and standing on edge (they lean away from +z)
+  mk('slab', 'slash', M => { M.on(25).box(0, .3, 0, 1.5, .42, 1.15, C.TR, { rot: [-.75, .12, .06], tx: .82, tz: .78 }).box(.1, .52, .05, 1.12, .14, .84, C.CA, { rot: [-.75, .12, .06], tx: .9, tz: .86 }).box(-.72, .1, .5, .5, .36, .42, C.BO, { rot: [.3, .7, .2], tx: .6, tz: .7 }); });
+  mk('slab2', 'slash', M => { M.on(25).box(0, .42, 0, .8, .5, 1.5, C.TR, { rot: [-1.0, -.2, .1], tx: .7, tz: .75 }).box(.02, .62, .1, .6, .12, 1.1, C.CA, { rot: [-1.0, -.2, .1], tx: .8, tz: .8 }).ball(.55, .12, .3, .26, .2, .24, C.BO, { seg: 5, ring: 3 }); });
+
   mk('blade', 12, M => { M.on(25); for (const [x, z, h, d, e] of [[0, 0, .62, .14, .05], [.14, .1, .46, -.12, .1], [-.13, .08, .52, .1, -.12], [.06, -.14, .4, .16, -.06], [-.1, -.1, .34, -.14, 0]]) M.tube([x, 0, z], [x + d * .4, h * .6, z + e * .4], .04, .028, C.G1, { seg: 3, open: 1, fl: .5 }).tube([x + d * .4, h * .6, z + e * .4], [x + d, h, z + e], .028, .004, C.G1, { seg: 3, open: 1, fl: .5 }); }); // the film: grass around the camera
 
   mk('flower', 'slash', M => {
@@ -4216,7 +4259,9 @@ const ease = t => t * t * (3 - 2 * t);
 
 /* how the one-man army stands: right and left arm forward (-) or back (+), out to the side, wrists (blade forward -), elbows, then lean, crouch, twist of the back, sideways.
    A cut has two of them: how he winds up, and where the blade ends */
-const POSE = { calm: [.12, .05, .16, .2, .4, .3, .2, .15, .03, .06, .12, 0], draw: [-1.35, -1.2, -.75, -.6, -1.3, -1.1, 1.5, 1.3, .3, .6, .5, 0], ready: [-.95, .75, .25, .85, -1.0, -.35, .75, .35, .32, .85, .55, -.08], dash: [1.15, 1.3, .3, .5, -.3, -.25, .25, .2, .95, .3, .25, .05], hold: [-1.35, 1.05, 1.0, .7, -.35, -.25, .1, .3, .42, .95, -.7, .12], low: [-.65, 1.45, .4, .95, -.95, -.2, .2, .15, .8, 1.15, .4, .1], leap: [-2.75, -2.4, .3, .65, -.8, -.4, 1.0, .8, -.3, .75, .4, 0], drop: [-1.05, -.85, .3, .45, -.15, -.2, .1, .1, .8, .15, .1, 0], sheath: [.45, .5, .3, .3, 2.3, 2.3, 1.25, 1.2, -.02, 0, .1, 0] };
+const POSE = { calm: [.12, .05, .16, .2, .4, .3, .2, .15, .03, .06, .12, 0], draw: [-1.35, -1.2, -.75, -.6, -1.3, -1.1, 1.5, 1.3, .3, .6, .5, 0], ready: [-.95, .75, .25, .85, -1.0, -.35, .75, .35, .32, .85, .55, -.08], dash: [1.15, 1.3, .3, .5, -.3, -.25, .25, .2, .95, .3, .25, .05], hold: [-1.35, 1.05, 1.0, .7, -.35, -.25, .1, .3, .42, .95, -.7, .12], low: [-.65, 1.45, .4, .95, -.95, -.2, .2, .15, .8, 1.15, .4, .1],
+  coil: [1.25, 1.1, .45, .5, .5, .5, .15, .15, .95, 1.6, .15, 0], spring: [-2.2, -2.0, .35, .4, .5, .4, .2, .2, -.25, -.35, 0, 0], tuck: [-.75, -.7, .75, .75, 1.0, 1.0, 1.2, 1.2, .75, 2.5, 0, 0], arch: [-3.0, -2.85, .3, .32, -1.0, -1.0, .7, .7, -.5, -1, 0, 0], drop: [-2.0, -1.9, .16, .18, .55, .55, .15, .15, .75, -.3, 0, 0], slam: [-1.15, -1.1, .2, .22, .5, .45, .3, .3, .9, 1.5, 0, 0],
+  proud: [.1, .05, .42, .4, .15, .15, .2, .2, -.05, .02, 0, 0], flick: [.35, .3, .85, .8, -.35, -.35, .05, .05, .06, .15, 0, 0], reachR: [-1.35, .3, 0, .42, 1.25, .15, .05, .35, .14, .1, 1.0, 0], homeR: [-.55, .3, -.6, .42, 1.25, .15, .6, .35, .12, .06, 1.0, 0], reachL: [.12, -1.35, .3, 0, 1.25, 1.25, .3, .05, .14, .1, -1.0, 0], homeL: [.1, -.55, .26, -.6, 1.25, 1.25, .3, .6, .16, .05, -.95, 0], still: [.08, -.6, .2, -.5, 1.25, 1.25, .25, .6, .1, .03, -.55, 0] };
 const CUTS = [ // from left above to right, the other way round, both from above, a turn with both arms wide, a low one upwards, a thrust through
   [[-2.15, .7, -.85, .55, -1.35, -.5, 1.5, .5, .1, .35, .95, .1], [-.85, 1.15, 1.35, .7, -.25, -.3, .08, .35, .5, .7, -1.05, -.15]],
   [[.8, -2.15, .6, -.85, -.5, -1.35, .5, 1.5, .1, .35, -.95, -.1], [1.2, -.85, .75, 1.35, -.3, -.25, .35, .08, .5, .7, 1.05, .15]],
@@ -4225,6 +4270,8 @@ const CUTS = [ // from left above to right, the other way round, both from above
   [[.95, -.9, .7, .3, -.4, -1.2, .3, 1.1, .75, 1.1, -.8, .15], [-2.35, 1.0, .75, .6, -.3, -.4, .15, .3, -.12, .2, .7, -.1]],
   [[.6, -.7, .25, .4, -1.5, -.9, 1.7, .8, .25, .8, -.75, 0], [-1.55, 1.25, .08, .8, .02, -.3, 0, .2, .62, .95, .65, 0]]
 ];
+const slow = t => t < .82 ? .8 * ease(t / .82) : t < .93 ? .8 : .8 + .2 * (t - .93) / .07; // nearly in, a short wait, and click
+const mixP = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const pack = (a, b) => Math.round((clamp(a, -5.1, 5.1) + 5.12) * 400) * 4096 + Math.round((clamp(b, -5.1, 5.1) + 5.12) * 400);
 class Scene {
   constructor(gl, ov) {
@@ -4240,7 +4287,7 @@ class Scene {
     const k = LOOK[name] || LOOK.meadow, key = name + JSON.stringify(land); if (this.key === key) return; this.key = key; this.lk = k; this.ln = name; this.land = land;
     this.dustC = k.dust || [.93, .88, .78];
     this.R.env = { t: 0, L: V3.norm(k.L), shade: k.shade, sun: k.sun, fog: hex(k.sky[1]), fogD: 105, g: k.g.flatMap(hex), sky: k.sky.map(hex), wet: k.wet || 0, snow: k.snow || 0, pic: [name === 'rain' ? '' : name === 'dusk' || name === 'dawn' ? 'evening' : 'day', k.snow ? 'snow' : name === 'autumn' || name === 'steppe' ? 'dry' : 'grass'] };
-    this.R.land(land); this.deco(land, k); this.stuck.length = 0;
+    this.R.land(land); this.deco(land, k); this.stuck.length = 0; this.slabs = [];
   }
   deco(land, k) { // trees, rocks, tents and flags around the field — full and varied, never blocking the soldiers
     const r = rng(77), D = this.dec = [];
@@ -4488,10 +4535,15 @@ class Scene {
           if (w === 'draw') { this.sum = 0; this.shake = Math.max(this.shake, .35); this.ring(3, e.x, e.z, 7, [1, 1, 1], .6, .7); this.dust(e.x, e.z, 14, .45); }
           else if (w === 'dash') { this.flash(e.x, e.z, e.x1, e.z1, sd, { w: e.first ? 1.5 : 1.1, T: e.first ? .8 : .55, n: this.rich ? 0 : 5 }); this.dust(e.x, e.z, 16, .55); this.shake = Math.max(this.shake, .3); }
           else if (w === 'cut') { this.flash(e.x0, e.z0, e.x1, e.z1, sd, { w: 1.15, T: .75, n: this.rich ? 0 : 3, c: (Math.random() - .5) * 5 }); this.shake = Math.max(this.shake, .4); }
-          else if (w === 'fall') { star(e.x, e.z, e.big ? 5 : 8, 5); this.dust(e.x, e.z, 8, 1.3); this.shake = Math.max(this.shake, .5); this.ring(3, e.x, e.z, 6, [1, 1, 1], .4, .8); this.sum = (this.sum || 0) + e.n; if (!this.rich) this.texts.push({ text: '×' + this.sum, x: e.x, y: y + 4.2, z: e.z, col: 4, big: 1, t: 0 }); }
+          else if (w === 'slide') this.part(1, e.x, y + 1.7, e.z, .5, [1, 1, 1], .16, { r: .3 });
+          else if (w === 'fall') { if (e.big) { const a = .5 + Math.random() * 2.1, l = 5; this.sk.push({ a: [e.x - Math.cos(a) * l, y + 2.2, e.z - Math.sin(a) * l], b: [e.x + Math.cos(a) * l, y + 1.2, e.z + Math.sin(a) * l], t: 0, T: .3, side: 0, w: .5, c: 0 }); } star(e.x, e.z, e.big ? 5 : 8, 5); this.dust(e.x, e.z, 8, 1.3); this.shake = Math.max(this.shake, .5); this.ring(3, e.x, e.z, 6, [1, 1, 1], .4, .8); this.sum = (this.sum || 0) + e.n; if (!this.rich) this.texts.push({ text: '×' + this.sum, x: e.x, y: y + 4.2, z: e.z, col: 4, big: 1, t: 0 }); }
           else if (w === 'leap') { this.ring(3, e.x, e.z, 8, [1, 1, 1], .45, .9); this.dust(e.x, e.z, 22, 1.2); this.shake = Math.max(this.shake, .5); }
-          else if (w === 'dive') { this.sk.push({ a: [d.x + (d.wx > 0 ? -9 : 9), y + 13.5, d.z], /* slanting: straight down it would make a cross with his last cut */ b: [d.wx, landH(this.land, d.wx, d.wz) + .5, d.wz], t: 0, T: .6, side: sd, w: 1.5, c: 0 }); this.part(1, d.x, y + 14, d.z, 2.2, [1, 1, 1], .25, { r: .5 }); }
-          else if (w === 'land') { this.shake = 1; this.ring(3, e.x, e.z, 9, [1, 1, 1], .45, 1); setTimeout(() => this.ring(3, e.x, e.z, 14, [1, .97, .88], .6, .8), 90); this.ring(4, e.x, e.z, 5, [.2, .16, .16], 14, .5); this.dust(e.x, e.z, 34, 1.4); star(e.x, e.z, 10, 8); for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 8 + Math.random() * 10; this.part(4, e.x + Math.cos(a) * 2, y + .6, e.z + Math.sin(a) * 2, .14 + Math.random() * .2, [.4, .33, .3], 1, { vx: Math.cos(a) * v * .6, vz: Math.sin(a) * v * .6, vy: 6 + Math.random() * 7, g: 18 }); } }
+          else if (w === 'dive') { this.sk.push({ a: [d.x + (d.wx > 0 ? -9 : 9), y + 13.5, d.z], /* slanting: straight down it would make a cross with his last cut */ b: [d.wx, landH(this.land, d.wx, d.wz) + .5, d.wz], t: 0, T: .6, side: sd, w: 1.5, c: 0 }); this.part(1, d.x, y + 14, d.z, .8, [1, 1, 1], .2, { r: .5 }); }
+          else if (w === 'coil') { this.dust(e.x, e.z, 10, .7); this.ring(3, e.x, e.z, 4, [1, 1, 1], .4, .6); }
+          else if (w === 'land') { // both blades go into the ground, and the ground breaks
+            if (!STILL) { this.ring(8, e.x, e.z, 8.5, [.1, .07, .07], 70, .95); const S1 = this.slabs || (this.slabs = []); if (S1.length > 40) S1.splice(0, 16); for (let i = 0; i < 15; i++) { const in1 = i < 6, a = i / (in1 ? 6 : 9) * 6.283 + Math.random() * .45, r = in1 ? 1.9 + Math.random() * .5 : 3.7 + Math.random() * 2.2; S1.push({ id: Math.random() < .55 ? 'slab' : 'slab2', x: e.x + Math.sin(a) * r, z: e.z + Math.cos(a) * r, yaw: a, s: (in1 ? .75 : .5) + Math.random() * .4, t: 0, w: r * .018, k: Math.random() }); }
+              for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 7; this.part(4, e.x + Math.cos(a) * 1.5, y + .4, e.z + Math.sin(a) * 1.5, .16 + Math.random() * .3, i & 1 ? [.42, .3, .2] : [.3, .22, .17], 1.3, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 9 + Math.random() * 9, g: 21, r: Math.random() * 6 }); } }
+            this.shake = 1; this.ring(3, e.x, e.z, 9, [1, 1, 1], .45, 1); setTimeout(() => this.ring(3, e.x, e.z, 14, [1, .97, .88], .6, .8), 90); this.ring(4, e.x, e.z, 5, [.2, .16, .16], 14, .5); this.dust(e.x, e.z, 34, 1.4); star(e.x, e.z, 10, 8); for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 8 + Math.random() * 10; this.part(4, e.x + Math.cos(a) * 2, y + .6, e.z + Math.sin(a) * 2, .14 + Math.random() * .2, [.4, .33, .3], 1, { vx: Math.cos(a) * v * .6, vz: Math.sin(a) * v * .6, vy: 6 + Math.random() * 7, g: 18 }); } }
           else if (w === 'strike') { star(e.x, e.z, this.rich ? 1 : 2, 1.2); if (!STILL && d.x0 !== undefined) this.flash(d.x0, d.z0, d.wx, d.wz, sd, { w: this.rich ? .3 : .5, T: this.rich ? .22 : .34, n: this.rich ? 0 : 2, c: d.hits & 1 ? 1.5 : -1.5 }); this.part(2, (e.x + d.x) / 2, y + 1.9, (e.z + d.z) / 2, this.rich ? 1.7 : 2.9, [1, 1, 1], this.rich ? .16 : .24, { r: d.hits & 1 ? .7 : 2.6 }); this.dust(e.x, e.z, 4, .8); this.shake = Math.max(this.shake, .2); this.sum = (this.sum || 0) + 1; if (this.sum % 5 === 0 && !this.rich) this.texts.push({ text: '×' + this.sum, x: d.x, y: y + 5, z: d.z, col: 4, big: 1, t: 0 }); }
           else if (w === 'parry') { this.sparks(e.x, y + 1.6 + Math.random(), e.z, 3, .8); }
           else if (w === 'gone') { this.part(9, e.x, y + 2, e.z, 5, [.9, .96, 1], .3, { a: .9 }); this.dust(e.x, e.z, 12, 1.1); this.shake = Math.max(this.shake, .4); }
@@ -4562,7 +4614,8 @@ class Scene {
     let up = 0; if (m.toss && m.dead) { const q = clamp((m.dt - late) / m.toss.T, 0, 1); x = m.x + m.toss.x * q; z = m.z + m.toss.z * q; up = m.toss.y * 4 * q * (1 - q); yaw += q * 5; d = Math.min(d, q < 1 ? .3 + q * .1 : d); }
     const pk = s.pop === undefined || s.pop >= 1 ? 1 : s.pop <= 0 ? .01 : 1 + 1.9 * Math.pow(s.pop - 1, 3) + .9 * Math.pow(s.pop - 1, 2), hop = s.pop < 1 ? (1 - s.pop) * 2.2 : 0;
     const st = m.stun > 0 && !m.dead ? Math.sin(m.stun * 9) * .25 : 0; if (s.mess > 0 && !m.dead) yaw += Math.sin(this.t * 9 + m.seed * 9) * .5;
-    R.inst(u.id, x, y + st * st * 2 + hop + up, z, yaw, ph, m.wa * (m.dead ? 0 : 1), at, clamp(m.guardT * 3, 0, 1), d, clamp(m.fl, 0, 1) * .75, u.size * pk, m.side, m.aim, u.cmd || m === s.lead && u.aura ? ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[u.id] || m.seed : m.seed, m.pan, m.ch || 0);
+    if (at > 0 && !(m.lat > 0) || at < m.lat - .2) m.kd = (m.kd === undefined ? m.seed * 97 | 0 : m.kd + 1 + (m.seed * 13 & 1)) % 4; m.lat = at; // not always the same strike
+    R.inst(u.id, x, y + st * st * 2 + hop + up, z, yaw, ph, m.wa * (m.dead ? 0 : 1), at > 0 && !u.horse && !u.beast && !u.siege && (u.id !== 'x') ? at * .99 + 2 * m.kd : at, clamp(m.guardT * 3, 0, 1), d, clamp(m.fl, 0, 1) * .75, u.size * pk, m.side, m.aim, u.cmd || m === s.lead && u.aura ? ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[u.id] || m.seed : m.seed, m.pan, m.ch || 0);
     if (!m.dead && m.mv > 4 && (u.horse || u.beast) && Math.random() < dt * 6) this.part(0, x, y + .25, z, .42 + Math.random() * .35, this.dustC || [.93, .88, .78], .55, { vy: .85, a: .74, gr: .85, r: Math.random() * 6 });
     if (this.rich && !m.dead) this.micro(m, x, y, z, yaw, at, dt);
   }
@@ -4584,16 +4637,26 @@ class Scene {
     const R = Math.random; if (!B.flames.length || STILL) return; this.heatT = this.t; for (const f of B.flames) { const k = Math.min(1, (f.T - f.t) * .7), y = landH(this.land, f.x, f.z), n = dt * (f.w ? 17 : 12) * k; if (R() < n) { const a = R() * 6.28, r = Math.sqrt(R()) * f.r * .95; this.flame(f.x + Math.cos(a) * r, y + .5 + (f.w ? R() * 1.6 : 0), f.z + Math.sin(a) * r, (.62 + R() * .75) * (.55 + .45 * k)); } if (R() < dt * 1.7) this.part(0, f.x, y + 2.2, f.z, .7 + R() * .5, [.24, .2, .25], 1.7, { vy: 2.4, vx: .7, a: .5, gr: 1.5 }); if (R() < dt * 2.4) this.part(4, f.x + (R() - .5) * 3, y + 1, f.z + (R() - .5) * 3, .06 + R() * .07, [1, .72, .25], 1.3, { vy: 3 + R() * 3, vx: (R() - .5) * 3, vz: (R() - .5) * 2 }); }
   }
   /* ---------- the one-man army ---------- */
-  hero(x, y, z, yaw, ph, run, lag, h, fl, sz, side, p) { this.R.inst('solo', x, y, z, yaw, ph, pack(run, lag), pack(p[0], p[1]), pack(p[2], p[3]), h / sz, fl, sz, side, pack(p[8], p[9]), pack(p[4], p[5]), pack(p[10], p[11]), pack(p[6], p[7])); }
+  hero(x, y, z, yaw, ph, run, lag, h, fl, sz, side, p, flip = 0) { this.R.inst('solo', x, y, z, yaw, pack(wrapA(ph), wrapA(flip)), pack(run, lag), pack(p[0], p[1]), pack(p[2], p[3]), h / sz, fl, sz, side, pack(p[8], p[9]), pack(p[4], p[5]), pack(p[10], p[11]), pack(p[6], p[7])); }
   solo(d, al, dt, B) {
-    const g = k => d['_' + k] + (d[k] - d['_' + k]) * al, x = g('x'), z = g('z'), h = g('h'), yaw = d._yaw + wrapA(d.yaw - d._yaw) * al, y = landH(this.land, x, z), m = d.m, late = (1 - al) / 30; let G, sp = 24, turn = 0;
+    const g = k => d['_' + k] + (d[k] - d['_' + k]) * al, x = g('x'), z = g('z'), h = g('h'), yaw = d._yaw + wrapA(d.yaw - d._yaw) * al, y = landH(this.land, x, z), m = d.m, late = (1 - al) / 30, tt = Math.max(0, d.t - late); let G, sp = 24, turn = 0, flip = 0, rs = -2, ls = -2, bow = 0;
     if (m === 'duel') { // wind up on the way, cut, and let the arms swing out: the end of one is the beginning of the next
-      const f = d.f || .5, u = clamp((d.b - late) / (d.T || 1), 0, 1), n = d.hits - (d.cut ? 1 : 0), c = CUTS[[0, 1, 4, 3, 5, 1, 0, 2, 3, 1, 4][n % 11]], spin = c === CUTS[3]; if (d.far && u < f * .55) { G = POSE.dash; sp = 30; } else if (u < f * .82) { G = c[0]; sp = 19; } else { G = c[1]; sp = u < f + .22 ? 38 : 9; }
+      const f = d.f || .5, u = clamp((d.b - late) / (d.T || 1), 0, 1), n = Math.max(0, d.hits - (d.cut ? 1 : 0)), c = CUTS[[0, 1, 4, 3, 5, 1, 0, 2, 3, 1, 4][n % 11]], spin = c === CUTS[3]; if (d.far && u < f * .55) { G = POSE.dash; sp = 30; } else if (u < f * .82) { G = c[0]; sp = 19; } else { G = c[1]; sp = u < f + .22 ? 38 : 9; }
       if (spin) turn = -6.2832 * ease(clamp((u - f * .45) / (1 - f * .45), 0, 1));
-    } else if (m === 'draw') { G = d.t < .55 ? POSE.draw : POSE.ready; sp = d.t < .55 ? 9 : 20; } else if (m === 'back') { G = d.t < .3 ? POSE.calm : POSE.sheath; sp = 6; } else if (m === 'end') { G = POSE.sheath; sp = 5; } else if (m === 'hold') G = d.low ? POSE.low : POSE.hold; else G = POSE[m] || POSE.calm;
-    const p = d.ps || (d.ps = POSE.calm.slice()), k = 1 - Math.exp(-dt * sp); for (let i = 0; i < 12; i++) p[i] += (G[i] - p[i]) * k;
-    const sx = d.lx === undefined ? 0 : Math.hypot(x - d.lx, z - d.lz) / Math.max(dt, .001), yr = d.ly === undefined ? 0 : wrapA(yaw + turn - d.ly) / Math.max(dt, .001); d.lx = x; d.lz = z; d.ly = yaw + turn; const want = m === 'leap' || m === 'drop' ? .75 : clamp(sx / 9, 0, 1.1); d.run = (d.run || 0) + (want - (d.run || 0)) * (1 - Math.exp(-dt * 9)); d.lag = (d.lag || 0) + (clamp(-yr * .12, -1.6, 1.6) - (d.lag || 0)) * (1 - Math.exp(-dt * 7)); d.leg = (d.leg || 1.2) + dt * clamp(sx * 1.25, 0, 17); const ph = m === 'leap' || m === 'drop' ? 1.2 : d.leg;
-    if (m !== 'gone') this.hero(x, y, z, yaw + turn, ph, d.run, d.lag, h, 0, 1.36, d.side, p); if (STILL) return;
+    } else if (m === 'calm') { G = POSE.still; rs = ls = 1; bow = .5 * (1 - ease(clamp(tt / .9, 0, 1))); } // both swords at home, his head low. Then he looks up
+    else if (m === 'draw') { rs = 1 - tt / .09; ls = 1 - (tt - .16) / .09; G = tt < .09 ? POSE.homeR : tt < .25 ? POSE.homeL : tt < .6 ? POSE.draw : POSE.ready; sp = tt < .25 ? 45 : tt < .6 ? 16 : 20; }
+    else if (m === 'back') { // he stands with his back to them, lowers his head, flicks the dust off the blades, and puts one sword away, then the other, slowly
+      G = tt < .6 ? POSE.proud : tt < .78 ? POSE.flick : tt < 1.02 ? POSE.reachR : tt < 1.42 ? mixP(POSE.reachR, POSE.homeR, ease((tt - 1.02) / .4)) : tt < 1.72 ? POSE.reachL : tt < 2.5 ? mixP(POSE.reachL, POSE.homeL, slow((tt - 1.72) / .78)) : tt < 2.62 ? POSE.homeL : POSE.still; sp = tt < .6 ? 8 : tt < .78 ? 34 : tt < 2.62 ? 17 : 4;
+      rs = tt < .8 ? -2 : tt < 1.02 ? (tt - .8) / .22 - 1 : ease(clamp((tt - 1.02) / .4, 0, 1)); ls = tt < 1.48 ? -2 : tt < 1.72 ? (tt - 1.48) / .24 - 1 : slow(clamp((tt - 1.72) / .78, 0, 1)); bow = .72 * ease(clamp((tt - .15) / .8, 0, 1));
+    } else if (m === 'end') { G = POSE.still; sp = 4; if (d.k > 1) { rs = ls = 1; bow = .72; } else G = POSE.calm; }
+    else if (m === 'leap') { // off the ground, two somersaults with a turn around himself, and then he hangs there like a bow
+      G = tt < .1 ? POSE.spring : tt < .74 ? POSE.tuck : POSE.arch; sp = tt < .1 ? 40 : tt < .74 ? 26 : 17; const q = clamp((tt - .05) / .8, 0, 1); flip = 12.566 * (q * q * (3 - 2 * q) * .55 + q * .45); turn = 6.2832 * ease(clamp((tt - .3) / .52, 0, 1));
+      if (!STILL && tt > .1 && tt < .8 && Math.floor(flip / 1.57) !== d.fq) { d.fq = Math.floor(flip / 1.57); this.part(2, x, y + h + 2.2, z, 3.1, [1, 1, 1], .17, { r: d.fq * 1.57 + .5, a: .9 }); }
+    } else if (m === 'hold') G = d.low ? d.t > .74 ? POSE.ready : POSE.slam : POSE.hold; else { G = POSE[m] || POSE.calm; if (m === 'drop') sp = 34; else if (m === 'coil') sp = 13; } if (d.low && m === 'hold') sp = d.t > .74 ? 12 : 60;
+    const p = d.ps || (d.ps = POSE.calm.slice()), k = 1 - Math.exp(-dt * sp); for (let i = 0; i < 12; i++) p[i] += (G[i] - p[i]) * k; const Q = p.slice(), ws = s => s <= -1 ? 0 : s < 0 ? 2.5 + (s + 1) * .5 : 3 + Math.min(1, s); if (m === 'draw') { if (rs < 0) rs = Math.max(rs / 1.2, -2); if (ls < 0) ls = Math.max(ls / 1.2, -2); } if (rs > -1) Q[4] = ws(rs); if (ls > -1) Q[5] = ws(ls);
+    const sx = d.lx === undefined ? 0 : Math.hypot(x - d.lx, z - d.lz) / Math.max(dt, .001), yr = d.ly === undefined ? 0 : wrapA(yaw + turn - d.ly) / Math.max(dt, .001); d.lx = x; d.lz = z; d.ly = yaw + turn; const want = m === 'leap' || m === 'drop' ? 0 : clamp(sx / 9, 0, 1.1); d.run = (d.run || 0) + (want - (d.run || 0)) * (1 - Math.exp(-dt * 9)); d.lag = (d.lag || 0) + ((m === 'leap' ? 0 : clamp(-yr * .12, -1.6, 1.6)) - (d.lag || 0)) * (1 - Math.exp(-dt * 7)); d.leg = (d.leg || 1.2) + dt * clamp(sx * 1.25, 0, 17); const ph = m === 'leap' || m === 'drop' ? 1.2 : d.leg;
+    if (m !== 'gone') this.hero(x, y, z, yaw + turn, ph, bow > .01 ? -bow : d.run, d.lag, h, 0, 1.36, d.side, Q, flip); if (STILL) return;
+    if (m === 'drop' || m === 'hold' && d.low && d.t < .1) this.part(5, x, y + h + 1.4, z, 1.6, [.85, .93, 1], .14, { a: .3 });
     if (m === 'draw' && d.t > .42 && !d.gl) { d.gl = 1; this.part(1, x + Math.sin(yaw) * 1.6, y + 3.4, z + Math.cos(yaw) * 1.6, 1.3, [.8, .95, 1], .34, { r: .4 }); this.part(9, x + Math.sin(yaw) * 1.6, y + 3.2, z + Math.cos(yaw) * 1.6, 2.6, [.85, .95, 1], .4, { a: .6 }); }
     if (d.run > .5 && h < .5 && Math.random() < dt * 26) { const a = Math.sin(yaw), b = Math.cos(yaw); this.part(0, x - a * .5, y + .15, z - b * .5, .22 + Math.random() * .25, this.dustC, .5, { vx: -a * 3 + (Math.random() - .5) * 2, vz: -b * 3 + (Math.random() - .5) * 2, vy: .9, a: .75, gr: 1.4, r: Math.random() * 6 }); }
   }
@@ -4611,7 +4674,7 @@ class Scene {
   flash(x0, z0, x1, z1, side, o = {}) { const n = o.n === undefined ? 4 : o.n, yaw = Math.atan2(x1 - x0, z1 - z0); this.sk.push({ a: [x0, landH(this.land, x0, z0) + 1.9, z0], b: [x1, landH(this.land, x1, z1) + 1.9, z1], t: -(o.wait || 0), T: o.T || .55, side, w: o.w || 1, c: o.c || 0 }); for (let i = 0; i < n; i++) { const u = (i + .6) / (n + .3); this.gh.push({ x: x0 + (x1 - x0) * u, z: z0 + (z1 - z0) * u, yaw, side, t: -u * .08, T: .2 + u * .12 }); } }
   /* the light changes while he is there: dark edges, and a red glow when something burns */
   gloomy(dt, B) {
-    const D = B && B.drgs.find(d => !d.solo), O1 = B && B.drgs.find(d => d.solo), on = D && B.t > .75 && !(B.over && D.m === 'lord' && D.t > 2.2) ? 1 : O1 && (O1.m === 'draw' || O1.m === 'gone' || O1.m === 'back' && O1.t < .85) ? 1.25 : 0; this.gloom = (this.gloom || 0) + (on - (this.gloom || 0)) * Math.min(1, dt * (O1 ? on ? 7 : 4 : on ? 2.4 : 1.2)); const q = this.gloom * (this.rich ? .45 : 1); if (q < .02) return; const c = this.cx, w = this.w, h = this.h, hot = this.heatT && this.t - this.heatT < .5 ? 1 : 0; this.hot = (this.hot || 0) + (hot - (this.hot || 0)) * Math.min(1, dt * 4);
+    const D = B && B.drgs.find(d => !d.solo), O1 = B && B.drgs.find(d => d.solo), on = D && B.t > .75 && !(B.over && D.m === 'lord' && D.t > 2.2) ? 1 : O1 && (O1.m === 'draw' || O1.m === 'gone' || O1.m === 'back' && O1.t < 2.5) ? 1.25 : 0; this.gloom = (this.gloom || 0) + (on - (this.gloom || 0)) * Math.min(1, dt * (O1 ? on ? 7 : 4 : on ? 2.4 : 1.2)); const q = this.gloom * (this.rich ? .45 : 1); if (q < .02) return; const c = this.cx, w = this.w, h = this.h, hot = this.heatT && this.t - this.heatT < .5 ? 1 : 0; this.hot = (this.hot || 0) + (hot - (this.hot || 0)) * Math.min(1, dt * 4);
     let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, `rgba(13,6,26,${.62 * q})`); g.addColorStop(.42, `rgba(20,9,30,${.3 * q})`); g.addColorStop(1, `rgba(13,6,26,${.5 * q})`); c.fillStyle = g; c.fillRect(0, 0, w, h); if (this.hot > .03) { const f = .8 + .2 * Math.sin(this.t * 17) * Math.sin(this.t * 7.3); g = c.createRadialGradient(w / 2, h * .48, 0, w / 2, h * .48, Math.max(w, h) * .62); g.addColorStop(0, `rgba(255,120,30,${.17 * this.hot * q * f})`); g.addColorStop(1, 'rgba(255,60,10,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }
   }
 
@@ -4625,7 +4688,7 @@ class Scene {
     // flat marks on the grass
     let n = 0; const F2 = this.flat, push = (x, y, z, s, r, k, t, asp, c, a) => { if (n >= 480) return; const i = n++ * 12; F2[i] = x; F2[i + 1] = y; F2[i + 2] = z; F2[i + 3] = s; F2[i + 4] = r; F2[i + 5] = k; F2[i + 6] = t; F2[i + 7] = asp; F2[i + 8] = c[0]; F2[i + 9] = c[1]; F2[i + 10] = c[2]; F2[i + 11] = a; };
     if (o.marks) for (const m of o.marks) push(m.x, landH(this.land, m.x, m.z) + .06, m.z, m.s, m.r || 0, m.k, m.t || 0, m.asp || 1, m.c, m.a);
-    for (let i = this.rings.length - 1; i >= 0; i--) { const q = this.rings[i]; q.t += dt; const t = q.t / q.life; if (t >= 1) { this.rings.splice(i, 1); continue; } push(q.x, q.y, q.z, q.s, q.r, q.k, q.k === 3 ? t : 0, 1, q.c, q.k === 4 ? q.a * (1 - t) : q.k === 5 ? q.a * Math.min(1, (1 - t) * 4) : q.a); }
+    for (let i = this.rings.length - 1; i >= 0; i--) { const q = this.rings[i]; q.t += dt; const t = q.t / q.life; if (t >= 1) { this.rings.splice(i, 1); continue; } push(q.x, q.y, q.z, q.s, q.r, q.k, q.k === 3 ? t : q.k === 8 ? 1 - Math.pow(1 - Math.min(1, q.t / .3), 3) : 0, 1, q.c, q.k === 4 ? q.a * (1 - t) : q.k === 5 || q.k === 8 ? q.a * Math.min(1, (1 - t) * 4) : q.a); }
     if (o.battle) for (const f of o.battle.flames) push(f.x, landH(this.land, f.x, f.z) + .09, f.z, f.r * (f.w ? 1.5 : 1.95) * Math.min(1, f.t * 5 + .2), f.k * 6, 7, 0, 1, [1, 1, 1], Math.min(1, (f.T - f.t) * 1.3));
     if (o.battle) for (const f of o.battle.fires) push(f.x, landH(this.land, f.x, f.z) + .1, f.z, f.r * 1.18, f.x, 6, 0, 1, [1, 1, 1], Math.min(1, (f.T - f.t) * 1.2) * .95);
     R.fxPass(C, F2, n, true);
@@ -4657,6 +4720,7 @@ class Scene {
       for (const f of B.fires) if (Math.random() < dt * 8) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * f.r * .9, k = Math.min(1, (f.T - f.t) * .6); this.part(0, f.x + Math.cos(a) * d, landH(this.land, f.x, f.z) + .5 + .4 * k, f.z + Math.sin(a) * d, (.55 + Math.random() * .6) * k, [.64, .64, .7], 1 + Math.random() * .5, { vy: 1.3, vx: .4, a: .6, gr: 1.2 }); if (Math.random() < .12) this.part(0, f.x, landH(this.land, f.x, f.z) + 1.6, f.z, .6, [.34, .31, .36], 1.6, { vy: 2, vx: .6, a: .5, gr: 1.6 }); }
     }
     if (o.extra) for (const q of o.extra) if (q.id === 'solo') this.hero(q.x, q.y === undefined ? landH(this.land, q.x, q.z) : q.y, q.z, q.yaw, q.ph || 0, .5, 0, 0, 0, q.s || 1, q.team, POSE.calm); else R.inst(q.id, q.x, q.y === undefined ? landH(this.land, q.x, q.z) : q.y, q.z, q.yaw, q.ph || 0, q.wa || 0, q.at || 0, q.gd || 0, 0, q.fl || 0, q.s || 1, q.team, q.aim || 0, q.sd, 0, q.ch || 0);
+    for (const q of this.slabs || []) { q.t += dt; const k = clamp((q.t - q.w) / .13, 0, 1), up = k < 1 ? k * 1.25 : 1 + .25 * Math.max(0, 1 - (q.t - q.w - .13) / .12); if (k > 0) R.inst(q.id, q.x, landH(this.land, q.x, q.z) - (1 - up) * q.s * 1.1 - .12, q.z, q.yaw, 0, 0, 0, 0, 0, 0, q.s, 0, 0, q.k, 0, 0); }
     for (let i = this.stuck.length - 1; i >= 0; i--) { const a = this.stuck[i]; a.t += dt; if (a.t > 9) { this.stuck.splice(i, 1); continue; } R.inst(a.id, a.x, a.y - Math.max(0, a.t - 8) * .8, a.z, a.yaw, .95, 0, 0, 0, 0, 0, 1.15, 0, 0, 0, 0, 0); }
     R.toonAll(C, this.lite);
     if (C.f[1] > -.62) R.skyPass(C); // last, and only where nothing stands in front of it
@@ -4870,9 +4934,9 @@ const snd = {
           const w = e.w, m = (k, g, r = 1, at = 0) => this.hit(k, { x: p[0], z: p[1], g, r, at, must: 1 });
           if (w === 'draw') { this.hush(1.4, .25); m('solo_draw', 1.2, .96); } else if (w === 'dash') m('solo_dash', e.first ? 1.4 : 1.1, e.first ? .86 : 1); else if (w === 'cut') m('solo_dash', .85, 1.02 + R() * .2);
           else if (w === 'fall') { if (e.big) { q('blades', 'solo_cut', 1.3); q('charge', 'crash', 1.5); } else m('solo_cut', 1.05); q('men', 'fall', 1.3); this.heat = 1; }
-          else if (w === 'leap') { m('solo_dash', 1.1, .66); h('panic', 1.1, 1, .3); } else if (w === 'dive') m('solo_dash', 1.4, .84); else if (w === 'land') { this.hush(.5, .45); m('drg_slam', 1.05, 1.18); m('solo_cut', .7, .9, .04); }
+          else if (w === 'leap') { m('solo_dash', 1.1, .66); h('panic', 1.1, 1, .3); } else if (w === 'dive') m('solo_dash', 1.4, .84); else if (w === 'land') { this.hush(.7, .4); m('drg_slam', 1.35, 1.02); m('solo_cut', .8, .8, .03); q('charge', 'crash', 1.2); }
           else if (w === 'strike') { m('solo_cut', .62, .95 + R() * .12); q('men', 'fall', 1); } else if (w === 'parry') q('arms', 'clash', 1);
-          else if (w === 'gone') { this.hush(1.9, .18); m('solo_dash', 1.1, .72); } else if (w === 'sheath') m('solo_sheath', 1.5, .97);
+          else if (w === 'gone') { this.hush(3.6, .16); m('solo_dash', 1.1, .72); } else if (w === 'slide') m('solo_sheath', .7, 1.12); else if (w === 'sheath') { this.hush(.45, .08); m('solo_sheath', 1.6, .92); }
           break; }
         case 'blaze': q('smoke', 'smoke', 1.1, .8); break;
         case 'wreck': h('crack', 1.5, .8); h('boom', .8, .8, .05); break;
@@ -6029,7 +6093,7 @@ const Film = {
     out.sort((a, b) => a.a - b.a); out.push({ k: 'win', a: out[out.length - 1].b, b: out[out.length - 1].b + 125 }); let sd = 1; for (const s of out) { s.sd = sd; sd = -sd; s.me = me; s.r = R(); } return out;
   },
   /* with a guest: the moments of his story at which time nearly stops */
-  peaks(log) { const P = [], add = t => { if (!P.some(q => Math.abs(q - t) < 26)) P.push(t); }; for (const w of ['land', 'sheath', 'slam', 'roar', 'sweep']) log.filter(e => e.w === w).slice(0, w === 'sweep' ? 2 : 3).forEach(e => add(e.t + (w === 'land' ? 1 : 3))); log.filter(e => e.w === 'fall').slice(0, 1).forEach(e => add(e.t + 5)); log.filter(e => e.w === 'strike').forEach((e, i) => { if (i % 6 === 1) add(e.t + 1); }); return P; },
+  peaks(log) { const P = [], add = t => { if (!P.some(q => Math.abs(q - t) < 26)) P.push(t); }; for (const w of ['land', 'sheath', 'slam', 'roar', 'sweep']) log.filter(e => e.w === w).slice(0, w === 'sweep' ? 2 : 3).forEach(e => add(e.t + (w === 'land' ? 1 : 3))); log.filter(e => e.w === 'fall').slice(0, 1).forEach(e => { if (!P.includes(e.t + 5)) P.push(e.t + 5); }); log.filter(e => e.w === 'dive').forEach(e => P.push(e.t - 5.75)); /* not a whole number: slow, but without the picture in ink */ log.filter(e => e.w === 'strike').forEach((e, i) => { if (i % 6 === 1) add(e.t + 1); }); return P; },
   /* how fast time runs. It rushes towards the moment, hangs there, and rushes on */
   pace(s, tick, P) {
     const ramp = (d, lo, hi, a = 9, b = 13) => lo + (hi - lo) * Math.pow(clamp(Math.abs(d) / (d < 0 ? a : b), 0, 1), 1.7);
@@ -6207,7 +6271,7 @@ const Film = {
 
   /* ---------- online with a friend (net.js carries the messages) ----------
      Both phones work out the same battle. Only the armies and the orders travel. The one who makes the room is Blue and chooses gold and field. */
-  const VER = 'e37fd15f24', TURN = 10, LAG = 2; // an order travels for two turns of a third of a second, then both phones carry it out at the same moment
+  const VER = 'bee7820919', TURN = 10, LAG = 2; // an order travels for two turns of a third of a second, then both phones carry it out at the same moment
   const CALL = /[#&]play=([a-z0-9]{6})/i.exec(location.hash), WANT = /[#&]online\b/.test(location.hash); // the link of an invitation, or somebody who comes from the Claude version
   let O = null; // the room: code, host, me (my side), peer (his number), p (what I am doing), g (number of the battle), set (the rules), th (what he said last), at (when), score
   const now = () => performance.now(), pal = () => O && O.th && O.th.p !== 'bye' && now() - O.at < 11000;
@@ -6504,7 +6568,7 @@ const Film = {
   /* ---------- camera ---------- */
   /* With a dragon on the field the camera tells his story once: the roar, the first wall of fire, the first dive, the end. In between you see the whole field, as always */
   const film = B => {
-    S.near = 0; S.lone = null; if (STILL || G.free || G.wait > 0 || G.paused) return 0; for (const d of B.drgs.slice().sort((a, b) => a.solo - b.solo || (b.side !== ME()) - (a.side !== ME()))) if (shot(B, d)) return 1; return 0;
+    S.near = 0; S.lone = null; if (G.scr !== 'film') S.see = null; if (STILL || G.free || G.wait > 0 || G.paused) return 0; for (const d of B.drgs.slice().sort((a, b) => a.solo - b.solo || (b.side !== ME()) - (a.side !== ME()))) if (shot(B, d)) return 1; return 0;
   };
   const shot = (B, d) => {
     const w = wide(), own = d.side === ME(), F = G.film, go = (T, yaw, pitch, dist, sp, oy = .05, cut) => { S.to({ T, yaw, pitch, d: dist * (w ? .74 : 1), fov: .7, ox: 0, oy: w ? 0 : oy }, cut && F.cut !== cut ? 0 : sp); F.cut = cut || F.cut; return 1; }, D = Math.hypot(d.wx - d.x, d.wz - d.z);
@@ -6513,8 +6577,8 @@ const Film = {
       if (d.m === 'calm' || d.m === 'draw' && d.t < .7) { S.near = .86; return go([d.x, 2.5, d.z], fy + sd, .07, 17 - Math.min(6, (d.m === 'calm' ? d.t : 1 + d.t) * 3.6), 5, .03); } // he looks at you, and nobody stands in the way
       if (d.m === 'draw' || d.n === 1 && d.m === 'duel' && d.t < .3) { F.p = F.p || [d.x, d.z]; return go([F.p[0], w ? 2.8 : 2.2, F.p[1] + f * (w ? 5 : 10)], fy + Math.PI + (w ? .3 : .2), w ? .24 : .2, w ? 34 : 29, 8, .04, 'behind'); } // from behind him: one man, and a whole army in front of him
       if (d.m === 'duel') { F.x = F.x === undefined || d.t < .05 ? d.x : F.x + (d.x - F.x) * .12; F.z = F.z === undefined || d.t < .05 ? d.z : F.z + (d.z - F.z) * .12; return go([F.x, 1.8, F.z], (w ? Math.PI / 2 : 0) + (ME() ? Math.PI : 0) + .35 + Math.sin(d.t * .35) * .3, .4, w ? 40 : 36, 4.5, .02); } // close by, and with him from man to man
-      if (d.n === 2 && (d.m === 'leap' || d.m === 'drop' || d.m === 'hold')) { if (d.m === 'leap') F.ly = d.yaw + Math.PI - .5; return go([d.x, 1.8 + d.h * .95, d.z], F.ly || 0, .1 + (d.m === 'hold' ? .12 : 0), d.m === 'hold' ? 34 : w ? 38 : 27, w ? 13 : 10, .02); }
-      if (d.m === 'back' || d.m === 'end' && d.k) { S.lone = d; return go([d.x, 2.7, d.z], d.yaw + .28, .1, 23 - Math.min(7, d.t * 4), 6, .02, 'back' + d.n); } // he turns his back on them, and they fall behind him
+      if (d.n === 2 && (d.m === 'coil' || d.m === 'leap' || d.m === 'drop' || d.m === 'hold')) { if (d.m === 'coil' || F.ly === undefined) F.ly = d.yaw + Math.PI - .7; S.see = [d.x, d.z]; return go([d.x, 1.8 + d.h * .95, d.z], F.ly || 0, .1 + (d.m === 'hold' ? .12 : 0), d.m === 'hold' ? 21 : d.m === 'coil' ? 17 : w ? 24 : 19, w ? 13 : 10, .02); }
+      if (d.m === 'back' || d.m === 'end' && d.k) { S.lone = d; const e = d.m === 'back' && d.t < 2.62; return go([d.x, e ? 2.3 : 2.9, d.z], d.yaw + .34 - (e ? d.t * .1 : .26), e ? .05 : .2, e ? 17 - Math.min(6.5, d.t * 3.4) : 27, e ? 6 : 3.2, .02, 'back' + d.n); } // he turns his back on them, and they fall behind him
       return 0;
     }
     if (d.m === 'sit' || d.m === 'wake' || d.m === 'rise' && !d.n) return go([d.x, 4.6 + d.h * .75, d.z + (d.side ? 3 : -3)], (d.side ? 0 : Math.PI) + (own ? .95 : .45), .17 - d.h * .012, 41 + d.h, 4.2);
@@ -6661,16 +6725,16 @@ const Film = {
     const F = FM, B = G.B, one = quiet => { while (F.a < F.acts.length && F.acts[F.a][0] <= B.tick) { const [, sd, a] = F.acts[F.a++]; carry(sd, a); } for (const m of B.men) { m.px = m.x; m.pz = m.z; m.pyaw = m.yaw; } B.step(DT); if (B.ev.length) { if (!quiet) { S.events(B.ev); snd.hear(B.ev); } B.ev.length = 0; } };
     if (F.tt > 0 && (F.tt -= dt) <= 0) $('ftx').classList.remove('on'); let s = F.shots[F.i]; if (!s) return;
     if (B.tick < s.a) { F.in = 1; F.black = Math.min(1, F.black + dt * 7); if (F.black >= 1 || F.i === 0) { const t = performance.now(); while (B.tick < s.a && performance.now() - t < 11) one(1); if (B.tick >= s.a) { S.parts.length = S.rings.length = S.texts.length = 0; S.shake = 0; } } if (B.tick < s.a) return; }
-    F.in = 0; F.black = Math.max(0, F.black - dt * 6); const now = B.tick + G.al - 1; F.rate = Film.pace(s, now, F.P); F.acc += dt * .86 * F.rate; let n = 0; while (F.acc >= DT && n++ < 4) { one(); F.acc -= DT; } if (n >= 4) F.acc = 0; G.al = clamp(F.acc / DT, 0, 1);
+    F.in = 0; F.black = Math.max(0, F.black - dt * 6); const now = B.tick + G.al - 1; F.rate = Film.pace(s, now, F.P); { const d = B.drgs.find(d => d.solo && d.m === 'back'); if (d) F.rate = Math.min(F.rate, .72); } F.acc += dt * .86 * F.rate; let n = 0; while (F.acc >= DT && n++ < 4) { one(); F.acc -= DT; } if (n >= 4) F.acc = 0; G.al = clamp(F.acc / DT, 0, 1);
     if (B.over) for (const m of B.men) if (m.side === B.over.win && !m.dead && m.s.state !== 'rout') m.ch = Math.min(1, (m.ch || 0) + dt * 1.5);
     const tk = B.tick + G.al - 1, u = clamp((tk + 1 - s.a) / (s.b - s.a), 0, 1), w = wide(), nr = Film.near(s, tk, F.P), rush = clamp((F.rate - .95) / .8, 0, 1); let sharp = .8; F.lean = (F.lean || 0) + ((s.sd || 1) * (.03 + .13 * nr) - (F.lean || 0)) * (1 - Math.exp(-dt * 7));
     // the moment itself: two pictures in ink and paper, once
-    const hit = s.k === 'all' ? F.P.find(t => tk >= t && tk < t + 2) : s.k !== 'thick' && s.t !== undefined && tk >= s.t && tk < s.t + 3 ? s.t : undefined; if (hit !== undefined && F.last !== hit) { F.last = hit; F.imp = .11; } if (F.imp > 0) F.imp -= dt;
+    const hit = s.k === 'all' ? F.P.find(t => t % 1 === 0 && tk >= t && tk < t + 2) : s.k !== 'thick' && s.t !== undefined && tk >= s.t && tk < s.t + 3 ? s.t : undefined; if (hit !== undefined && F.last !== hit) { F.last = hit; F.imp = .11; } if (F.imp > 0) F.imp -= dt;
     const place = c => { const y0 = landH(G.land, c.x, c.z), D = c.d * (s.k === 'fly' || s.k === 'hero' ? 1 : 1 - .36 * ease(nr) * (s.k === 'all' ? .7 : 1)), ex = c.x + Math.sin(c.yaw) * Math.cos(c.pitch) * D, ez = c.z + Math.cos(c.yaw) * Math.cos(c.pitch) * D, lift = Math.max(0, landH(G.land, ex, ez) + 1.2 - (y0 + c.y + Math.sin(c.pitch) * D)); S.to({ T: [c.x, y0 + c.y, c.z], yaw: c.yaw, pitch: Math.min(1, c.pitch + lift / D), d: D, fov: .7, ox: 0, oy: 0 }, 0); };
     if (s.k === 'all') {
-      const d = B.drgs.find(d => d.solo && (d.m === 'duel' || d.m === 'hold' && d.n !== 2)); S.near = 0; S.lone = null; S.see = null; const air = B.drgs.find(d => d.solo && (d.m === 'leap' || d.m === 'drop' || d.m === 'hold' && d.n === 2));
+      const d = B.drgs.find(d => d.solo && (d.m === 'duel' || d.m === 'hold' && d.n !== 2)); S.near = 0; S.lone = null; S.see = null; const air = B.drgs.find(d => d.solo && (d.m === 'coil' || d.m === 'leap' || d.m === 'drop' || d.m === 'hold' && d.n === 2));
       if (air) { // up with him, seen from below, and down again
-        const al = G.al, x = air._x + (air.x - air._x) * al, z = air._z + (air.z - air._z) * al, h = air._h + (air.h - air._h) * al, m = F.m; if (m.ay === undefined) m.ay = air.yaw + Math.PI - .75; m.ay += dt * .22; S.near = .4; S.see = [x, z]; sharp = .7; place({ x, y: 1.9 + h, z, yaw: m.ay, pitch: h > .3 ? -.24 * Math.min(1, h / 7) : .13, d: (w ? 11 : 14) + (h > .3 ? 0 : 5) }); m.x = undefined;
+        const al = G.al, x = air._x + (air.x - air._x) * al, z = air._z + (air.z - air._z) * al, h = air._h + (air.h - air._h) * al, m = F.m; if (m.ay === undefined) m.ay = air.yaw + Math.PI - .75; m.ay += dt * .22; S.near = .4; S.see = [x, z]; sharp = .7; place({ x, y: 1.9 + h, z, yaw: m.ay, pitch: h > .3 ? -.24 * Math.min(1, h / 7) : .13, d: (w ? 11 : 14) + (h > .3 ? 0 : air.m === 'coil' ? -1 : 4) }); m.x = undefined;
       } else if (d) { // close to him, always moving, and right beside him when time stops
         const al = G.al, x = d._x + (d.x - d._x) * al, z = d._z + (d.z - d._z) * al, m = F.m, k = 1 - Math.exp(-dt * (4 + 10 * nr)); if (m.x === undefined || Math.hypot(m.x - x, m.z - z) > 26) { m.x = x; m.z = z; m.y = d.yaw + 2.4; } m.x += (x - m.x) * k; m.z += (z - m.z) * k; m.y += dt * (.55 - .3 * nr); S.near = .42; S.see = [m.x, m.z]; sharp = .85; place({ x: m.x, y: 1.9, z: m.z, yaw: m.y, pitch: .17 - .08 * nr, d: (w ? 13.5 : 16) - 1.5 * nr });
       } else if (!film(B)) { const L = B.sq.filter(q => q.n), x = L.reduce((a, q) => a + q.cx, 0) / (L.length || 1), z = L.reduce((a, q) => a + q.cz, 0) / (L.length || 1); S.to({ T: [x, 1.6, z], yaw: (ME() ? Math.PI : 0) + .5 + Math.sin(u * 5) * .35, pitch: .34, d: w ? 44 : 54, fov: .7, ox: 0, oy: 0 }, 2.5); F.m.x = undefined; sharp = .5; } else { F.m.x = undefined; sharp = .7; }
