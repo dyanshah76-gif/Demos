@@ -268,6 +268,78 @@ const LEVELS = [
     red: ['.w.s.w.', 'gip.pig', '.aa2aa.', '..t.t..'],
     ri: 'over', rt: 'New: the long way.', rx: 'The squads in your last line do not fight in front. They walk around the hills and come out behind Red after 30 seconds.', tw: 'Line 4 comes out behind Red',
     lesson: 'Wagons chained together, guns between them, pikes behind. Nobody gets through there from the front. So do not go through. Decide who takes the long way, and who has to stay alive until they arrive.', fact: 'Constantinople, 1453. A heavy chain closed the harbour, and no ship got past it. So Sultan Mehmed had about seventy ships pulled over a hill on greased logs. One morning they were behind the chain.', st: [.27, .48], hint: 'Knights between four squads of shield-bearers in line 1, all with the order Lines meet. Three squads of archers behind them and two catapults in line 3. In line 4 lancers at both ends and two squads of knights between them: they come out behind Red.'
+  },
+  { /* 40 */
+    name: 'The narrow bridge', gold: 1250, look: 'snow', give: [], land: { river: [{ x: 0, z: 0, r: 60, rz: 4.5 }], bridge: [{ x: 0, k: 'stone' }] },
+    red: ['sskkkss', 'xxsssxx', '.aacaa.', '...1...'],
+    ri: 'bridge', rt: 'New: a bridge.', rx: 'Nobody gets through the water. There is one bridge, and only a few men can cross at the same time.', tw: 'One bridge, and no other way',
+    lesson: 'They are far more than you, but on the bridge they stand behind each other and wait. Do not go over to them. Close the end of the bridge, and let everything you have fall on those who are waiting.', fact: 'Iraq, 634. The Muslims went over a bridge to the other side of the Euphrates, and an elephant killed their leader Abu Ubayd. The historians say that al-Muthanna (may Allah be pleased with him) stayed at the bridge with a few men and fought, until the others were back.', st: [.48, .66], hint: 'In the middle of line 1 one squad of shield-bearers between two squads of spearmen, right behind them three squads of pikemen, all on Hold. Archers on both sides of your commander, two catapults in the last line. Nobody goes onto the bridge.'
+  },
+  { /* 41 */
+    name: 'Old stones', gold: 1650, look: 'snow', give: [], land: { wall: [{ z: 11, side: 0, gate: [0], k: 'stone' }] },
+    red: ['.xsesx.', '..sks..', '..a.a..', '.t.1.t.'],
+    ri: 'wall', rt: 'New: a wall.', rx: 'Nobody walks through stone. The gate stays closed until Red breaks it, and stones or big animals can also break the wall. Your shooters shoot over it.', tw: 'Your wall, and one gate',
+    lesson: 'A wall is not an army. It only decides where the enemy comes in, and that is a lot. Put your best men behind the gate, and use the time until it breaks.', fact: 'Damascus, 1148. A king from France and a king from Germany stood before the city together. The people of Damascus fought for the orchards in front of their walls. After four days the two kings went away.', st: [.24, .31], hint: 'Behind the gate one squad of pikemen between two squads of shield-bearers in line 1, and two squads of pikemen with archers between them in line 2, all on Hold. Four squads of archers in line 3. In the last line two catapults with surgeons between them.'
+  },
+  { /* 42 */
+    name: 'No moon', gold: 1650, look: 'snownight', give: [], land: { night: 1, fire: [{ x: -12, z: 6 }, { x: 0, z: 6 }, { x: 12, z: 6 }] },
+    red: ['.xsxsx.', 'sskskss', '..a1a..'],
+    ri: 'moon', rt: 'New: night.', rx: 'Shooters only see what is close to them or close to a fire.', tw: 'Shooters only see near the fires',
+    lesson: 'Your archers are almost blind today, and Red has brought men who fight with their hands. Stay near your fires, stand close together, and do not run out into the dark.', fact: 'Al-Khandaq, year 5 of the Hijrah, a night of wind and cold. The Prophet ﷺ sent Hudhayfa (may Allah be pleased with him) to look at the enemy camp, and told him not to alarm them. He saw their leader at the fire and could have hit him. He remembered the order, and went back (Sahih Muslim 1788).', st: [.38, .6], hint: 'Line 1 is full: three squads of knights in the middle, shield-bearers beside them and spearmen at both ends, all on Hold. Behind them shield-bearers between two squads of axemen. Archers next to your commander, surgeons in the last line.'
+  },
+  { /* 43 */
+    name: 'Nobody hears you', gold: 1600, look: 'snow', give: [], mute: 1,
+    red: ['L.hsh.L', '.xkxkx.', '.aa3aa.', '..t.t..'],
+    ri: 'quiet', rt: 'New: a snowstorm.', rx: 'Once the battle has begun, nobody hears you: no new orders, no signal, no order from your commander. What you plan now is what happens.', tw: 'No orders during this battle',
+    lesson: 'Until now you always had a last word during the battle. Not today. Give every squad an order that is still right in a minute, and use "Lines meet" for those who have to come later.', fact: 'Mu\'tah, year 8 of the Hijrah. Before the army left, the Prophet ﷺ named three commanders: if the first one falls, then the second, and then the third (Sahih al-Bukhari 4261). All three fell that day, may Allah be pleased with them.', st: [.42, .62], hint: 'Knights between two squads of shield-bearers in the middle of line 1, spearmen at both ends, all on Hold. Three squads of archers behind them. Two squads of lancers on the outside of line 3, with two orders: around the edge, when the lines meet. A catapult in the last line.'
+  },
+  { /* 44 */
+    name: 'Back to back', gold: 1800, look: 'snow', give: [], later: [{ t: 12, side: 1, at: 'far', rows: ['.ss.ss.'] }],
+    red: ['.hsksh.', '.x.x.x.', '..a1a..'],
+    ri: 'backs', rt: 'New: they are behind you too.', rx: 'After 12 seconds a second army comes from behind.', tw: 'The second army comes from behind',
+    lesson: 'Every line has a back, and today yours is a front as well. Decide who looks where before it begins. Whoever turns round in the middle of a fight turns round too late.', fact: 'Acre, 1189. The crusaders lay around the city, and Salahuddin lay around the crusaders. For almost two years the army in the middle had to look both ways.', st: [.5, .7], hint: 'Line 1: three squads of shield-bearers with knights between them, on Hold. Line 4: pikemen in the middle, spearmen beside them and shield-bearers outside, on Hold too. Archers, two catapults and your commander stand in between, where nobody gets to.'
+  },
+  { /* 45 */
+    name: 'The empty place', gold: 1800, look: 'snow', give: [], later: [{ t: 40, side: 1, at: 'back', rows: ['.....LL'] }],
+    red: ['kkhs...', 'xsx....', '.aa1...', '.t.....'],
+    ri: 'hole', rt: 'New: a hole in their line.', rx: 'On the left nobody stands in front of you. After 40 seconds other riders will be there.', tw: 'The left side is open for 40 seconds',
+    lesson: 'An open side is an invitation, and it does not last. Hold on the right with as little as possible, and send everything fast through the hole before somebody closes it.', fact: 'Quraysh had once caught Hudhayfa and his father (may Allah be pleased with them), and let them go when they promised not to fight at Badr. They told the Prophet ﷺ, and he sent them home: a promise is kept, even to the enemy (Sahih Muslim 1787).', st: [.4, .6], hint: 'Two squads of lancers one behind the other on the far left, with the order Around left: nobody is in their way. Knights and three squads of shield-bearers hold the middle and the right. Behind them axemen and two squads of archers, two catapults on the right of the last line. With Faris the riders get there faster.'
+  },
+  { /* 46 */
+    name: 'The Quiet One', gold: 2000, look: 'snow', give: [], brain: 2,
+    red: ['.hsksh.', 'x..k..x', 'L.a4a.L', '..t....'],
+    ri: 'bulb', rt: 'New: a general who thinks.', rx: 'He keeps men back and sends them where your line bends. He goes around when your middle is strong, and he pulls a squad out before it is lost.', tw: 'Red watches you and answers',
+    lesson: 'Until now Red had a plan. This man has an answer. So show him no hole, do not use everything at once, and keep somebody back longer than he does.', fact: 'The Prophet ﷺ said that war is deception (Sahih al-Bukhari 3030). An-Nawawi explains that every trick in war is allowed, except one: to break a treaty or a promise of safety.', st: [.22, .45], hint: 'Line 1 is full: spearmen at both ends, knights in the middle, and two squads of shield-bearers on each side of the knights, all on Hold. Four squads of archers behind them. In the last line a second squad of knights between two catapults, for the place where he breaks through.'
+  },
+  { /* 47 */
+    name: 'Knock first', gold: 1950, look: 'snow', give: [], land: { wall: [{ z: -11, side: 1, gate: [-12, 12], k: 'wood' }] },
+    red: ['.hs.sh.', '.a.p.a.', '..k1k..', '...t...'], ord: { h: 'hold', s: 'hold', p: 'hold', a: 'hold', k: 'hold', t: 'hold' },
+    ri: 'gate', rt: 'New: their fence.', rx: 'This time Red stands behind a wall, with two gates. Men break a gate slowly, axes are faster, and stones break the fence as well.', tw: 'Two gates, and both are closed',
+    lesson: 'You have to get in, and behind each gate somebody is waiting for you. Bring something heavy for the wood, and let your catapults work before your men arrive.', fact: 'When Abu Bakr (may Allah be pleased with him) sent an army to Syria, he gave its leader ten rules. Kill no woman, no child and no old man, cut down no fruit tree, destroy no place where people live (Muwatta of Malik, book 21, number 10).', st: [.42, .55], hint: 'Axemen opposite both gates in line 1 and again in line 2, knights in the middle and shield-bearers behind them. Everybody advances. Four squads of archers next to your commander, and four catapults in the last line.'
+  },
+  { /* 48 */
+    name: 'Those who were afraid', gold: 1500, look: 'snow', give: [], ban: ['sword', 'pike', 'axe', 'knight', 'archer', 'crossbow', 'gunner', 'fire', 'catapult', 'rocket', 'wagon', 'scout', 'camel', 'lancer', 'harcher', 'elephant', 'banner', 'surgeon', 'hook', 'mantlet'],
+    red: ['.sssss.', 'x.k.k.x', '.aa1aa.'],
+    ri: 'two', rt: 'New: only simple people.', rx: 'No knights, no riders, no archers, no machines. Today there are only people with pitchforks, shields, spears, javelins, slings, stakes and water.', tw: 'Only simple people fight today',
+    lesson: 'Nobody here is strong. But they are many, they cost little, and they know what stands behind them. Put the shields in front, let the others throw, and let nobody stand alone.', fact: 'Sa\'d ibn Abi Waqqas (may Allah be pleased with him) once thought that he had more merit than some others. The Prophet ﷺ told him that you are only helped and provided for because of the weak among you (Sahih al-Bukhari 2896).', st: [.13, .22], hint: 'Five squads of shield-bearers in line 1 and spearmen at both ends, all on Hold. Four squads of javelin men behind them. Levies on both sides of your commander, and two squads of slingers in the last line.'
+  },
+  { /* 49 */
+    name: 'Two holes', gold: 1850, look: 'snow', give: [], land: { wall: [{ z: 0, side: 2, gap: [-12, 12], k: 'stone' }] },
+    red: ['.hxkxh.', '.s.i.s.', '.a..aa.', '..t2t..'],
+    ri: 'hole', rt: 'New: a broken wall.', rx: 'An old wall crosses the field. It belongs to nobody, and it has two holes, one on the left and one on the right.', tw: 'A wall with two holes',
+    lesson: 'Both armies have to go through the same two holes. You can guard both of them, or you can be very strong at one. Whoever goes through first stands alone on the other side.', fact: 'Egypt, 641. The fortress of Babylon stood where Cairo is today, and it held out for months. The historians say that az-Zubayr (may Allah be pleased with him) put a ladder against the wall and climbed up first.', st: [.28, .38], hint: 'Everything stands opposite the left hole: shield-bearers between two squads of knights in line 1, three squads of pikemen behind them, all on Hold. Four squads of archers next to your commander, and three catapults on the left of the last line.'
+  },
+  { /* 50 */
+    name: 'Until morning', gold: 1900, look: 'snownight', give: [], land: { night: 1, fire: [{ x: -12, z: 5 }, { x: 0, z: 5 }, { x: 12, z: 5 }], wall: [{ z: 11, side: 0, gate: [0], k: 'stone' }] }, later: [{ t: 34, side: 1, at: 'back', rows: ['.xs.sx.', '...t...'] }, { t: 70, side: 1, at: 'back', rows: ['.ekske.', '..a.a..'] }],
+    red: ['.sssss.', '.x.x.x.', '..a4a..'],
+    ri: 'moon', rt: 'New: three attacks in one night.', rx: 'First one army, then a second, then a third. You have your wall, your fires, and the men who are standing here now.', tw: 'They come three times tonight',
+    lesson: 'The first attack makes you tired, the second one wants the gate, the third one wants you. Do not spend everything on the first. Keep your men behind the stone, and keep them alive.', fact: 'The Prophet ﷺ spoke of two eyes that the Fire does not touch: an eye that has wept out of fear of Allah, and an eye that has kept watch through the night in the way of Allah (Jami\' at-Tirmidhi 1639).', st: [.5, .72], hint: 'Shield-bearers and pikemen in turn behind the wall, all on Hold. Five squads of archers behind them. Surgeons on both sides of your commander, and three catapults in the last line.'
+  },
+  { /* 51 */
+    name: 'One more line', gold: 1800, look: 'dawn', give: [], brain: 2, later: [{ t: 32, side: 0, at: 'left', rows: ['..m.m..', '...e...'] }, { t: 44, side: 0, at: 'right', rows: ['..L.L..', '...L...'] }],
+    red: ['sskkkss', '.xhxhx.', 'Laa4aaL', '..tbt..'],
+    ri: 'reserve', rt: 'The last battle.', rx: 'The Quiet One leads his army himself, and he thinks. But somebody is coming to help you, first from the left and then from the right.', tw: 'Help comes after 32 and 44 seconds',
+    lesson: 'You know everything that you need. Stones against crowds, points against horses, somebody who holds, and somebody who comes at the right moment. Stay on your feet until the dust on the road is here.', fact: 'Makkah, year 8 of the Hijrah. The Prophet ﷺ came back with ten thousand men to the city that had driven him out. Whoever put down his weapon was safe, and whoever closed his door was safe (Sahih Muslim 1780).', st: [.36, .58], hint: 'Three squads of knights in the middle of line 1, shield-bearers beside them and spearmen at both ends, all on Hold. Two squads of archers behind them, surgeons and axemen next to your commander, two catapults in the last line.'
   }
 ];
 LEVELS.forEach((l, i) => { l.n = i + 1; });
@@ -284,7 +356,7 @@ const rosterOf = l => [...l.give, ...troopsUpTo(l.n).filter(t => !l.give.include
 /* over: the squads in Blue's last line take the long way and come out behind Red */
 const setup = (l, blue, v, o) => {
   let mod = modOf(l), A = blue; if (l.over) { const far = blue.squads.filter(q => q.r === 3 && !U[q.t].cmd); if (far.length) { A = { squads: blue.squads.filter(q => !far.includes(q)) }; mod = Object.assign({}, mod, { later: [...(mod && mod.later || []), { t: l.over, side: 0, at: 'far', squads: far.map(q => Object.assign({}, q, { c: 6 - q.c, r: 0 })) }] }); } }
-  return Object.assign({ armies: [A, redOf(l, v)], land: l.land || {}, feint: l.feint, mod }, o);
+  return Object.assign({ armies: [A, redOf(l, v)], land: l.land || {}, feint: l.feint, mod, brain: l.brain ? [0, l.brain] : undefined }, o);
 };
 /* how well one of Red's plans does against this army: more is better for Red. The same answer every time */
 const judge = (l, blue, v) => { const B = new Battle(setup(l, blue, v, { seed: 77, auto: [true, true] })); while (!B.over && B.t < 190) { B.step(1 / 30); B.ev.length = 0; } return B.over && B.over.win ? 1 + B.power(1) / B.start[1] : -B.power(0) / B.start[0]; };

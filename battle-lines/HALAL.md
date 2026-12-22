@@ -43,3 +43,10 @@ So nobody should write "100% halal" on this game.
 - Arrows have three feathers and sparks five points: with four they looked like small crosses.
 - The last two cuts of the one-man army slant, for the same reason.
 - The film of a battle shows only what happened in the battle: no faces, no music, only the recorded sounds of the field.
+
+## The invented story (22 December 2026)
+- The people and the wars of the campaign story are invented. Invented stories are allowed when it is made perfectly clear that they never happened, and when they
+  teach something good (islamqa 4505, also 331090). So the game says it in the first scene of the first war, before "the story so far", and under the map.
+- Red has no religion, no people and no country in the story, and some of its men are decent. Nobody foresees who will win, nobody speaks for a real person.
+- What the story shows: wounded enemies are cared for, a promise is kept, nobody attacks men who sleep, no living tree is cut, bread is shared with those who lost.
+- The history notes stay apart from the story. They are true, with their source.

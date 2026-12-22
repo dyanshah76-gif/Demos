@@ -2,9 +2,9 @@
    Puts a Battle (or a plan) on screen: light, landscape, camera, men, effects. */
 const LOOK = {
   // 1. Fresh morning: vivid dew-bright emerald grass, crisp sky blue, bright warm morning sun, cool blue shadows
-  meadow: { g: ['#59bf46', '#3d993b', '#9ae45e', '#d8bc7e'], sky: ['#1f78f5', '#c8eeff', '#ffffff', '#9eb8ec'], sun: [1.06, 1.02, .93], shade: [.50, .58, .88], L: [-.56, .76, .40], leaf: 0, dust: [.91, .84, .68], mist: [.90, .96, 1.0], mote: [1.0, .97, .76], name: 'Meadow' },
-  // 2. Golden autumn: deep amber & honey foliage, royal cobalt sky melting into warm apricot gold
-  autumn: { g: ['#d89c36', '#b87624', '#f2c85c', '#ba8248'], sky: ['#2f74d8', '#ffdca8', '#fff7e4', '#d8a492'], sun: [1.10, .96, .80], shade: [.54, .48, .78], L: [-.68, .60, .38], leaf: 1, dust: [.90, .74, .52], mist: [1.0, .90, .74], mote: [1.0, .88, .54], name: 'Autumn fields' },
+  meadow: { g: ['#58b24c', '#3b8f44', '#a3d765', '#d6ba80'], sky: ['#1f78f5', '#c8eeff', '#ffffff', '#9eb8ec'], sun: [1.06, 1.02, .93], shade: [.50, .58, .88], L: [-.56, .76, .40], leaf: 0, dust: [.91, .84, .68], mist: [.90, .96, 1.0], mote: [1.0, .97, .76], name: 'Meadow' },
+  // 2. Golden autumn: orange trees and fallen leaves on faded olive-gold grass, royal cobalt sky melting into warm apricot gold
+  autumn: { g: ['#b3a24a', '#8d8a3e', '#dcc468', '#a8713f'], sky: ['#2f74d8', '#ffdca8', '#fff7e4', '#d8a492'], sun: [1.10, .96, .80], shade: [.54, .48, .78], L: [-.68, .60, .38], leaf: 1, dust: [.90, .74, .52], mist: [1.0, .90, .74], mote: [1.0, .88, .54], name: 'Autumn fields' },
   // 3. Hot steppe: sun-scorched golden ochre, arid clay earth, high blazing azure sky & dusty gold horizon
   steppe: { g: ['#e0be68', '#c69a44', '#f3da8e', '#c28d54'], sky: ['#288ee8', '#f5e8c2', '#fffdf2', '#cabfa8'], sun: [1.11, 1.02, .85], shade: [.56, .52, .80], L: [-.38, .88, .28], leaf: 1, dust: [.92, .81, .58], mist: [.98, .92, .78], mote: [1.0, .93, .66], name: 'Steppe' },
   // 4. Red evening: dramatic twilight crimson-amber sunset, deep indigo zenith, bronze-olive terrain, royal violet shadows
@@ -49,7 +49,7 @@ class Scene {
   look(name, land) {
     const k = LOOK[name] || LOOK.meadow, key = name + JSON.stringify(land); if (this.key === key) return; this.key = key; this.lk = k; this.ln = name; this.land = land;
     this.dustC = k.dust || [.93, .88, .78];
-    this.R.env = { t: 0, L: V3.norm(k.L), shade: k.shade, sun: k.sun, fog: hex(k.sky[1]), fogD: 105, g: k.g.flatMap(hex), sky: k.sky.map(hex), wet: k.wet || 0, snow: k.snow || 0, pic: [name === 'rain' ? '' : name === 'dusk' || name === 'dawn' ? 'evening' : 'day', k.snow ? 'snow' : name === 'autumn' || name === 'steppe' ? 'dry' : 'grass'] };
+    this.R.env = { t: 0, L: V3.norm(k.L), shade: k.shade, sun: k.sun, fog: hex(k.sky[1]), fogD: 105, g: k.g.flatMap(hex), sky: k.sky.map(hex), wet: k.wet || 0, snow: k.snow || 0, leaf: name === 'autumn' ? 1 : name === 'dusk' ? .35 : 0, pic: [name === 'rain' || name === 'night' ? '' : name === 'dusk' || name === 'dawn' ? 'evening' : 'day', k.snow ? 'snow' : name === 'autumn' || name === 'steppe' ? 'dry' : 'grass'] };
     this.R.land(land); this.deco(land, k); this.stuck.length = 0; this.slabs = [];
   }
   deco(land, k) { // trees, rocks, tents and flags around the field — full and varied, never blocking the soldiers
@@ -129,7 +129,7 @@ class Scene {
       const x = (r() - .5) * 64, z = (r() - .5) * 94;
       if (inSpot(land.marsh, x, z) || inSpot(land.river, x, z)) continue;
       const flChance = this.ln === 'meadow' ? .26 : this.ln === 'dawn' ? .18 : 0;
-      put(r() < flChance ? 'flower' : 'tuft', x, z, .65 + r() * .75, lf);
+      put(r() < flChance ? 'flower' : 'tuft', x, z, .65 + r() * .75, sn ? 1 : lf); // dry grass in the snow
     }
     /* low edge rocks near the sidelines */
     for (let i = 0; i < 14; i++) {
@@ -153,6 +153,7 @@ class Scene {
       const a = r() * 6.28;
       put('tuft', o.x + Math.cos(a) * o.r, o.z + Math.sin(a) * (o.rz || o.r), 1.2 + r() * .7, 0);
     }
+    this.fieldDeco(land, put); // walls, bridges, fires
   }
 
   /* ---------- camera (kept exactly as original) ---------- */
@@ -166,7 +167,7 @@ class Scene {
   }
   /* steepest view between two angles that does not push the camera further away */
   best(pts, yaw, p0, p1, fov, pad) { let b = null; for (let i = 0; i <= 8; i++) { const c = this.fit(pts, yaw, p0 + (p1 - p0) * i / 8, fov, pad); if (!b || c.d < b.d * 1.012) b = c.d < (b ? b.d : 1e9) ? c : Object.assign(c, { d: c.d }); else break; } return b; }
-  to(c, speed) { if (!this.cam || speed === 0) this.cam = Object.assign({}, c, { T: c.T.slice() }); this.goal = c; this.cs = speed || 3; }
+  to(c, speed) { if (!(c.d > 0)) return; /* a window too small to show anything */ if (!this.cam || speed === 0) this.cam = Object.assign({}, c, { T: c.T.slice() }); this.goal = c; this.cs = speed || 3; }
   view(dt) {
     const c = this.cam, g = this.goal, k = 1 - Math.exp(-this.cs * dt); for (let i = 0; i < 3; i++) c.T[i] += (g.T[i] - c.T[i]) * k; for (const n of ['pitch', 'd', 'fov', 'ox', 'oy']) c[n] += (g[n] - c[n]) * k; c.yaw += wrapA(g.yaw - c.yaw) * k;
     let sx = 0, sy = 0; if (this.shake > 0 && !CALM) { this.shake = Math.max(0, this.shake - dt * 2.2); const a = this.shake * this.shake * .9; sx = Math.sin(this.t * 71) * a; sy = Math.cos(this.t * 83) * a; }
@@ -182,7 +183,7 @@ class Scene {
   part(k, x, y, z, s, c, life, o = {}) { if (this.rich && k === 0) { if (Math.random() < .4) return; s *= .5; o = Object.assign({}, o, { a: (o.a === undefined ? 1 : o.a) * .55 }); } // the camera is close: finer dust
     if (this.parts.length > 1280) this.parts.splice(0, 60); this.parts.push({ k, x, y, z, s, c, life, t: 0, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, g: o.g || 0, r: o.r || 0, vr: o.vr || 0, asp: o.asp || 1, a: o.a === undefined ? 1 : o.a, gr: o.gr || 0 }); }
   ring(k, x, z, s, c, life, a = 1) { this.rings.push({ k, x, z, y: landH(this.land, x, z) + .08, s, c, life, t: 0, a, r: Math.random() * 6 }); }
-  say(text, x, y, z, col, big) { text = tr(text); const n = this.texts.filter(q => q.t < .5 && Math.hypot(q.x - x, q.z - z) < 9).length; if (n || this.texts.length > 7) return; this.texts.push({ text, x, y, z, col, big, t: 0 }); }
+  say(text, x, y, z, col, big) { if (this.rich && !big) return; /* the film tells it without words */ text = tr(text); const n = this.texts.filter(q => q.t < .5 && Math.hypot(q.x - x, q.z - z) < 9).length; if (n || this.texts.length > 7) return; this.texts.push({ text, x, y, z, col, big, t: 0 }); }
   dust(x, z, n, s = 1, c) { const y = landH(this.land, x, z); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2.2; this.part(0, x + Math.cos(a) * .45, y + .32, z + Math.sin(a) * .45, (.36 + Math.random() * .48) * s, c || this.dustC || [.93, .88, .78], .52 + Math.random() * .38, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1 + Math.random() * 1.1, a: .86, gr: .68, r: Math.random() * 6.28, vr: (Math.random() - .5) * 1.4 }); } }
   /* steel-on-steel spark burst: white & orange flashes + small bright falling points */
   sparks(x, y, z, n, s = 1) {
@@ -195,6 +196,8 @@ class Scene {
       this.part(4, x, y, z, (.075 + Math.random() * .07) * s, warm ? [1, .64, .18] : [1, .97, .82], .28 + Math.random() * .26, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 2.4 + Math.random() * 3.6, g: 15, a: .98 });
     }
   }
+  /* bits of turf and earth. v: how hard they fly, dx dz: where to */
+  clods(x, y, z, n, v, dx = 0, dz = 0, s = 1) { if (STILL) return; const sn = this.ln === 'snow', R = Math.random; for (let i = 0; i < n; i++) this.part(4, x + (R() - .5) * .5, y + .12, z + (R() - .5) * .5, (.045 + R() * .07) * s, sn ? [.93, .97, 1] : i % 3 ? [.36, .27, .19] : this.R.env.g || [.3, .5, .2], .45 + R() * .35, { vx: dx + (R() - .5) * v, vz: dz + (R() - .5) * v, vy: v * (.8 + R() * .9), g: 15 }); }
   events(list) {
     for (const e of list) {
       const y = e.x === undefined ? 0 : landH(this.land, e.x, e.z);
@@ -216,15 +219,16 @@ class Scene {
         case 'block': {
           /* steel/shield clash: crisp white & orange sparks with falling points */
           this.sparks(e.x, y + e.y, e.z, e.shot ? 3 : 5, e.shot ? .75 : .95);
+          if (!e.shot) { this.part(5, e.x, y + e.y + .1, e.z, .62, [1, .96, .84], .17, { a: .8 }); if (this.rich) this.clods(e.x, y, e.z, 3, 1.6); } // the shield rings, his feet dig in
           break;
         }
-        case 'dead': this.dust(e.x, e.z, 4, 1.15); break;
+        case 'dead': this.dust(e.x, e.z, 2, .8); break; // the real dust comes when he hits the ground, see man()
         case 'charge': {
           /* cavalry charge: a wall of dust, flying earth, white-orange sparks & short camera shake */
-          this.part(5, e.x, y + 1.4, e.z, 4.8, [1, .98, .92], .38);
+          this.part(5, e.x, y + 1.4, e.z, this.rich ? 2.2 : 4.8, [1, .98, .92], this.rich ? .2 : .38, { a: this.rich ? .45 : 1 });
           this.ring(3, e.x, e.z, 4.4, [1, .95, .82], .38, .85);
           const dc = this.dustC || [.93, .88, .78], earth = this.ln === 'snow' ? [.86, .92, .98] : [.38, .30, .23];
-          const wallN = this.lite ? 5 : 10;
+          const wallN = this.lite ? 5 : this.rich ? 8 : 10; if (this.rich) this.clods(e.x, y, e.z, 16, 5, 0, 0, 1.5);
           for (let i = 0; i < wallN; i++) {
             const sp = (i / Math.max(1, wallN - 1) - .5) * 4.4, a = Math.random() * 6.28, v = 1.8 + Math.random() * 3.4;
             this.part(0, e.x + sp + (Math.random() - .5) * .6, y + .35 + Math.random() * .5, e.z + (Math.random() - .5) * 1.4, (.55 + Math.random() * .55) * 1.35, dc, .65 + Math.random() * .42, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 1.5 + Math.random() * 1.8, a: .9, gr: .95, r: Math.random() * 6 });
@@ -244,6 +248,7 @@ class Scene {
         case 'mess': this.say('Disorder!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4.6, e.s.cz, 2 + e.s.side); this.dust(e.s.cx, e.s.cz, 8, 1.4); break;
         case 'weary': this.say('Tired!', e.s.cx, landH(this.land, e.s.cx, e.s.cz) + 4, e.s.cz, 2 + e.s.side); break;
         case 'rally': this.say('Back in line!', e.s.cx, 4, e.s.cz, e.s.side); break;
+        case 'gate': case 'breach': case 'mind': this.fieldEvent(e); break;
         case 'help': this.say('Help them!', e.s.cx, 4.4, e.s.cz, e.s.side); break;
         case 'go': this.say('Go!', e.s.cx, 4.4, e.s.cz, e.s.side); break;
         case 'arrive': for (let i = 0; i < 4; i++) this.dust(e.x + (Math.random() - .5) * 14, e.z + (Math.random() - .5) * 10, 6, 1.9); break;
@@ -353,6 +358,7 @@ class Scene {
   micro(m, x, y, z, yaw, at, dt) {
     const T = this.cam.T, q = (x - T[0]) ** 2 + (z - T[2]) ** 2; if (q > 260) return; const R = Math.random, u = m.u, sn = this.ln === 'snow', big = u.beast ? 2.2 : u.horse ? 1.5 : 1, a = Math.sin(yaw), b = Math.cos(yaw);
     if (m.mv > 2 && R() < dt * 5 * big) { this.part(0, x - a * .3, y + .12, z - b * .3, (.16 + R() * .16) * big, this.dustC, .5 + R() * .3, { vx: -a * (1 + R()), vz: -b * (1 + R()), vy: .6 + R() * .7, a: .7, gr: 1.1, r: R() * 6 }); if (R() < .5) for (let i = 0; i < 2; i++) this.part(4, x, y + .1, z, .035 + R() * .04, sn ? [.95, .98, 1] : [.4, .32, .22], .5, { vx: -a * 2 + (R() - .5) * 2, vz: -b * 2 + (R() - .5) * 2, vy: 1.8 + R() * 2.2, g: 13 }); }
+    if (u.horse && m.wa > .6) { const h = Math.floor((m.ph - 1.1) / 6.2832); if (h !== m.sw.q) { m.sw.q = h; this.clods(x - a * .9, y, z - b * .9, 6, 2.6, -a * 3.2, -b * 3.2, 1.25); for (let i = 0; i < 2; i++) this.part(0, x - a * 1.1, y + .15, z - b * 1.1, .3 + R() * .25, this.dustC, .5 + R() * .3, { vx: -a * 2.5 + (R() - .5), vz: -b * 2.5 + (R() - .5), vy: .9, a: .7, gr: 1.2, r: R() * 6 }); } } // his hind hooves tear the turf out
     if (sn && R() < dt * .7) this.part(0, x + a * .6, y + 2.0 * u.size, z + b * .6, .14, [1, 1, 1], 1, { vx: a * .7, vz: b * .7, vy: .3, a: .45, gr: 1.8 }); // breath in the cold
     if (at > .27 && at < .62) { if (!m.arcd) { m.arcd = 1; if (!u.range && !u.beast) { this.part(2, x + a * 1.05, y + 1.5 * u.size + (u.horse ? 1.1 : 0), z + b * 1.05, 1.25 * u.size, [1, .99, .95], .2, { r: (m.seed * 7 % 1 - .5) * 1.6, a: .85 }); } } } else m.arcd = 0;
   }
@@ -367,19 +373,48 @@ class Scene {
     for (let i = 0; i < 46; i++) { const a = (i + rn(i)) / 46 * 6.2832, r = R * (.66 + .3 * rn(i + 99) + .25 * (1 - v)), t = .004 + .012 * rn(i + 55); cx.moveTo(w / 2 + Math.cos(a) * r, h * .5 + Math.sin(a) * r); cx.lineTo(w / 2 + Math.cos(a - t) * R * 1.1, h * .5 + Math.sin(a - t) * R * 1.1); cx.lineTo(w / 2 + Math.cos(a + t) * R * 1.1, h * .5 + Math.sin(a + t) * R * 1.1); } cx.fill();
   }
 
+  /* A body is a pendulum on two feet: blows, starts, stops and turns push it, and it swings back. Everybody also knows who is about to hit him,
+     so his shield is up before the blow lands. s left, f forward, t twist; g his guard, b his own blow bounces off, e bow and machine, p his steps */
+  sway(m, dt, yaw, run, at, x, z) {
+    const w = m.sw || (m.sw = { s: 0, f: 0, t: 0, vs: 0, vf: 0, vt: 0, g: 0, b: 0, e: 0, at: 0, p: undefined, lp: 0, fl: 0, gt: 0, till: -9, by: null, sk: null, q: -1 }), u = m.u, foot = !u.horse && !u.beast && !u.siege, H = Math.min(dt, .05); w.at = at;
+    const ph = m.ph; if (w.p === undefined) { w.p = w.lp = ph; } const st = ph - w.lp; w.lp = ph; w.p += Math.abs(st) > 3 ? 0 : st * (foot ? 1 + .5 * (1 - Math.min(1, m.wa || 0)) : 1); // short steps when he walks: the feet do not slide
+    if (m.dead) { w.g = w.b = w.e = 0; w.s *= .8; w.f *= .8; return w; }
+    if (m.sk && m.sk !== w.sk) { w.sk = m.sk; const e = m.sk.e, q = e && e.sw; if (q) { q.till = this.t + .3; q.by = m; } }
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), hurt = m.fl > w.fl + .3, stop = m.guardT > w.gt + .1; w.fl = m.fl; w.gt = m.guardT;
+    if (hurt || stop) { // which way does the blow push him?
+      const b = this.t - w.till < .25 ? w.by : null; let dx = -sy, dz = -cy, k = hurt ? 4.6 : 3.2; if (b) { dx = x - b.x; dz = z - b.z; const l = Math.hypot(dx, dz) || 1, c = b.u.act === 'slash' ? [.8, 1.1, -1.1, .3][b.kd & 3] : b.u.act === 'over' ? .35 : 0, bs = Math.sin(b.yaw), bc = Math.cos(b.yaw); dx = dx / l + bc * c; dz = dz / l - bs * c; if (hurt) k *= b.u.kind === 'crush' ? 1.5 : 1.1; else if (b.sw) b.sw.b = 1; }
+      const kk = Math.hypot(m.kx, m.kz); if (kk > 2) { dx = m.kx / kk; dz = m.kz / kk; k = Math.min(9, 4 + kk); } if (u.horse) k *= .5; else if (u.beast) k *= .15; const ds = dx * cy - dz * sy, df = dx * sy + dz * cy; w.vs += ds * k; w.vf += df * k; w.vt += (hurt ? ds * 1.3 + (m.seed - .5) : ds * .5) * k;
+    }
+    let ts = 0, tf = 0; const tr = wrapA(m.yaw - m.pyaw) * 30; if (u.horse) { ts = clamp(tr * run * .1, -.34, .34); tf = clamp((run - (m.wa || 0)) * .8, -.35, .22); if (m.stun > .2 && m.fl < .9) tf -= .5; } else if (foot) { ts = clamp(tr * run * .03, -.16, .16); tf = clamp((run - (m.wa || 0)) * .5, -.2, .28); }
+    const K = foot ? 130 : 70, D = foot ? 9.5 : 8.5; w.vs += ((ts - w.s) * K - w.vs * D) * H; w.vf += ((tf - w.f) * K - w.vf * D) * H; w.vt += (-w.t * K - w.vt * D) * H; w.s = clamp(w.s + w.vs * H, -.7, .7); w.f = clamp(w.f + w.vf * H, -.8, .7); w.t = clamp(w.t + w.vt * H, -.9, .9);
+    const guard = m.guardT > 0 ? 1 : this.t < w.till && !(at > 0) ? .85 : 0; w.g += (guard - w.g) * Math.min(1, dt * (guard > w.g ? 17 : 6)); w.b = Math.max(0, w.b - dt * 3.4);
+    // shooters and machines. since: seconds after the last shot, r: until the next
+    let e = 0; w.thr = false; if (u.range && m.s.ammo > 0 && m.mel <= 0 && (u.siege || m.aim > .2)) {
+      const r = m.cd, L = u.load, n = Math.max(0, L - r), a = u.act, hump = (p, q) => { const t = clamp((n - p) / Math.max(.3, q - p), 0, 1); return Math.min(1, Math.sin(t * Math.PI) * 1.5); };
+      if (a === 'siege') { if (!u.fort && !u.roll && at !== 0 | n > .2) e = n < .2 ? 0 : 1 - clamp((n - .8) / (L * .62), 0, 1); }
+      else { const over = a !== 'bow' && a !== 'xbow' && a !== 'gun', slowA = a === 'xbow' || a === 'gun', pre = over ? .42 : slowA ? .8 : .95; if (r < pre) e = ease(clamp((pre - r) / (pre * .66), 0, 1)); else if (m.mv < 1.5 || u.horse) e = -hump(.32, L - pre - .1) * (a === 'xbow' ? .74 + .26 * Math.sin(n * 6 + m.seed * 9) : 1); if (over) { w.thr = true; if (at > 0) w.at = .3 + at * .7; } }
+    }
+    w.e += (e - w.e) * Math.min(1, dt * (u.siege ? 30 : e < w.e && at > 0 ? 40 : 14)); if (u.siege && e === 0) w.e = 0;
+    return w;
+  }
+
   /* ---------- draw one man ---------- */
   man(m, al, dt) {
     const u = m.u, s = m.s, R = this.R; let x = m.px + (m.x - m.px) * al, z = m.pz + (m.z - m.pz) * al, yaw = m.pyaw + wrapA(m.yaw - m.pyaw) * al; const y = landH(this.land, x, z);
     const run = clamp(m.mv / (u.speed * .9), 0, 1.25) * (u.cargo ? .45 : 1), at = m.atk > 0 ? Math.max(0, 1 - m.atk / .5 - (1 - al) * .0667) : 0; if (m.lph !== m.ph) { m.oph = m.lph === undefined || Math.abs(m.ph - m.lph) > 2 ? m.ph : m.lph; m.lph = m.ph; m.lt = this.tk; } const ph = m.lt === this.tk && m.oph !== undefined ? m.oph + (m.ph - m.oph) * al : m.ph, late = (1 - al) / 30; m.wa = (m.wa || 0) + (run - (m.wa || 0)) * Math.min(1, dt * 10);
     const want = u.range && s.ammo > 0 ? (s.shoot && !s.fall ? 1 : 0) : (m.mel > 0 || s.o === 'hold' && s.nd < 15 || s.nd < 11 || m.run > 5) && s.state !== 'rout' ? 1 : 0; m.aim = (m.aim || 0) + (want - (m.aim || 0)) * Math.min(1, dt * 7);
     const pan = s.state === 'rout' ? 1 : 0; m.pan = (m.pan || 0) + (pan - (m.pan || 0)) * Math.min(1, dt * 6);
-    let d = 0; if (m.dead) { d = Math.min(1, Math.max(0, m.dt - late) / 1.4 + .001); const l = Math.hypot(m.fx || 0, m.fz || 0) || 1, k = Math.min(1, Math.max(0, m.dt - late) * 3) * (u.horse ? .4 : .9); x += (m.fx || 0) / l * k; z += (m.fz || 0) / l * k; if (!u.horse && !u.beast) yaw = Math.atan2(-(m.fx || 0), -(m.fz || 1)); }
+    let d = 0; if (m.dead) { d = Math.min(.73, Math.max(0, m.dt - late) / 1.4 + .001); if (m.out) { const T = (this.rich ? 7 : 1.6) + m.seed * 2.4; m.dn = (m.dn === undefined ? this.rich && m.lph === undefined ? (m.seed * 31 % 1) * T * 1.7 : 0 : m.dn) + dt; if (m.dn > T) { d = .73 + (m.dn - T) * .4; if (d > .99) { m.gone = true; return; } } } // he stays on the ground for a while
+      const l = Math.hypot(m.fx || 0, m.fz || 0) || 1, k = Math.min(1, Math.max(0, m.dt - late) * 3) * (u.horse ? .4 : .9); x += (m.fx || 0) / l * k; z += (m.fz || 0) / l * k; if (!u.horse && !u.beast) yaw = Math.atan2(-(m.fx || 0), -(m.fz || 1)); }
     let up = 0; if (m.toss && m.dead) { const q = clamp((m.dt - late) / m.toss.T, 0, 1); x = m.x + m.toss.x * q; z = m.z + m.toss.z * q; up = m.toss.y * 4 * q * (1 - q); yaw += q * 5; d = Math.min(d, q < 1 ? .3 + q * .1 : d); }
     const pk = s.pop === undefined || s.pop >= 1 ? 1 : s.pop <= 0 ? .01 : 1 + 1.9 * Math.pow(s.pop - 1, 3) + .9 * Math.pow(s.pop - 1, 2), hop = s.pop < 1 ? (1 - s.pop) * 2.2 : 0;
-    const st = m.stun > 0 && !m.dead ? Math.sin(m.stun * 9) * .25 : 0; if (s.mess > 0 && !m.dead) yaw += Math.sin(this.t * 9 + m.seed * 9) * .5;
+    const st = 0, w = this.sway(m, dt, yaw, run, at, x, z), foot = !u.horse && !u.beast && !u.siege; if (s.mess > 0 && !m.dead) yaw += Math.sin(this.t * 9 + m.seed * 9) * .5;
     if (at > 0 && !(m.lat > 0) || at < m.lat - .2) m.kd = (m.kd === undefined ? m.seed * 97 | 0 : m.kd + 1 + (m.seed * 13 & 1)) % 4; m.lat = at; // not always the same strike
-    R.inst(u.id, x, y + st * st * 2 + hop + up, z, yaw, ph, m.wa * (m.dead ? 0 : 1), at > 0 && !u.horse && !u.beast && !u.siege && (u.id !== 'x') ? at * .99 + 2 * m.kd : at, clamp(m.guardT * 3, 0, 1), d, clamp(m.fl, 0, 1) * .75, u.size * pk, m.side, m.aim, u.cmd || m === s.lead && u.aura ? ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[u.id] || m.seed : m.seed, m.pan, m.ch || 0);
+    if (foot && w.p !== undefined) { const lg = (m.seed * 7.7 % 1 - .5) * .26 * Math.min(1, m.wa); if (!m.dead && m.mel <= 0) { x -= m.vx * lg; z -= m.vz * lg; } } // nobody starts and stops exactly with his neighbour
+    R.inst(u.id, x, y + st * st * 2 + hop + up, z, yaw, foot ? w.p : ph, m.wa * (m.dead ? 0 : 1), at > 0 && (foot || u.horse) ? w.at * .99 + (w.thr ? 0 : 2 * m.kd) : w.at, w.b > w.g ? -w.b : w.g, d, clamp(m.dead ? m.fl - m.dt * 6 : m.fl, 0, 1) * (this.rich ? .32 : .75), u.size * pk, m.side, m.aim, u.cmd || m === s.lead && u.aura ? ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[u.id] || m.seed : m.seed, m.pan, m.ch || 0, w.s, w.f, w.t, u.id === 'shield' || u.id === 'ren' ? 3 : w.e); // 3: a tall shield, it stays upright while he runs
+    if (u.beast && !m.dead && m.wa > .2) { const n = Math.floor((ph * 2 + 1) / 1.5708); if (n !== w.q) { w.q = n; const i = ((n % 4) + 4) % 4, a = i > 1 ? -.8 : .8, b = i & 1 ? 1.1 : -1.25, cy = Math.cos(yaw), sy = Math.sin(yaw), X = x + (cy * a + sy * b) * u.size, Z = z + (cy * b - sy * a) * u.size, Y = landH(this.land, X, Z); if (!STILL) { for (let j = 0; j < 4; j++) { const q = Math.random() * 6.28; this.part(0, X + Math.cos(q) * .5, Y + .2, Z + Math.sin(q) * .5, .26 + Math.random() * .3, this.dustC, .5 + Math.random() * .3, { vx: Math.cos(q) * 2.2, vz: Math.sin(q) * 2.2, vy: .5, a: .75, gr: 1 }); } this.ring(3, X, Z, 1.9, [1, .97, .88], .3, .5); if (this.rich) this.shake = Math.max(this.shake, .12); } } }
     if (!m.dead && m.mv > 4 && (u.horse || u.beast) && Math.random() < dt * 6) this.part(0, x, y + .25, z, .42 + Math.random() * .35, this.dustC || [.93, .88, .78], .55, { vy: .85, a: .74, gr: .85, r: Math.random() * 6 });
+    if (m.dead && !m.thud && d > (u.horse ? .3 : .33) && !m.toss) { m.thud = true; const big = u.horse ? 1.5 : u.beast ? 3 : 1; this.dust(x, z, this.rich ? 5 * big | 0 : u.foot ? 2 : 4, .75 * big); if (this.rich) { this.clods(x, y, z, 5 * big | 0, 2.4 * big); if (big > 1) this.shake = Math.max(this.shake, .16 * big); } } // he hits the ground
     if (this.rich && !m.dead) this.micro(m, x, y, z, yaw, at, dt);
   }
 
@@ -456,7 +491,7 @@ class Scene {
     if (o.battle) for (const f of o.battle.fires) push(f.x, landH(this.land, f.x, f.z) + .1, f.z, f.r * 1.18, f.x, 6, 0, 1, [1, 1, 1], Math.min(1, (f.T - f.t) * 1.2) * .95);
     R.fxPass(C, F2, n, true);
     // models
-    R.begin(C.eye); const e = C.eye, f = C.f;
+    R.rich = this.rich ? 1 : 0; R.begin(C.eye, C.f); const e = C.eye, f = C.f;
     for (const d of this.dec) {
       const dx = d.x - e[0], dy = d.y - e[1], dz = d.z - e[2], al = dx * f[0] + dy * f[1] + dz * f[2];
       if (al < (d.id === 'tree' || d.id === 'pine' || d.id === 'tent' || d.id === 'pole' ? 34 : 4) && !(this.low && al > 6)) continue;
@@ -464,16 +499,17 @@ class Scene {
       R.inst(d.id, d.x, d.id === 'hillfar' ? -3 : d.y, d.z, d.yaw, 0, 0, 0, 0, 0, 0, d.s, d.team, 0, d.sd, 0, 0);
     }
     const B = o.battle; if (this.rich) this.grass();
+    this.field(B, dt); // walls, gates, camp fires
     if (B) { this.tk = B.tick;
       for (const d of B.drgs) if (d.uid === undefined || d.uid !== o.hide) d.solo ? this.solo(d, o.al === undefined ? 1 : o.al, dt, B) : this.wyrm(d, o.al === undefined ? 1 : o.al, dt, B);
       if (this.gh.length) this.ghosts(dt);
       for (const k of B.stakes) R.inst('stake', k.x, landH(this.land, k.x, k.z), k.z, k.side ? 0 : Math.PI, 0, 0, 0, 0, 0, 0, 1, k.side, 0, 0, 0, 0);
       const nr = this.near ? this.near * this.cam.d : 0;
       const v = this.see, vx = v ? v[0] - e[0] : 0, vz = v ? v[1] - e[2] : 0, vl = Math.hypot(vx, vz) || 1, hid = m => { const t = m.dead && m.toss ? clamp(m.dt / m.toss.T, 0, 1) : 0, X = m.x + (t ? m.toss.x * t : 0) - e[0], Z = m.z + (t ? m.toss.z * t : 0) - e[2], a = (X * vx + Z * vz) / vl; return a > 0 && a < vl - .7 && Math.abs(X * vz - Z * vx) / vl < 1.3 + a * .07; }; // the film: nobody stands in the way
-      for (const m of B.men) if (!m.out && !(v && hid(m)) && m.s.uid !== o.hide && !(nr && Math.hypot(m.x - e[0], m.z - e[2]) < nr) && !(this.lone && m.side === this.lone.side && (m.x - this.lone.x) * (m.x - this.lone.x) + (m.z - this.lone.z) * (m.z - this.lone.z) < 330 && Math.hypot(m.x - e[0], m.z - e[2]) < this.cam.d + 7)) this.man(m, o.al === undefined ? 1 : o.al, dt);
-      for (const p of B.pr) {
+      for (const m of B.men) if ((!m.out || m.dead && !m.fled && !m.gone) && (this.keep && this.keep.includes(m) || !(v && hid(m)) && !(nr && Math.hypot(m.x - e[0], m.z - e[2]) < nr)) && m.s.uid !== o.hide && !(this.lone && m.side === this.lone.side && (m.x - this.lone.x) * (m.x - this.lone.x) + (m.z - this.lone.z) * (m.z - this.lone.z) < 330 && Math.hypot(m.x - e[0], m.z - e[2]) < this.cam.d + 7)) this.man(m, o.al === undefined ? 1 : o.al, dt);
+      const S1 = e; for (const p of B.pr) {
         const t = clamp((p.t + (o.al || 0) / 30) / p.T, 0, 1), h = q => p.y0 + (p.y1 - p.y0) * q + p.arc * 4 * q * (1 - q) * .55, x = p.x0 + (p.x1 - p.x0) * t, z = p.z0 + (p.z1 - p.z0) * t, y = h(t), t2 = Math.min(1, t + .02), y2 = h(t2), dx = (p.x1 - p.x0) * .02, dy = y2 - y, dz = (p.z1 - p.z0) * .02, l = Math.hypot(dx, dz);
-        const roll = p.k === 'stone' || p.k === 'pot';
+        const roll = p.k === 'stone' || p.k === 'pot'; if (this.rich && !this.follow && (x - S1[0]) ** 2 + (y - S1[1]) ** 2 + (z - S1[2]) ** 2 < 14) continue; // the film: nothing flies through the glass of the camera
         R.inst(p.k, x, y, z, Math.atan2(p.x1 - p.x0, p.z1 - p.z0), roll ? this.t * 7 : Math.atan2(-dy, l), 0, 0, 0, 0, 0, p.k === 'stone' ? .95 : 1.25, p.side, 0, 0, 0, 0);
         if (p.k === 'stone' && Math.random() < dt * 34) this.part(0, x, y, z, .46, [.96, .94, .90], .42, { a: .52, gr: .8, r: Math.random() * 6 });
         if (p.k === 'pot' && Math.random() < dt * 26) this.part(0, x, y + .3, z, .34, [.66, .66, .72], .5, { a: .8, gr: 1.2 });
@@ -515,7 +551,7 @@ class Scene {
       p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.vr * dt;
       if (p.k === 0) { p.vx *= .94; p.vz *= .94; }
       if (k >= 1400) continue;
-      const j = k++ * 12;
+      const j = k++ * 12; if (this.rich && p.k === 0) p.y = Math.max(p.y, landH(this.land, p.x, p.z) + p.s * (1 + p.gr * t) * .62);
       A[j] = p.x; A[j + 1] = p.y; A[j + 2] = p.z; A[j + 3] = p.s * (1 + p.gr * t); A[j + 4] = p.r; A[j + 5] = p.k; A[j + 6] = t; A[j + 7] = p.asp; A[j + 8] = p.c[0]; A[j + 9] = p.c[1]; A[j + 10] = p.c[2]; A[j + 11] = p.a;
     }
     R.fxPass(C, A, k, false);
@@ -547,7 +583,7 @@ class Scene {
     const gl = this.R.gl, S = size * 2; if (!this.fb || this.fs !== S) { this.fs = S; this.fb = gl.createFramebuffer(); const t = gl.createTexture(), r = gl.createRenderbuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, S, S); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, r); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, S, S); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     const u = U[id], K = o.K || ({ catapult: [1.25, 5.6], elephant: [2.95, 8.8], dragon: [5.7, 12.5], banner: [2.35, 6.2], lancer: [2.0, 6.2], scout: [1.75, 4.7], harcher: [1.85, 4.9], kaze: [2.1, 6.2], spear: [1.5, 4.2], levy: [1.35, 3.5], javelin: [1.42, 3.5], pike: [1.85, 4.5], camel: [2.15, 5.7], gunner: [1.55, 3.7], wagon: [1.75, 4.3], fire: [1.36, 3.4], surgeon: [1.36, 3.4], rocket: [1.3, 4.7], sling: [1.36, 3.5], hook: [1.75, 4.6], mantlet: [1.25, 4], staker: [1.4, 3.7], water: [1.36, 3.4] })[id] || (u && u.cmd ? [1.35, 3.4] : [1.28, 3.2]), yaw = o.yaw === undefined ? (team ? -.5 : .5) : o.yaw, y = K[0], h = K[1], d = h / 2 / Math.tan(.17), e = [0, y + d * .16, d], V = M4.look(e, [0, y, 0]), vp = M4.mul(M4.persp(.34, 1, 1, 100, 0, 0), V), old = this.R.env;
-    this.R.env = Object.assign({}, old, { t: o.t || 1.3, L: V3.norm([-.45, .75, .5]), shade: [.54, .58, .88], sun: [1.04, 1.01, .95], fogD: 900 }); this.R.begin(); if (id === 'solo') this.hero(0, 0, 0, yaw, 1.2, .3, .2, 0, 0, 1, team, POSE.ready); else this.R.inst(id, 0, 0, 0, yaw, o.ph || 0, o.wa || 0, o.at || 0, o.gd || 0, 0, 0, 1, team, o.aim === undefined ? (id === 'archer' || id === 'haru' || id === 'harcher' || id === 'crossbow' ? 1 : 0) : o.aim, ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[id] || o.seed || .31, 0, o.ch || 0); this.R.toonAll({ vp, eye: e, right: [1, 0, 0], up: [0, 1, 0], ink: .0062 }, true); this.R.env = old;
+    this.R.env = Object.assign({}, old, { t: o.t || 1.3, L: V3.norm([-.45, .75, .5]), shade: [.54, .58, .88], sun: [1.04, 1.01, .95], fogD: 900 }); const rq = this.R.rich; this.R.rich = size > 200 ? 1 : 0; this.R.begin(); if (id === 'solo') this.hero(0, 0, 0, yaw, 1.2, .3, .2, 0, 0, 1, team, POSE.ready); else this.R.inst(id, 0, 0, 0, yaw, o.ph || 0, o.wa || 0, o.at || 0, o.gd || 0, 0, 0, 1, team, o.aim === undefined ? (id === 'archer' || id === 'haru' || id === 'harcher' || id === 'crossbow' ? 1 : 0) : o.aim, ({ leon: .02, ren: .04, kaze: .14, haru: .06 })[id] || o.seed || .31, 0, o.ch || 0); this.R.toonAll({ vp, eye: e, right: [1, 0, 0], up: [0, 1, 0], ink: size > 200 ? .0050 : .0050 }, true); this.R.rich = rq; this.R.env = old;
     const b = new Uint8Array(S * S * 4); gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), im = x.createImageData(S, S); for (let j = 0; j < S; j++) im.data.set(b.subarray((S - 1 - j) * S * 4, (S - j) * S * 4), j * S * 4); x.putImageData(im, 0, 0); const q = document.createElement('canvas'); q.width = q.height = size; const z = q.getContext('2d'); z.imageSmoothingQuality = 'high'; z.drawImage(c, 0, 0, size, size); return q;
   }
 }

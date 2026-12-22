@@ -61,8 +61,6 @@ const FR = {
   "Nothing": "Rien",
   "Battlefield": "Champ de bataille",
   "Has less gold than you and makes mistakes when placing troops.": "Il a moins d’or que toi et fait des erreurs quand il place ses troupes.",
-  "Same gold. Uses classic battle plans.": "Même quantité d’or. Il utilise des plans classiques.",
-  "Same gold. Uses plans bred in thousands of test battles.": "Même quantité d’or. Ses plans viennent de milliers de batailles d’essai.",
   "Two players, one phone": "Deux joueurs, un téléphone",
   "Blue places troops first, then hands the phone to Red. Nobody sees the other army until the fight starts. Play for fun, never for money. During the battle each player has a button for his own commander: Blue at the bottom, Red at the top.": "Bleu place ses troupes en premier, puis donne le téléphone à Rouge. Personne ne voit l’autre armée avant le combat. On joue pour le plaisir, jamais pour de l’argent. Pendant la bataille, chaque joueur a un bouton pour son commandant : Bleu en bas, Rouge en haut.",
   "All {} troops are open here": "Les {} troupes sont ouvertes ici",

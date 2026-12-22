@@ -2,8 +2,12 @@
 
 A war game about where you put your troops, blue against red. Play it: https://dyanshah76-gif.github.io/Demos/battle-lines/
 
+What is in it: a campaign told as a story in several wars, Conquest (your own war on a map), quick battles against the computer,
+two players on one phone or online, a book of all troops, and a film of every battle.
+
 - `index.html` is the whole game. It is built from `src/`, so change the sources and run `node build.mjs`.
 - `node build.mjs claude <file>` builds the version for a Claude artifact. The only difference is where progress is saved.
+- `version.json` holds the number of the newest version. An open game reads it now and then, and loads the new one by itself.
 - `node test/save_unit.mjs` checks the save rules.
 - `HALAL.md` is the list of rules that every change is checked against.
 

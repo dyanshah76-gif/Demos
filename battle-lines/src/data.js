@@ -7,6 +7,8 @@ const F = { cols: 7, rows: 4, cw: 6, cd: 5, gap: 13, hw: 30, hl: 46, mix: .4, ir
   wind: { arrow: .3, pebble: .3, bolt: .15, jav: .12 }, /* how much the wind helps or hurts a shot */
   over: .6, push: .2, /* pikes over the shoulders of friends, and how often a pike throws a man back */
   wake: 2.5, ford: 15, drink: .22,
+  wall: [1700, 2300, .6, 3.2, 220], /* strength of a gate and of a piece of wall, how strong wood is, what a stone does to it, what a fire pot does to a gate */
+  dark: [11, 9], /* at night: how far shooters see, and how far a camp fire shines */
   same: 3, more: .25 }; /* the first three squads of a kind cost the normal price, every further one a quarter more than the one before */
 
 /* damage kind -> armour class */
@@ -298,3 +300,4 @@ const ORDERS = {
 U.leon.order = U.ren.order = U.kaze.order = U.haru.order = U.banner.order = U.surgeon.order = U.water.order = 'lead'; U.wagon.order = U.staker.order = 'hold';
 
 const ordersFor = t => U[t].fort ? ['hold'] : U[t].cmd || U[t].order === 'lead' ? ['lead', 'advance', 'hold'] : U[t].siege ? ['advance', 'hold'] : ['advance', 'hold', 'flank', 'reserve', 'flankl', 'flankr', 'tflank', 'tflankl', 'tflankr', 'madvance', 'mflank', 'mflankl', 'mflankr'];
+const LX = s => s; // marks an English text for the translator (see tools/keys.mjs). It is shown with tr(text)

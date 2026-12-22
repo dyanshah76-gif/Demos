@@ -89,6 +89,9 @@ const snd = {
         case 'crash': q('charge', 'crash'); q('wood', 'crack', .9); break;
         case 'staked': q('wood', 'crack', 1.2); q('horse', 'neigh', 1.1); break;
         case 'rout': q('calls', 'panic'); this.heat = Math.min(1, this.heat + .3); break;
+        case 'gate': if (e.w === 'hit') q('wood', 'crack', .8); else { h('crack', e.w === 'open' ? .7 : 1.4); if (e.w === 'down') h('quake', 1, .9, .1); } break;
+        case 'breach': h('quake', 1.4); h('crack', 1.1); this.heat = Math.min(1, this.heat + .3); break;
+        case 'mind': q('calls', 'order'); break;
         case 'help': case 'go': case 'turned': case 'rally': case 'patience': q('calls', 'order'); break;
         case 'feint': h('order', 1.1); h('order', 1, .95, .36); break;
         case 'mad': h('trumpet', 1.4); break;

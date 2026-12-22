@@ -2,10 +2,10 @@
    Everything is built from balls, tubes, boxes and sheets. A man looks towards +z, his right hand is at -x.
    Bones: 0 body 1,2 legs 3 weapon 4 shield arm 5 head 6 cape | 7 horse 8-11 its legs 12 its head 13 its tail | 14-18 rider (body, weapon, shield arm, head, cape)
    19 flag 20 throwing arm 21 wheel 22 trunk 23,24 ears 25 never moves 26 sways in the wind */
-const C = { P: 0, PD: 1, PL: 2, ST: 3, SD: 4, SK: 5, HA: 6, LE: 7, WO: 8, CL: 9, GO: 10, IN: 11, HO: 12, MA: 13, EL: 14, ED: 15, WH: 16, G1: 17, G2: 18, RO: 19, SW: 20, TR: 21, BO: 22, AC: 23, H2: 24, GL: 25, FI: 26, CA: 27, BR: 28, PO: 29 };
+const C = { P: 0, PD: 1, PL: 2, ST: 3, SD: 4, SK: 5, HA: 6, LE: 7, WO: 8, CL: 9, GO: 10, IN: 11, HO: 12, MA: 13, EL: 14, ED: 15, WH: 16, G1: 17, G2: 18, RO: 19, SW: 20, TR: 21, BO: 22, AC: 23, H2: 24, GL: 25, FI: 26, CA: 27, BR: 28, PO: 29, ML: 30, LI: 31, LT: 32, CK: 33, PS: 34 }; // ML mail, LI linen, LT light leather, CK dark cloth, PS painted steel
 const PALETTE = [
-  ['#2566ff', '#1536a6', '#7ab2ff', '#d6e1ee', '#7e8da8', '#ffdcba', '#2b2233', '#754929', '#b27a46', '#f7f2e6', '#ffca2c', '#181426', '#8d5836', '#2a2030', '#9ea4ba', '#767b94', '#ffffff', '#4ab848', '#257d46', '#9ea4b4', '#e8cd82', '#6b462e', '#3e2b20', '#ffffff', '#ffd34d', '#eef5ff', '#ff8420', '#daa762', '#dc9936', '#a44a2a'],
-  ['#ec2832', '#9e1020', '#ff9285', '#e0d8dc', '#8e818a', '#ffdcba', '#2b2233', '#754929', '#b27a46', '#f7f2e6', '#ffca2c', '#181426', '#8d5836', '#2a2030', '#9ea4ba', '#767b94', '#ffffff', '#e48d30', '#c05c22', '#9ea4b4', '#e8cd82', '#6b462e', '#3e2b20', '#ffe9a8', '#e9e4ee', '#fff0ee', '#ff8420', '#daa762', '#dc9936', '#a44a2a']
+  ['#2566ff', '#1536a6', '#7ab2ff', '#d6e1ee', '#7e8da8', '#ffdcba', '#2b2233', '#754929', '#b27a46', '#f7f2e6', '#ffca2c', '#181426', '#8d5836', '#2a2030', '#9ea4ba', '#767b94', '#ffffff', '#4ab848', '#257d46', '#9ea4b4', '#e8cd82', '#6b462e', '#3e2b20', '#ffffff', '#ffd34d', '#eef5ff', '#ff8420', '#daa762', '#dc9936', '#a44a2a', '#a3b1c9', '#d3bf9c', '#a8703e', '#37345c', '#2566ff'],
+  ['#ec2832', '#9e1020', '#ff9285', '#e0d8dc', '#8e818a', '#ffdcba', '#2b2233', '#754929', '#b27a46', '#f7f2e6', '#ffca2c', '#181426', '#8d5836', '#2a2030', '#9ea4ba', '#767b94', '#ffffff', '#e48d30', '#c05c22', '#9ea4b4', '#e8cd82', '#6b462e', '#3e2b20', '#ffe9a8', '#e9e4ee', '#fff0ee', '#ff8420', '#daa762', '#dc9936', '#a44a2a', '#b8acb6', '#d3bf9c', '#a8703e', '#4c2a38', '#ec2832']
 ];
 const ACT = { slash: 0, thrust: 1, over: 2, bow: 3, xbow: 4, lance: 5, stomp: 6, siege: 7, flag: 8, gun: 9, wyrm: 10, solo: 11 };
 
@@ -20,359 +20,321 @@ function buildModels(R) {
     const s0 = o.seg || 10, sg = M.low && s0 > 5 ? Math.max(5, Math.round(s0 * .58)) : s0, a0 = o.a0 === undefined ? 0 : o.a0, a1 = o.a1 === undefined ? 6.28318 : o.a1, N = rings.length, P = (i, j) => { const [y, rx, rz, x = 0, z = 0] = rings[i], a = a0 + (a1 - a0) * j / sg, k = 1 + (o.fold ? o.fold(y) * Math.cos(a * 6 + y * 1.5) : 0); return [x + Math.sin(a) * rx * k, y, z + Math.cos(a) * rz * k]; };
     for (const sd of o.two ? [1, -1] : [1]) { const id = []; for (let i = 0; i < N; i++) for (let j = 0; j <= sg; j++) { const a = a0 + (a1 - a0) * j / sg, r = rings[i], u = rings[Math.max(0, i - 1)], v = rings[Math.min(N - 1, i + 1)], sl = ((v[1] + v[2]) - (u[1] + u[2])) / 2 / ((u[0] - v[0]) || 1), n = V3.mul(V3.norm([Math.sin(a) / r[1], sl / Math.max(r[1], r[2]), Math.cos(a) / r[2]]), sd), p = P(i, j), e = i === 0 ? .7 : i === N - 1 ? -.7 : 0; id.push(M.vert(V3.add(p, V3.mul(n, o.two ? .012 : 0)), n, V3.norm(V3.add(n, [0, e, 0])), typeof col === 'function' ? col(i, j / sg, sd) : col)); } for (let i = 0; i < N - 1; i++) for (let j = 0; j < sg; j++) { const k = i * (sg + 1) + j; M.quad(id[k], id[k + 1], id[k + sg + 2], id[k + sg + 1]); } } return M;
   };
-  /* A man, about four and a half heads tall: long legs, slim waist, broad shoulders, wide clothes down to below the knee. His face is only shadow, and a cloth is wound over the lower half of it.
+  /* ---------- three steps of detail ----------
+     M.low: men far away (the normal battle). M.hi: men right in front of the camera (film, book, big pictures). Neither: in between.
+     M.sh: painted light of the next points, from -1 (deep in a fold) to 1 (an edge that catches the light) */
+  const TAU = 6.28318, rich = (M, fn) => { if (M.hi) fn(); return M; }, mid = (M, fn) => { if (!M.low) fn(); return M; };
+  const thin = (M, k, fn) => { const q = M.ink; M.ink = q * k; fn(); M.ink = q; return M; }, tint = (M, s, fn) => { const q = M.sh; M.sh = s; fn(); M.sh = q; return M; };
+  const smoothR = (R, S) => { // more rows on a smooth curve through the given ones, never beyond them
+    const n = R.length, T = R.map((r, i) => r.map((v, q) => { const a = i ? v - R[i - 1][q] : 0, b = i < n - 1 ? R[i + 1][q] - v : 0; return !i ? b : i === n - 1 ? a : a * b <= 0 ? 0 : 2 * a * b / (a + b); })), Q = [];
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < S; k++) { const t = k / S, t2 = t * t, t3 = t2 * t; Q.push(R[i].map((v, q) => (2 * t3 - 3 * t2 + 1) * v + (t3 - 2 * t2 + t) * T[i][q] + (3 * t2 - 2 * t3) * R[i + 1][q] + (t3 - t2) * T[i + 1][q])); }
+    Q.push(R[n - 1]); return Q;
+  };
+  /* a grid of points becomes a skin: true normals (folds catch the light), every field one clean colour, an inner side if it is cloth.
+     col(i, u, side): i counts the given rows, u 0..1 across. sh(i, u): painted light */
+  const skin = (M, G, I, U, col, o, wrapU, out) => {
+    const N = G.length, S = G[0].length - 1, nm = []; let sum = 0;
+    for (let i = 0; i < N; i++) { const L = []; for (let j = 0; j <= S; j++) { const a = G[i][j < S ? j + 1 : wrapU ? 1 : j], b = G[i][j ? j - 1 : wrapU ? S - 1 : j], c = G[Math.min(N - 1, i + 1)][j], d = G[Math.max(0, i - 1)][j]; let n = V3.cross(V3.sub(a, b), V3.sub(c, d)); const l = Math.hypot(...n); n = l > 1e-8 ? V3.mul(n, 1 / l) : null; if (n) sum += V3.dot(n, out(i, j)); L.push(n); } nm.push(L); }
+    const sg = sum < 0 ? -1 : 1, mean = i => { const r = G[i]; let c = [0, 0, 0]; for (let j = 0; j < S; j++) c = V3.add(c, r[j]); return V3.mul(c, 1 / S); };
+    for (let i = 0; i < N; i++) for (let j = 0; j <= S; j++) nm[i][j] = nm[i][j] ? V3.mul(nm[i][j], sg) : V3.norm(V3.sub(G[i][j], mean(i ? i - 1 : 1)));
+    for (const sd of o.two ? [1, -1] : [1]) { const mem = new Map(), th = o.th || .02, id = (i, j, c) => { const k = c * 65536 + i * 256 + j; let v = mem.get(k); if (v === undefined) { const n = sd > 0 ? nm[i][j] : V3.mul(nm[i][j], -1), p = sd > 0 ? G[i][j] : V3.add(G[i][j], V3.mul(n, th)); let e = n; if (i === 0 || i === N - 1) { const d = V3.sub(G[i][j], G[i ? i - 1 : 1][j]); e = V3.add(e, V3.mul(V3.norm(d), .75)); } if (!wrapU && (j === 0 || j === S)) e = V3.add(e, V3.mul(V3.norm(V3.sub(G[i][j], G[i][j ? j - 1 : 1])), .75)); const q = M.sh; if (o.sh) M.sh = clamp(q + o.sh(I[i], U(i, j), sd), -1, 1); if (sd < 0) M.sh = clamp(M.sh - .35, -1, 1); v = M.vert(p, n, V3.norm(e), c); M.sh = q; mem.set(k, v); } return v; };
+      for (let i = 0; i < N - 1; i++) for (let j = 0; j < S; j++) { const im = (I[i] + I[i + 1]) / 2, um = (U(i, j) + U(i, j + 1)) / 2, c = sd < 0 && o.in !== undefined ? typeof o.in === 'function' ? o.in(im, um) : o.in : typeof col === 'function' ? col(im, um, sd) : col; M.quad(id(i, j, c), id(i, j + 1, c), id(i + 1, j + 1, c), id(i + 1, j, c)); } }
+    return M;
+  };
+  /* a body of rings [y, half width, half depth, x, z] along an upright line, or [z, half width, half height, x, y] with ax 'z'.
+     seg corners, a0..a1 part of the way round (0 is the front, with ax 'z' the top), open(i) half the gap in front, fold(y, a) in and out, warp(p, a, i), lo rows for far away, cap closed ends (1 both, 2 first, 3 last) */
+  const form = (M, rings, col, o = {}) => {
+    let R = rings.map((r, i) => [r[0], r[1], r[2] === undefined ? r[1] : r[2], r[3] || 0, r[4] || 0, i]); const n0 = R.length, s0 = o.seg || 10, z = o.ax === 'z';
+    if (M.low && n0 > 3) R = o.lo ? o.lo.map(i => R[i]) : n0 > 4 ? R.filter((r, i) => i === n0 - 1 || !(i & 1)) : R; if (M.hi && n0 > 2 && !o.hard) R = smoothR(R, o.sub || 2);
+    const S = M.low ? Math.max(o.min || 5, Math.round(s0 * .6)) : M.hi ? Math.round(s0 * (o.k || 1.8)) : s0, G = [], A = [], F = [];
+    for (const r of R) { const op = o.open ? o.open(r[5]) : 0, a0 = o.a0 === undefined ? op : o.a0, a1 = o.a1 === undefined ? TAU - op : o.a1, g = [], aa = [], ff = []; for (let j = 0; j <= S; j++) { const a = a0 + (a1 - a0) * j / S, f = o.fold ? o.fold(r[0], a) : 0, k = 1 + f; let p = z ? [r[3] + Math.sin(a) * r[1] * k, r[4] + Math.cos(a) * r[2] * k, r[0]] : [r[3] + Math.sin(a) * r[1] * k, r[0], r[4] + Math.cos(a) * r[2] * k]; if (o.warp) p = o.warp(p, a, r[5]); g.push(p); aa.push(a); ff.push(f); } G.push(g); A.push(aa); F.push(ff); }
+    const I = R.map(r => r[5]), shut = !o.open && o.a0 === undefined, U = (i, j) => j / S, q = o.fold || o.sh ? Object.assign({}, o, { sh: (i, u, sd) => { const r = Math.min(R.length - 1, Math.max(0, I.indexOf(i))), j = Math.round(u * S); return (o.sh ? o.sh(i, u, sd) : 0) + (o.fold ? clamp(F[r][j] * (o.deep || 9), -.95, .5) * sd : 0); } }) : o;
+    skin(M, G, I, U, col, q, shut, (i, j) => o.face || (z ? [Math.sin(A[i][j]), Math.cos(A[i][j]), 0] : [Math.sin(A[i][j]), 0, Math.cos(A[i][j])]));
+    const lid = (i, i2) => { const r = R[i], c = z ? [r[3], r[4], r[0]] : [r[3], r[0], r[4]], n = V3.norm(V3.sub(c, z ? [R[i2][3], R[i2][4], R[i2][0]] : [R[i2][3], R[i2][0], R[i2][4]])), k = o.capc !== undefined ? o.capc : typeof col === 'function' ? col(r[5], .5, 1) : col, m = M.vert(c, n, n, k), L = G[i].map(p => M.vert(p, n, V3.norm(V3.add(n, V3.norm(V3.sub(p, c)))), k)); for (let j = 0; j < S; j++) M.tri(m, L[j], L[j + 1]); };
+    if (o.cap === 1 || o.cap === 2) lid(0, 1); if (o.cap === 1 || o.cap === 3) lid(R.length - 1, R.length - 2); return M;
+  };
+  /* a bent tube through the points P, r one radius or one per point, fl how flat, side the direction of its wide side */
+  const cord = (M, P, r, col, o = {}) => {
+    const n0 = P.length; let Q = P.map((p, i) => [p[0], p[1], p[2], Array.isArray(r) ? r[i] : r, i]); if (M.low && n0 > 3 && !o.keep) Q = Q.filter((p, i) => i === n0 - 1 || !(i & 1)); if (M.hi && n0 > 2 && !o.hard) Q = smoothR(Q, o.sub || 2);
+    const N = Q.length, s0 = o.seg || 6, S = M.low ? Math.max(3, Math.round(s0 * .65)) : M.hi ? Math.round(s0 * 1.6) : s0, G = [], D = []; let s = o.side || null;
+    for (let i = 0; i < N; i++) { const t = V3.norm(V3.sub(Q[Math.min(N - 1, i + 1)], Q[Math.max(0, i - 1)])); if (!s) s = Math.abs(t[1]) > .9 ? [1, 0, 0] : V3.norm(V3.cross([0, 1, 0], t)); s = V3.norm(V3.sub(s, V3.mul(t, V3.dot(s, t)))); const b = V3.cross(t, s), g = [], d = []; for (let j = 0; j <= S; j++) { const a = TAU * j / S + (o.tw || 0), v = V3.add(V3.mul(s, Math.cos(a)), V3.mul(b, Math.sin(a) * (o.fl || 1))); g.push(V3.add(Q[i].slice(0, 3), V3.mul(v, Q[i][3]))); d.push(V3.norm(v)); } G.push(g); D.push(d); }
+    skin(M, G, Q.map(q => q[4]), (i, j) => j / S, col, o, true, (i, j) => D[i][j]);
+    if (!o.open) for (const [i, k] of [[0, 1], [N - 1, N - 2]]) { if (Q[i][3] < .02) continue; const c = Q[i].slice(0, 3), n = V3.norm(V3.sub(c, Q[k].slice(0, 3))), cc = typeof col === 'function' ? col(Q[i][4], .5, 1) : col, L = G[i].slice(0, S).map(p => M.vert(p, n, V3.norm(V3.add(n, V3.norm(V3.sub(p, c)))), cc)); for (let j = 1; j < S - 1; j++) M.tri(L[0], L[j], L[j + 1]); }
+    return M;
+  };
+  /* cloth: f(u, v) gives a point. us, vs: where the lines run (0..1), so that a border can be narrow. in: colour of the lining */
+  const drape = (M, us, vs, f, col, o = {}) => {
+    const line = q => { let L = typeof q === 'number' ? Array.from({ length: q + 1 }, (_, i) => i / q) : q; if (M.low && L.length > 3 && !o.keep) L = L.filter((x, i) => i === 0 || i >= L.length - (typeof q === 'number' ? 1 : 2) || !(i & 1)); if (M.hi) { const k = o.sub || 3, P = []; for (let i = 0; i < L.length - 1; i++) for (let j = 0; j < k; j++) P.push(L[i] + (L[i + 1] - L[i]) * j / k); P.push(L[L.length - 1]); L = P; } return L; };
+    const u = line(us), v = line(vs), G = v.map(b => u.map(a => f(a, b))), e = o.out || [0, 0, 1]; return skin(M, G, v, (i, j) => u[j], typeof col === 'function' ? (i, a, s) => col(a, i, s) : col, Object.assign({ two: 1 }, o, o.sh ? { sh: (i, a, s) => o.sh(a, i, s) } : {}), false, () => e);
+  };
+  /* a blade along +y from y0: two ground faces that meet in a ridge, a bright edge, a real point. one: sharp on one side only. bend: how far the point curves back */
+  const blade = (M, y0, len, w, o = {}) => thin(M, o.ink || .5, () => {
+    const W = w / 2 + (M.low ? .024 : 0), th = (o.th || Math.max(.011, w * .13)) * (M.low ? 1.5 : 1), tp = o.tip || .17, tr = o.taper === undefined ? .28 : o.taper, B2 = o.bend || 0, T = M.low ? [0, 1 - tp, 1] : M.hi ? [0, .12, .24, .36, .48, .6, .72, 1 - tp, 1 - tp * .72, 1 - tp * .46, 1 - tp * .22, 1] : [0, .3, .58, 1 - tp, 1 - tp * .45, 1], one = o.one;
+    const wd = t => W * (t <= 1 - tp ? 1 - tr * t / (1 - tp) + (o.leaf ? o.leaf * Math.sin(t / (1 - tp) * 3.1416) : 0) : (1 - tr) * Math.pow((1 - t) / tp, .72)), cx = t => -B2 * t * t, hk = t => (1 - .45 * t) * (t > 1 - tp ? Math.pow((1 - t) / tp, .5) : 1);
+    const a = M.low ? C.WH : C.ST, b = o.dark === undefined ? C.SD : o.dark, E = C.WH, row = t => { const q = wd(t), h = th * hk(t); return one ? M.low ? [[-q, h * .8, b], [q * .1, h, a], [q, 0, a]] : [[-q, h * .8, b], [-q * .15, h, a], [q * .62, h * .42, E], [q, 0, E]] : M.hi ? [[-q, 0, E], [-q * .74, h * .3, a], [-q * .16, h, b], [q * .16, h, b], [q * .74, h * .3, E], [q, 0, E]] : [[-q, 0, a], [0, h, b], [q, 0, b]]; };
+    for (const s of [1, -1]) for (let i = 0; i < T.length - 1; i++) { const p = row(T[i]), q = row(T[i + 1]), y1 = y0 + T[i] * len, y2 = y0 + T[i + 1] * len, x1 = cx(T[i]), x2 = cx(T[i + 1]); for (let k = 0; k < p.length - 1; k++) { const dx = p[k + 1][0] - p[k][0], dz = p[k + 1][1] - p[k][1], n = V3.norm([-dz, 0, dx * s]), nn = [n[0], 0, n[2]], c = p[k][2], V = (r, x, y) => M.vert([x + r[0], y, r[1] * s], nn, V3.norm([Math.sign(r[0]) * 1.2, y === y0 + len ? 1 : 0, s * .5]), c); M.quad(V(p[k], x1, y1), V(p[k + 1], x1, y1), V(q[k + 1], x2, y2), V(q[k], x2, y2)); } }
+    if (one) for (let i = 0; i < T.length - 1; i++) { const p = row(T[i])[0], q = row(T[i + 1])[0], y1 = y0 + T[i] * len, y2 = y0 + T[i + 1] * len, V = (x, y, z) => M.vert([x, y, z], [-1, 0, 0], [-1, 0, 0], b); M.quad(V(cx(T[i]) + p[0], y1, p[1]), V(cx(T[i]) + p[0], y1, -p[1]), V(cx(T[i + 1]) + q[0], y2, -q[1]), V(cx(T[i + 1]) + q[0], y2, q[1])); }
+  });
+  /* a flat plate in the y-z plane: P = [y, z, sharp?]. Where two sharp corners follow each other the side is ground to an edge */
+  const cut = (M, P, th, col, o = {}) => thin(M, o.ink || .6, () => {
+    const n = P.length, c = o.c || P.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]), k = o.k || .7, X = o.x || 0, inn = P.map(p => [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k]), ed = o.edge === undefined ? C.WH : o.edge;
+    for (const s of [1, -1]) { const V = (y, z, x, N, cc) => M.vert([X + x * s, y, z], V3.norm([N[0] * s, N[1], N[2]]), V3.norm([.3 * s, y - c[0], z - c[1]]), cc); for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = P[i], b = P[j], p = inn[i], q = inn[j], e = a[2] && b[2], m = V3.norm([0, (a[0] + b[0]) / 2 - c[0], (a[1] + b[1]) / 2 - c[1]]), N = [e ? .8 : .95, m[1] * .6, m[2] * .6], cc = e ? ed : col; M.tri(V(c[0], c[1], th, [1, 0, 0], col), V(p[0], p[1], th, [1, 0, 0], col), V(q[0], q[1], th, [1, 0, 0], col)); M.quad(V(p[0], p[1], th, N, cc), V(q[0], q[1], th, N, cc), V(b[0], b[1], b[2] ? .002 : th * .8, N, cc), V(a[0], a[1], a[2] ? .002 : th * .8, N, cc)); if (!e && s > 0) { const W = (r, x) => M.vert([X + x * (r[2] ? .002 : th * .8), r[0], r[1]], m, V3.norm([x * .4, m[1], m[2]]), o.side === undefined ? C.SD : o.side); M.quad(W(a, 1), W(b, 1), W(b, -1), W(a, -1)); } } }
+  });
+  /* ---------- hands, feet, cloth and armour ---------- */
+  const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], steps = L => i => { const k = clamp(i, 0, L.length - 1), a = Math.floor(k), b = Math.min(L.length - 1, a + 1); return L[a] + (L[b] - L[a]) * (k - a); };
+  /* a closed hand. ax: the way the shaft in it runs, d: the way the forearm points, s: which side is outside */
+  const fist = (M, h, s, col, ax = [-.1, .85, .52], d = [0, -1, .2]) => {
+    if (!M.hi) { M.ball(h[0], h[1], h[2], .064, .076, .074, col, { seg: 7, ring: 4 }); return mid(M, () => { const y = V3.norm(ax), q = V3.norm(V3.sub(d, V3.mul(y, V3.dot(d, y)))), p = V3.add(h, V3.mul(q, .018)); M.tube(V3.add(p, V3.mul(y, -.068)), V3.add(p, V3.mul(y, .068)), .064, .058, col, { seg: 6 }); }); }
+    const y = V3.norm(ax), q = V3.norm(V3.sub(d, V3.mul(y, V3.dot(d, y)))); let z = V3.cross(y, q); if (z[0] * s < 0) z = V3.mul(z, -1); const P = (o, a, r) => V3.add(h, V3.add(V3.mul(y, o), V3.add(V3.mul(q, Math.cos(a) * r), V3.mul(z, Math.sin(a) * r))));
+    M.ball(...P(0, 2.2, .03), .055, .08, .062, col, { seg: 7, ring: 5 });
+    for (let j = 0; j < 4; j++) { const o = (j - 1.5) * .037, r = .054 - Math.abs(j - 1.2) * .003; cord(M, [P(o, 2.0, r * .9), P(o, 1.1, r * 1.08), P(o, .2, r * 1.05), P(o, -.8, r * .98), P(o, -1.6, r * .8)], [.021, .023, .022, .02, .014], col, { seg: 4, sub: 2, sh: i => i > .6 && i < 1.4 ? .5 : -.1 }); }
+    cord(M, [P(.05, 2.7, .05), P(.062, -2.7, .058), P(.04, -1.9, .062)], [.024, .024, .015], col, { seg: 4, sub: 2 });
+  };
+  /* a shoe with heel, instep and toe */
+  const shoe = (M, x, col, sole = C.IN) => form(M, [[-.1, .02, .03, x, .045], [-.082, .06, .062, x, .058], [-.01, .076, .088, x, .078], [.08, .08, .064, x, .058], [.165, .08, .046, x, .045], [.235, .054, .033, x, .04], [.262, .012, .012, x, .044]], (i, u) => !M.low && u > .32 && u < .68 ? sole : col, { ax: 'z', seg: 8, lo: [0, 2, 4, 6], warp: p => [p[0], Math.max(p[1], .004), p[2]] });
+  /* strips of leather or cloth that hang from the belt */
+  const strips = (M, y0, y1, rx, rz, fl, n, col, tip, dark) => { if (M.low) return form(M, [[y0, rx, rz], [y1, rx + fl, rz + fl]], (i, u) => Math.floor(u * 7) & 1 ? dark : col, { seg: 12 }); for (let i = 0; i < n; i++) { const a = (i + .5) / n * TAU, w = TAU * (rx + fl * .4) / n * .47; M.put([Math.sin(a) * rx, y0, Math.cos(a) * rz], [0, a, 0], () => tint(M, i & 1 ? -.3 : .1, () => drape(M, 1, [0, .8, 1], (u, v) => [(u - .5) * 2 * w * (v > .9 ? .5 : 1), -(y0 - y1) * v, v * fl + .008 + (i & 1) * .008], (u, v) => v > .8 ? tip : col, { th: .014, sub: 1, in: dark }))); } return M; };
+
+  /* A man, five and a half heads tall: long legs, slim waist, broad shoulders, clothes in layers down to the knee. His face is only shadow, and a cloth is wound over the lower half of it.
      Knees bend in the shader; forearms and what is in the hands belong to bones of their own (27, 28 on foot, 29, 30 on a horse), so elbows bend too.
-     Everything that is added to him afterwards (helmets, shields, weapons, capes) was drawn for the older, short and round men: the frame set at the end puts it in its place on the new body */
+     M.raw draws in the measures of this body. What is added to him without it (weapons, some things on belt and back) was drawn for the older, short and round men: the frame set at the end puts it in its place */
   const person = (M, o = {}) => {
-    const ride = o.ride, B = ride ? [14, 15, 16, 17, 18] : [0, 3, 4, 5, 6], H = ride ? [29, 30] : [27, 28], dy = ride ? -.43 : 0, t = o.t === undefined ? C.P : o.t, leg = o.leg === undefined ? C.BO : o.leg, sl = o.sl === undefined ? t : o.sl, gl = o.gl === undefined ? C.LE : o.gl, boot = o.boot === undefined ? C.BO : o.boot, belt = o.belt === undefined ? C.LE : o.belt, wrap = o.wrap === undefined ? C.LE : o.wrap, hem = o.hem === undefined ? t === C.P ? C.PD : C.P : o.hem, gold = o.goldTrim ? C.GO : C.ST;
-    const T0 = M.T, up = fn => { if (dy) M.put([0, dy, 0], null, fn); else fn(); };
-    if (ride) { M.on(14); for (const s of [-1, 1]) M.tube([.16 * s, .66, 0], [.5 * s, .5, .3], .15, .12, leg, { seg: 8 }).ball(.5 * s, .49, .3, .125, .125, .125, leg, { seg: 7, ring: 4 }).tube([.5 * s, .5, .3], [.56 * s, .02, .1], .115, .09, boot, { seg: 8 }).tube([.505 * s, .46, .28], [.515 * s, .38, .25], .13, .125, C.LE, { seg: 8, open: 1 }).box(.57 * s, -.04, .19, .14, .11, .36, boot, { tz: .7, tx: .8 }); }
+    const ride = o.ride, B = ride ? [14, 15, 16, 17, 18] : [0, 3, 4, 5, 6], H = ride ? [29, 30] : [27, 28], dy = ride ? -.43 : 0, D = (v, d) => v === undefined ? d : v, hi = M.hi, low = M.low;
+    const t = D(o.t, C.P), leg = D(o.leg, C.CK), sl0 = D(o.sl, t), sl = sl0 === C.SD ? C.ML : sl0, gl = D(o.gl, C.LE), boot = D(o.boot, C.BO), belt = D(o.belt, C.LE), wrap = D(o.wrap, C.LE), hem = D(o.hem, t === C.P ? C.PD : C.P), au = o.goldTrim, gold = au ? C.GO : C.SD, pc = o.plate, pt = D(o.trim, au ? C.GO : pc === C.SD ? C.ST : C.SD), steel = leg === C.ST || leg === C.SD || leg === C.GL, thigh = steel ? C.ML : leg;
+    const T0 = M.T, up = fn => { if (dy) M.put([0, dy, 0], null, fn); else fn(); }, crease = k => hi ? (y, a) => Math.sin(a * 3 + y * 23) * Math.sin(y * 31 + a) * k : null;
+    if (ride) { M.on(14); for (const s of [-1, 1]) { cord(M, [[.13 * s, .7, -.03], [.34 * s, .63, .15], [.5 * s, .5, .3]], [.17, .155, .118], thigh, { seg: 8 }); cord(M, [[.5 * s, .53, .3], [.525 * s, .37, .245], [.55 * s, .17, .155], [.56 * s, .03, .1]], [.122, .112, .086, .076], steel ? leg : boot, { seg: 8 }); if (steel) M.ball(.51 * s, .52, .35, .095, .1, .07, C.ST, { seg: 7, ring: 4 }); else mid(M, () => M.tube([.505 * s, .5, .29], [.515 * s, .42, .265], .134, .13, C.LT, { seg: 8, open: 1 })); M.put([.565 * s, -.1, .1], [0, .15 * s, 0], () => shoe(M, 0, steel ? C.SD : boot)); } }
     else for (const s of [-1, 1]) { const x = .145 * s; M.on(s < 0 ? 1 : 2, [x, 1.05, 0]);
-      loft(M, [[1.1, .14, .15, x], [.92, .16, .175, x, .005], [.74, .148, .16, x, .012], [.62, .122, .135, x, .012], [.54, .105, .112, x, .012], [.45, .108, .115, x, .004]].filter((q, i) => !M.low || i !== 1 && i !== 3), leg, { seg: 9 });
-      loft(M, [[.5, .125, .132, x, .004], [.44, .118, .125, x], [.3, .1, .112, x, -.012], [.16, .082, .09, x, -.008], [.08, .085, .1, x]].filter((q, i) => !M.low || i !== 2 && i !== 4), (i, u) => i === 0 ? C.LE : boot, { seg: 9 });
-      M.box(x, .05, .075, .16, .1, .38, boot, { tz: .72, tx: .82 }); fine(M, () => { for (const y of [.18, .27, .36]) M.tube([x, y, 0], [x, y + .03, 0], .112, .114, C.SW, { seg: 8, open: 1 }); }); }
+      form(M, [[1.08, .1, .11, x], [.95, .118, .13, x * .95, .004], [.8, .132, .146, x, .01], [.68, .136, .152, x, .014], [.57, .134, .15, x, .016], [.49, .142, .156, x, .012], [.43, .112, .124, x, .004]], thigh, { seg: 9, lo: [0, 2, 4, 6], fold: crease(.035), sh: i => i > 4.6 ? -.35 : i < 1.5 ? -.3 : 0 });
+      if (steel) { form(M, [[.5, .112, .13, x, .004], [.42, .116, .136, x, -.002], [.3, .1, .118, x, -.006], [.17, .078, .092, x, -.002], [.09, .086, .106, x, .01]], (i, u) => au && !low && (i < .4 || i > 3.6) ? C.GO : leg, { seg: 9, lo: [0, 2, 4], warp: (p, a) => { const q = Math.cos(a); return q > .8 ? [p[0], p[1], p[2] + (q - .8) * .07] : p; } }); M.ball(x, .555, .075, .1, .092, .1, C.ST, { seg: 7, ring: 4 }); mid(M, () => M.box(x + .085 * s, .555, .05, .05, .1, .1, C.ST, { tx: .5, tz: .6 })); }
+      else if (boot === C.LE) form(M, [[.5, .13, .144, x, .004], [.47, .134, .148, x, .004], [.42, .126, .14, x], [.41, .11, .124, x], [.28, .096, .11, x, -.01], [.15, .078, .09, x, -.004], [.06, .08, .1, x, .01]], i => i < 2 ? C.LT : boot, { seg: 9, lo: [0, 2, 4, 6], fold: crease(.02) });
+      else { const R = [.112, .112, .106, .098, .088, .08, .078, .082]; if (hi) for (let k = 0; k < 8; k++) form(M, [[.45 - k * .046, R[k] - .004, R[k] + .01, x, -.004], [.44 - k * .046, R[k] + .008, R[k] + .022, x, -.004], [.392 - k * .046, R[k] + .001, R[k] + .014, x, -.004]], C.LI, { seg: 9, hard: 1, warp: (p, a) => [p[0], p[1] + Math.sin(a + k * .4) * .012, p[2]], sh: i => i < .5 ? -.5 : i > 1.6 ? -.45 : .2 }); else form(M, [[.45, .118, .132, x, -.002], [.36, .112, .126, x, -.008], [.26, .096, .11, x, -.01], [.15, .08, .092, x, -.004], [.08, .082, .098, x, .004]], C.LI, { seg: 9, lo: [0, 2, 4], sh: i => i & 1 ? -.3 : .1 }); }
+      shoe(M, x, steel ? C.SD : boot); }
     up(() => {
-      // the tunic: narrow at the belt, wide and full of folds below it, down to under the knee
-      M.on(B[0]); loft(M, [[1.9, .1, .1], [1.84, .15, .125], [1.77, .27, .165], [1.68, .325, .19], [1.52, .31, .2], [1.34, .255, .175], [1.18, .22, .16], [1.08, .24, .18], [.9, .285, .225], [.75, .32, .262], [.6, .35, .3], [.53, .356, .306]].filter(q => !ride || q[0] > .85), (i, u) => !ride && i > 10 ? hem : t, { seg: 12, fold: y => y < 1.1 ? (1.1 - y) * .13 : 0 });
-      if (!o.nobelt) { M.tube([0, 1.12, 0], [0, 1.21, 0], .242, .236, belt, { fl: .76, seg: 11, open: 1 }); M.box(0, 1.165, .185, .1, .1, .04, o.buckle === undefined ? C.GO : o.buckle); fine(M, () => M.box(.06, 1.0, .205, .05, .24, .025, belt).box(-.235, 1.08, .07, .1, .14, .13, C.LE).box(-.24, 1.14, .07, .115, .05, .145, C.TR)); }
-      if (!o.nostrap && !M.low) M.tube([-.2, 1.8, .13], [.2, 1.24, .18], .03, .03, o.strap === undefined ? C.LE : o.strap, { seg: 5 }).tube([-.18, 1.8, -.13], [.19, 1.24, -.17], .03, .03, o.strap === undefined ? C.LE : o.strap, { seg: 5 });
-      if (o.plate) { const pc = o.plate, pt = o.trim === undefined ? pc === C.SD ? C.ST : C.SD : o.trim;
-        loft(M, [[1.76, .2, .165], [1.7, .315, .215], [1.56, .335, .24], [1.4, .29, .22], [1.25, .245, .19]], pc, { seg: 12 }); M.tube([0, 1.24, 0], [0, 1.275, 0], .262, .262, pt, { fl: .78, seg: 12, open: 1 }).tube([0, 1.68, 0], [0, 1.71, 0], .325, .315, pt, { fl: .7, seg: 12, open: 1 }).box(0, 1.5, .235, .05, .34, .03, pt);
-        // plates that hang from the belt, in two rows
-        for (let k = 0; k < (M.low ? 1 : 2); k++) for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + (k ? .52 : 0), rr = .27 + k * .045; M.put([Math.sin(a) * rr, 1.03 - k * .17, Math.cos(a) * rr * .8], [-.16 * Math.cos(a), a, 0], () => M.box(0, 0, 0, .235, .2, .03, o.goldTrim ? k ? pt : pc : k ? C.TR : C.LE, { tx: .92 })); }
-        for (const s of [-1, 1]) { rivet(M, .2 * s, 1.63, .19, .022, gold); rivet(M, .19 * s, 1.32, .19, .02, gold); } }
-      if (o.pads) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) M.put([(.35 + i * .035) * s, 1.76 - i * .085, 0], [0, 0, -(.5 + i * .22) * s], () => M.ball(0, 0, 0, .155 - i * .008, .06, .175 - i * .006, i === 1 ? o.goldTrim ? C.GO : C.SD : o.pads, { seg: 9, ring: 4 }));
-      // arms: upper arm, elbow, forearm, hand
-      const AR = o.arms || 'slash', arm = (s, h, b, hb) => { const a = [.325 * s, 1.7, 0], q = AR === 'throw' && s < 0 ? [-.56, 1.74, -.1] : AR === 'aim' ? [(a[0] + h[0]) / 2 + .03 * s, 1.4, 0] : [(a[0] + h[0]) / 2 + .1 * s, 1.4, -.06]; M.on(b, a).ball(a[0], a[1], a[2], .135, .13, .135, sl, { seg: 8, ring: 5 }).tube(a, q, .132, .108, sl, { seg: 8 }); M.on(hb, a); if (!M.low) M.ball(q[0], q[1], q[2], .11, .108, .11, sl, { seg: 7, ring: 4 }); M.tube(q, h, .112, .072, sl, { seg: 8 }).ball(h[0], h[1], h[2], .082, .085, .088, gl, { seg: 7, ring: 5 }); const v = k => V3.add(V3.mul(q, 1 - k), V3.mul(h, k)); M.tube(v(.42), v(.94), .104, .086, wrap, { seg: 8, open: 1 }); fine(M, () => M.tube(v(.42), v(.5), .111, .109, gold, { seg: 8, open: 1 }).tube(v(.86), v(.94), .095, .093, gold, { seg: 8, open: 1 })); };
+      M.on(B[0]);
+      // the tunic: wide shoulders, a loose fold over the belt, full of pleats below it
+      const W = [[1.9, .088, .09], [1.85, .128, .114], [1.79, .238, .15], [1.72, .316, .182], [1.62, .328, .202], [1.47, .302, .2], [1.32, .264, .188], [1.245, .264, .196], [1.2, .236, .177]], K = [[1.1, .238, .18], [.97, .29, .232], [.85, .322, .27], [.75, .342, .294], [.66, .358, .312], [.62, .362, .316], [.615, .325, .28]], pleat = (y, a) => y < 1.13 ? (1.13 - y) * (hi ? .1 * Math.cos(a * 9 + y * 1.5 + Math.sin(a * 2 + 1) * 1.3) * (1 + .4 * Math.sin(a * 3)) : .12 * Math.cos(a * 6 + y * 1.5)) : hi && y < 1.8 ? .016 * Math.sin(a * 4 + y * 26) * Math.sin(a * 2 - y * 17) : 0;
+      const ring = pc === undefined ? [...W, ...K] : pc === C.SD ? [[.9, .29, .24], [.8, .325, .275], ...K.slice(4)] : [[.98, .25, .2], [.88, .285, .235], [.78, .325, .275], ...K.slice(4)], n = ring.length, R0 = ride ? ring.filter(q => q[0] > .85).concat([[.84, .3, .24]]) : ring;
+      form(M, R0, i => ride ? t : i > n - 2 ? C.IN : i > n - 3 && (low || !ride) ? hem : t, { seg: 12, fold: pleat, lo: ride || pc !== undefined ? undefined : [1, 3, 4, 6, 8, 9, 11, 14], sh: i => pc === undefined && i > 7.4 && i < 9.2 ? -.5 : 0 });
+      if (!ride && !low) form(M, [[.68, .33, .286], [.555, .35, .304], [.55, .31, .27]], i => i > 1 ? C.IN : t === C.P || t === C.PD ? C.LI : C.P, { seg: 12, fold: (y, a) => .06 * Math.cos(a * (hi ? 8 : 6) + 1), hard: 1 });
+      if (pc === undefined) rich(M, () => { form(M, [[1.905, .098, .1], [1.86, .135, .122], [1.835, .165, .135]], hem, { seg: 10 }); thin(M, .3, () => cord(M, [[0, 1.84, .137], [0, 1.72, .19], [0, 1.6, .208]], .006, C.IN, { seg: 3 })); });
+      if (pc === C.SD) { // a shirt of mail, and over it in front and behind a coat in the colour of the army
+        const cloth = u => { const a = u * TAU, d = Math.min(a, Math.abs(a - 3.1416), TAU - a); return d < (low ? .7 : .62) ? 1 : d < (low ? 0 : .86) ? 2 : 0; };
+        form(M, [[1.83, .16, .135], [1.76, .3, .18], [1.65, .34, .213], [1.48, .318, .216], [1.32, .275, .2], [1.24, .27, .202], [1.2, .244, .184], [1.1, .25, .19], [.97, .302, .246], [.86, .33, .28], [.76, .348, .302], [.755, .32, .272]], (i, u) => { const c = cloth(u); return i > 10 ? C.IN : c === 1 ? t : c === 2 ? hem : C.ML; }, { seg: 14, min: 8, lo: [0, 2, 3, 6, 8, 10], fold: (y, a) => (hi && Math.min(Math.abs(Math.sin(a / 2)), Math.abs(Math.cos(a / 2))) < .42 ? .045 : 0) + (y < 1.1 ? (1.1 - y) * .07 * Math.cos(a * 6) : 0), deep: 4, sh: i => i > 5.4 && i < 7.3 ? -.5 : 0 }); }
+      else if (pc === C.LE) { form(M, [[1.83, .16, .135], [1.76, .3, .18], [1.65, .342, .216], [1.48, .32, .22], [1.32, .275, .202], [1.235, .262, .196], [1.225, .24, .18]], (i, u) => i < 1 ? pt : C.LE, { seg: 12, lo: [0, 2, 3, 5] }); strips(M, 1.13, .74, .24, .184, .1, 12, C.LE, pt, C.TR); mid(M, () => { for (let k = 0; k < 4; k++) thin(M, .4, () => M.tube([-.04, 1.68 - k * .1, .222 - Math.abs(k - 1) * .004], [.04, 1.64 - k * .1, .222 - Math.abs(k - 1) * .004], .009, .009, C.SW, { seg: 3 })); }); }
+      else if (pc === C.CL) { form(M, [[1.83, .16, .135], [1.76, .3, .18], [1.65, .342, .216], [1.48, .322, .222], [1.34, .285, .207], [1.25, .262, .194], [1.225, .246, .184]], i => i < 1 || i > 4 ? pt : C.CL, { seg: 12, lo: [0, 2, 3, 5] }); strips(M, 1.13, .72, .24, .184, .11, 14, C.CL, pt, C.P); for (const s of [-1, 1]) M.box(.2 * s, 1.775, .06, .12, .05, .24, t === C.CL ? C.P : t, { rot: [.35, 0, -.45 * s] }); }
+      else if (pc !== undefined) { // a breastplate with a ridge, plates in rows over hip and thighs
+        form(M, [[1.83, .15, .13], [1.77, .28, .176], [1.66, .336, .226], [1.52, .334, .25], [1.38, .292, .228], [1.265, .252, .195], [1.225, .254, .197]], i => !low && (i < .9 || i > 5) ? pt : pc, { seg: 12, lo: [0, 2, 3, 5], warp: (p, a) => { const q = Math.cos(a); return q > .86 ? [p[0], p[1], p[2] + (q - .86) * .16] : p; }, sh: (i, u) => i > 4.4 ? -.25 : 0 });
+        if (low) form(M, [[1.14, .246, .19], [.84, .33, .28]], pc, { seg: 12 }); else for (let k = 0; k < 3; k++) form(M, [[1.15 - k * .1, .244 + k * .024, .186 + k * .026], [1.055 - k * .1, .276 + k * .024, .224 + k * .028], [1.04 - k * .1, .278 + k * .024, .226 + k * .028], [1.036 - k * .1, .255 + k * .02, .2 + k * .026]], i => i > 2 ? C.IN : i > 1 ? pt : pc, { seg: 12, hard: 1, sh: i => i < .5 ? -.6 : 0 });
+        if (!ride) mid(M, () => { for (const s of [-1, 1]) form(M, [[.9, .33, .285], [.8, .352, .312], [.71, .36, .324], [.68, .335, .304]], (i, u) => i > 2 || u < .12 || u > .88 ? pt : pc, { a0: s > 0 ? .16 : -1.1, a1: s > 0 ? 1.1 : -.16, seg: 4, two: 1, th: .02, in: C.IN, warp: (p, a, i) => i > 2.5 ? [p[0] * .96, p[1], p[2]] : p }); }); rich(M, () => { for (const s of [-1, 1]) for (const y of [1.7, 1.3]) M.ball(.19 * s, y, y > 1.5 ? .185 : .182, .014, .014, .014, gold, { seg: 4, ring: 3 }); }); }
+      // belt with buckle and hanging end, a pouch, and the sheath of his sword
+      if (!o.nobelt) { form(M, [[1.222, .242, .183], [1.214, .254, .194], [1.136, .258, .2], [1.128, .246, .19]], belt, { seg: 12, hard: 1, lo: [1, 2], keep: 1, sh: i => i < .5 ? .4 : 0 }); const bk = D(o.buckle, C.GO); if (hi) { for (const s of [-1, 1]) M.box(.036 * s, 1.175, .208, .014, .096, .02, bk).box(0, 1.175 + .041 * s, .208, .086, .014, .02, bk); M.box(.016, 1.176, .216, .05, .012, .014, bk).box(0, 1.175, .2, .06, .07, .006, C.IN); } else M.box(0, 1.175, .204, .082, .092, .024, bk);
+        mid(M, () => { drape(M, [0, 1], [0, .45, .85, 1], (u, v) => [-.05 - v * .03 + (u - .5) * .042 * (v > .9 ? .3 : 1), 1.17 - v * .34, .206 + v * .062 + Math.sin(v * 3) * .012], (u, v) => v > .85 ? bk : belt, { th: .012, in: C.TR }); M.put([-.222, 1.02, .118], [.06, -1.05, 0], () => form(M, [[.1, .05, .025, 0, -.004], [.085, .064, .044], [.02, .072, .05], [-.05, .066, .046], [-.08, .035, .022]], (i, u) => i < 1.7 ? C.LT : C.LE, { seg: 8 }).ball(0, .03, .054, .012, .012, .012, C.GO, { seg: 4, ring: 3 })); }); }
+      if (o.sheath) mid(M, () => { const c = o.sheath, L = [[.215, 1.17, .165], [.268, 1.0, -.03], [.305, .78, -.27], [.318, .62, -.45]]; cord(M, L, [.036, .034, .03, .018], c === 1 ? C.LE : c, { seg: 6, fl: .5, side: [0, .77, .64] }); cord(M, [L[0], lerp3(L[0], L[1], .22)], [.045, .043], gold === C.SD ? C.ST : gold, { seg: 6, fl: .6, side: [0, .77, .64] }); cord(M, [lerp3(L[2], L[3], .5), L[3], [.32, .59, -.485]], [.029, .023, .006], gold === C.SD ? C.ST : gold, { seg: 6, fl: .6, side: [0, .77, .64], hard: 1 }); });
+      if (!o.nostrap && pc === undefined) mid(M, () => { const c = D(o.strap, C.LE); for (const z of [1, -1]) cord(M, [[-.2, 1.8, .13 * z], [-.06, 1.58, .214 * z], [.1, 1.38, .206 * z], [.225, 1.22, .155 * z]], .024, c, { seg: 4, fl: .4, side: [.75, .66, 0], open: 1 }); });
+      // shoulder plates that lie over each other
+      if (o.pads !== undefined) for (const s of [-1, 1]) M.put([.335 * s, 1.75, 0], [0, 0, -.48 * s], () => { const pd = o.pads, tr = au ? C.GO : pd === C.LE ? C.LT : C.SD; form(M, [[.092, .02, .026], [.084, .072, .088], [.052, .126, .15], [0, .15, .178], [-.022, .153, .181], [-.026, .13, .16]], i => i > 4 ? C.IN : i > 3 && !low ? tr : pd, { seg: 9, lo: [0, 2, 4] }); for (const k of low ? [0] : [0, 1]) form(M, [[-.012 - k * .066, .14 + k * .004, .168], [-.084 - k * .066, .156 + k * .006, .18], [-.092 - k * .066, .157 + k * .006, .181], [-.096 - k * .066, .134, .16]], i => i > 2 ? C.IN : i > 1 ? tr : pd, { seg: 9, hard: 1, lo: [0, 2], sh: i => i < .5 ? -.6 : .1 }); });
+      // arms: a sleeve with creases, a bracer, and a hand that is closed around something
+      const AR = o.arms || 'slash', arm = (s, h, b, hb) => { const a = [.325 * s, 1.7, 0], q = AR === 'throw' && s < 0 ? [-.56, 1.74, -.1] : AR === 'aim' ? [(a[0] + h[0]) / 2 + .03 * s, 1.4, 0] : [(a[0] + h[0]) / 2 + .1 * s, 1.4, -.06], v = k => lerp3(q, h, k), pl = sl === C.ST || sl === C.GL, dir = V3.sub(h, q), ax = AR === 'aim' ? [0, 0, 1] : AR === 'throw' && s < 0 ? [0, .1, 1] : AR === 'pole' && s < 0 ? [0, 1, 0] : [-.1, .85, .52];
+        M.on(b, a); cord(M, [[a[0] - .035 * s, a[1] + .045, a[2]], lerp3(a, q, .22), lerp3(a, q, .62), q], [.1, .138, .124, .108], sl, { seg: 8, keep: !low, sh: hi && !pl ? (i, u) => Math.sin(i * 7 + u * 12) * .35 : i => i > 2.5 ? -.2 : 0 });
+        M.on(hb, a); if (!low) M.ball(q[0], q[1], q[2], pl ? .118 : .107, pl ? .116 : .105, pl ? .118 : .107, pl ? C.ST : sl, { seg: 7, ring: 4 }); if (pl) cord(M, [q, v(.35), v(.9)], [.1, .1, .074], sl, { seg: 8 }); else cord(M, [q, v(.2), v(.42)], [.107, .118, .1], sl, { seg: 8, sh: i => i > 1.4 ? -.5 : 0 });
+        cord(M, [v(.38), v(.44), v(.72), v(.92), v(.96)], [.092, .101, .09, .077, .07], low ? wrap : i => i < 1 || i > 3 ? gold : wrap, { seg: 8, hard: 1 }); rich(M, () => { for (const k of [.52, .64, .76]) cord(M, [v(k - .012), v(k), v(k + .012)], [.09, .1, .09].map(r => r - (k - .5) * .05), wrap === C.LE ? C.LT : C.LE, { seg: 8, hard: 1, open: 1 }); });
+        fist(M, h, s, gl, ax, dir); };
       if (AR === 'pole') arm(-1, [-.5, 1.2, .26], B[0], B[0]); else arm(-1, AR === 'aim' ? [-.36, 1.08, .06] : AR === 'throw' ? [-.62, 2.02, -.06] : [-.5, 1.16, .22], B[1], H[0]);
       if (AR === 'two') arm(1, [-.02, 1.1, .36], B[1], H[0]); else arm(1, AR === 'aim' ? [.38, 1.08, .06] : [.43, 1.16, .2], B[2], H[1]);
       // head: shadow, and the cloth over mouth and neck
-      M.on(B[3], [0, 1.86, 0]); if (!o.nohead) { M.ball(0, 2.115, 0, .178, .218, .2, C.IN, { seg: 10, ring: 7 }); const k = o.mask === undefined ? C.PD : o.mask; if (k !== null) loft(M, [[2.13, .17, .2, 0, .0], [2.09, .19, .218, 0, .005], [2.02, .186, .213, 0, .01], [1.94, .155, .172, 0, .01], [1.88, .135, .14], [1.82, .18, .15]], k, { seg: 11, fold: y => y < 2.1 ? .035 : 0 }); }
+      M.on(B[3], [0, 1.86, 0]); if (!o.nohead) { M.ball(0, 2.115, 0, .176, .216, .198, C.IN, { seg: 9, ring: 6 }); const k = o.mask === undefined ? C.PD : o.mask; if (k !== null) form(M, [[2.135, .166, .196], [2.1, .19, .218, 0, .004], [2.02, .186, .214, 0, .01], [1.94, .156, .174, 0, .01], [1.88, .138, .142], [1.82, .185, .152]], k, { seg: 10, lo: [0, 1, 3, 5], fold: (y, a) => y < 2.11 ? .035 * Math.cos(a * 5 + y * 24) : 0, deep: 12 }); }
     });
     // the frame for everything that comes after
     const D3 = ({ aim: [.06, .58, 0], throw: [.08, .56, 0], pole: [.08, .34, -.04], two: [.02, .36, -.12] })[o.arms] || [.1, .38, -.1], D4 = o.arms === 'aim' ? [-.08, .58, 0] : [-.08, o.sdy === undefined ? .38 : o.sdy, -.08], Y = y => y < 0 ? y : y < .62 ? y * 1.694 : y < 1.24 ? 1.05 + (y - .62) * 1.274 : y + .6;
-    const old = M.T, at = v => { const c = M.cat; let q; if (c === B[3]) q = [v[0] * .42, 2.115 + (v[1] - 1.74) * .45, v[2] * .42]; else if (c === B[1]) q = V3.add(v, D3); else if (c === B[2]) q = V3.add(v, D4); else if (c === B[4]) q = [v[0] * .82, Y(v[1]), v[2] * .66]; else if (c === B[0] && (Math.abs(v[0]) > .5 && Math.abs(v[2]) < .5 || v[1] > 1.6)) q = V3.add(v, [.08 * -Math.sign(v[0]), .34, -.04]); else q = [v[0] * .66, Y(v[1]), v[2] * .62]; q[1] += dy; return q; };
-    M.T = { p: v => old ? old.p(at(v)) : at(v), d: v => old ? old.d(v) : v }; M.hand = { [B[1]]: H[0], [B[2]]: H[1] };
+    const at = v => { const c = M.cat; let q; if ((c === B[1] || c === B[2]) && v[1] === 1.1 && v[2] === 0 && Math.abs(v[0]) === .4) q = [.325 * Math.sign(v[0]), 1.7, 0]; /* the shoulder itself */ else if (c === B[3]) q = [v[0] * .42, 2.115 + (v[1] - 1.74) * .45, v[2] * .42]; else if (c === B[1]) q = V3.add(v, D3); else if (c === B[2]) q = V3.add(v, D4); else if (c === B[4]) q = [v[0] * .82, Y(v[1]), v[2] * .66]; else if (c === B[0] && (Math.abs(v[0]) > .5 && Math.abs(v[2]) < .5 || v[1] > 1.6)) q = V3.add(v, [.08 * -Math.sign(v[0]), .34, -.04]); else q = [v[0] * .66, Y(v[1]), v[2] * .62]; q[1] += dy; return q; };
+    M.T = { p: v => T0 ? T0.p(at(v)) : at(v), d: v => T0 ? T0.d(v) : v }; M.hand = { [B[1]]: H[0], [B[2]]: H[1] };
+    M.raw = fn => { const q = M.T; M.T = T0; up(fn); M.T = q; return M; }; M.head = fn => M.raw(() => { M.on(B[3], [0, 1.86, 0]); fn(); }); M.body = fn => M.raw(() => { M.on(B[0]); fn(); });
     return B;
   };
-
   /* a man of whom you only see the upper half. y: where his belt is */
-  const crew = (M, y) => { loft(M, [[y + .72, .1, .1], [y + .62, .26, .17], [y + .5, .32, .2], [y + .3, .28, .19], [y, .27, .2]], C.P, { seg: 10 }); loft(M, [[y + .64, .22, .18], [y + .52, .335, .22], [y + .36, .3, .21]], C.SD, { seg: 10 }); for (const s of [-1, 1]) M.tube([.31 * s, y + .54, 0], [.36 * s, y + .22, .12], .1, .08, C.P, { seg: 7 }).tube([.36 * s, y + .22, .12], [.24 * s, y + .3, .42], .08, .065, C.LE, { seg: 7 }); M.ball(0, y + .95, 0, .2, .24, .22, C.IN, { seg: 9, ring: 6 }); loft(M, [[y + .97, .215, .24], [y + .84, .2, .22], [y + .7, .17, .16]], C.PD, { seg: 10 }); M.ball(0, y + 1.0, -.01, .255, .23, .265, C.ST, { seg: 10, ring: 5, a1: .52 }).tube([0, y + .99, -.01], [0, y + 1.03, -.01], .34, .27, C.SD, { seg: 11 }); };
-  const spikes = (M, col, n, r, len, y0 = 1.95, back = 1) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + .3, u = Math.sin(a), w = Math.cos(a) * back; M.tube([u * r * .75, y0 + .05, w * r * .75 - .04], [u * (r + len), y0 + .12 + (i % 2) * .2 - Math.abs(u) * .1, w * (r + len) - .12], .19, .015, col, { seg: 5 }); } };
-  const hair = (M, col, o = {}) => { M.ball(0, 1.8, -.04, .61, .56, .6, col, { seg: 10, ring: 5, a1: .47, rot: [-.32, 0, 0] }).ball(0, 1.68, -.12, .585, .53, .5, col, { seg: 10, ring: 5 }); for (const [x, l] of o.bangs || [[-.38, .3], [-.14, .36], [.1, .3], [.34, .34]]) M.tube([x, 2.12, .4], [x * 1.12 + .04, 2.12 - l, .6], .14, .02, col, { seg: 5, fl: .5 }); };
-  const under = (M, col) => { M.ball(0, 1.68, -.11, .58, .52, .5, col, { seg: 10, ring: 5 }); for (const x of [-.42, .42]) M.tube([x, 1.9, .3], [x * 1.12, 1.5, .34], .11, .02, col, { seg: 5 }); };
+  const crew = (M, y) => { form(M, [[y + .74, .09, .09], [y + .66, .2, .14], [y + .56, .33, .19], [y + .42, .32, .2], [y + .22, .27, .185], [y, .27, .2]], (i, u) => i > 1 && i < 4 && u > .2 && u < .8 ? C.ML : C.P, { seg: 10 }); for (const s of [-1, 1]) cord(M, [[.3 * s, y + .58, 0], [.37 * s, y + .38, .05], [.37 * s, y + .22, .14]], [.11, .105, .088], C.P, { seg: 7 }).ball(.24 * s, y + .3, .43, .062, .062, .066, C.LE, { seg: 6, ring: 4 }).tube([.36 * s, y + .22, .13], [.25 * s, y + .3, .4], .088, .064, C.LE, { seg: 7 }); M.ball(0, y + .95, 0, .18, .22, .2, C.IN, { seg: 8, ring: 5 }); form(M, [[y + .97, .17, .2], [y + .93, .195, .22], [y + .82, .18, .2], [y + .72, .15, .15], [y + .66, .2, .16]], C.PD, { seg: 9 }); form(M, [[y + 1.34, .01], [y + 1.31, .09], [y + 1.22, .175], [y + 1.1, .222], [y + 1.06, .226]], C.PS, { seg: 10 }); form(M, [[y + 1.1, .226], [y + 1.08, .24], [y + 1.02, .33], [y + 1.015, .32], [y + 1.05, .2]], C.ST, { seg: 12 }); };
+  /* a spoked wheel, its axle along z. yw: turned around the upright line */
+  const wheel = (M, p, r, yw = 0) => M.put(p, [0, yw, 0], () => { const L = r / .52; form(M, [[-.06, r * .8, r * .8], [-.07, r * .98, r * .98], [.07, r * .98, r * .98], [.06, r * .8, r * .8]], C.WO, { ax: 'z', seg: 14, hard: 1, lo: [0, 1, 2, 3], min: 9 }); form(M, [[-.06, r * .8, r * .8], [.06, r * .8, r * .8]], C.TR, { ax: 'z', seg: 14, min: 9 }); form(M, [[-.05, r * .985, r * .985], [-.045, r * 1.03, r * 1.03], [.045, r * 1.03, r * 1.03], [.05, r * .985, r * .985]], C.SD, { ax: 'z', seg: 14, hard: 1, lo: [1, 2], min: 9 }); for (let i = 0; i < (M.low ? 5 : 7); i++) { const a = i / (M.low ? 5 : 7) * TAU + .2; M.tube([Math.sin(a) * r * .15, Math.cos(a) * r * .15, 0], [Math.sin(a) * r * .84, Math.cos(a) * r * .84, 0], .045 * L, .035 * L, C.TR, { seg: 5, open: 1 }); } form(M, [[-.12, r * .1, r * .1], [-.1, r * .2, r * .2], [.1, r * .2, r * .2], [.14, r * .14, r * .14], [.16, r * .02, r * .02]], i => i > 1.9 ? C.SD : C.TR, { ax: 'z', seg: 8 }); });
+  /* a flag with a border and a lozenge in a lozenge (never a cross) */
+  const flag = (M, x, y, z, w, h) => { M.on(19, [x, y, z]); drape(M, [0, .06, .2, .35, .5, .65, .8, .94, 1], [0, .08, .5, .92, 1], (u, v) => [x + u * w, y - v * h, z], (u, v) => v < .08 || v > .92 || u > .94 || u < .06 ? C.GO : C.P, { th: .02, out: [0, 0, 1], sub: 2 }); const lz = (k, c, e) => { for (const s of [1, -1]) { const V = (a, b) => M.vert([x + w * .5 + a * k * h * .5, y - h * .5 + b * k * h * .5, z + s * e], [0, 0, s], [0, 0, s], c); const m = V(0, 0), P = []; for (let i = 0; i < 12; i++) { const q = i / 12 * 4, j = Math.floor(q), f = q - j, A = [[0, 1], [1, 0], [0, -1], [-1, 0]]; P.push(V(A[j][0] * (1 - f) + A[(j + 1) % 4][0] * f, A[j][1] * (1 - f) + A[(j + 1) % 4][1] * f)); } for (let i = 0; i < 12; i++) M.tri(m, P[i], P[(i + 1) % 12]); } }; thin(M, 0, () => { lz(.68, C.CL, .055); lz(.44, C.PD, .062); lz(.24, C.GO, .069); }); };
   const diamond = (M, x, y, z, w, h, col, th = .05) => M.put([x, y, z], [0, 0, .7854], () => M.box(0, 0, 0, w, h, th, col));
 
-  /* shield: raised thick metallic rim, rivets, simple geometric diamond/chevron pattern, centre dome boss */
-  const round = (M, B, r = .48, em = C.CL, rimCol = C.ST) => {
-    M.on(B[2], [.4, 1.1, 0])
-     .tube([.4, .92, .40], [.4, .92, .52], r, r, rimCol, { seg: 12 })
-     .tube([.4, .92, .46], [.4, .92, .545], r * .86, r * .84, C.P, { seg: 12 })
-     .tube([.4, .92, .53], [.4, .92, .558], r * .72, r * .70, C.PD, { seg: 12, open: 1 });
-    diamond(M, .4, .92, .555, r * .96, r * .96, em, .04);
-    diamond(M, .4, .92, .565, r * .58, r * .58, C.P, .04);
-    M.ball(.4, .92, .58, .155, .155, .105, C.GO, { seg: 7, ring: 4 });
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; rivet(M, .4 + Math.cos(a) * r * .92, .92 + Math.sin(a) * r * .92, .53, .032, C.GO); }
-  };
-
-  /* sword: wrapped grip with bands, sculpted crossguard, fuller line down the centre of the blade */
-  const sword = (M, B, len = 1.25, w = .15, gold) => M.on(B[1], [-.4, 1.1, 0]).put([-.6, .8, .34], [.55, 0, .12], () => {
-    const mt = gold ? C.GO : C.SD;
-    M.tube([0, -.24, 0], [0, .15, 0], .062, .058, C.LE, { seg: 6 });
-    for (const y of [-.15, -.05, .05]) M.tube([0, y, 0], [0, y + .04, 0], .069, .069, C.SW, { seg: 6, open: 1 });
-    M.box(0, .18, 0, .50, .095, .14, mt).ball(-.26, .19, 0, .065, .065, .065, mt, { seg: 5, ring: 3 }).ball(.26, .19, 0, .065, .065, .065, mt, { seg: 5, ring: 3 });
-    M.box(0, .22 + len / 2, 0, w, len, .058, C.ST, { tx: .70 })
-     .box(0, .24 + len * .45, 0, w * .26, len * .82, .072, C.SD, { tx: .55 }) // central fuller line in the blade
-     .tube([0, .22 + len, 0], [0, .44 + len, 0], w * .42, .01, C.ST, { seg: 4, fl: .5 })
-     .ball(0, -.28, 0, .095, .095, .095, mt, { seg: 6, ring: 4 });
-  });
-
-  /* cape with folds and optional gold bottom trim */
-  const cape = (M, B, col, len = 1, w = .8, trim) => {
-    M.on(B[4], [0, 1.22, -.28]);
-    M.sheet(4, 4, (u, v) => {
-      const k = (u - .5) * 2;
-      return [k * (.35 + v * (w - .35)), 1.24 - v * len, -.34 - v * .32 - (1 - k * k) * .08 + Math.cos(k * 5) * .045 * v];
-    }, trim ? (u, v) => v > .84 ? C.GO : col : col, .06);
-    if (trim) for (const s of [-1, 1]) rivet(M, .34 * s, 1.22, -.24, .06, C.GO);
-  };
-
-  /* helmets: reinforcing metal bands, rivets, and articulated neck guard */
-  const neckGuard = (M, col, y0 = 1.46, y1 = 1.78, r = .63) => {
-    M.sheet(4, 2, (u, v) => {
-      const a = (u - .5) * 2.5;
-      const rad = r + v * .12;
-      return [Math.sin(a) * rad, y1 - v * (y1 - y0), -Math.cos(a) * rad - .04];
-    }, col === C.ST || col === C.SD ? (u, v) => v > .8 ? col : C.P : col, .05); // cloth in the colour of the army, with a steel edge: from behind you see at once whose men they are
-  };
-  const kettle = (M, B, c = C.ST, dome = C.P) => {
-    M.on(B[3], [0, 1.24, 0])
-     .ball(0, 1.9, -.02, .6, .44, .58, dome, { seg: 10, ring: 5, a1: .52 })
-     .box(0, 2.12, -.02, .10, .38, .92, c, { tz: .45 })
-     .ball(0, 2.35, -.02, .095, .085, .095, C.GO, { seg: 6, ring: 3 })
-     .tube([0, 1.85, -.02], [0, 1.94, -.02], .84, .62, c, { seg: 12 })
-     .tube([0, 1.92, -.02], [0, 1.99, -.02], .65, .62, C.SD, { seg: 12, open: 1 });
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + .25; rivet(M, Math.sin(a) * .64, 1.94, Math.cos(a) * .62 - .02, .036, C.GO); }
-    neckGuard(M, c, 1.48, 1.84, .60);
-  };
-  const cap = (M, gold) => {
-    const trim = gold ? C.GO : C.SD;
-    M.ball(0, 1.88, -.02, .63, .50, .60, C.ST, { seg: 10, ring: 5, a1: .52 })
-     .tube([0, 1.83, -.02], [0, 1.95, -.02], .71, .64, trim, { seg: 12 })
-     .box(0, 2.15, -.02, .09, .42, .94, trim, { tz: .45 })
-     .tube([0, 2.32, -.02], [0, 2.54, -.02], .09, .02, gold ? C.GO : C.ST, { seg: 5 });
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; rivet(M, Math.sin(a) * .67, 1.89, Math.cos(a) * .64 - .02, .036, C.GO); }
-    neckGuard(M, C.SD, 1.46, 1.83, .60);
-  };
-  const nasal = (M, B, crest, dome = C.P, gold) => {
+  /* ---------- on the head. Middle of the head [0, 2.115, 0], half as big as .178, .218, .2 ---------- */
+  const hat = rs => rs.map(r => [r[0], r[1], r[2] === undefined ? r[1] * 1.05 : r[2], r[3] || 0, r[4] === undefined ? -.008 : r[4]]);
+  /* hair that shows below a helmet, in locks */
+  const under = (M, col) => M.head(() => { form(M, hat([[2.28, .17], [2.2, .202], [2.08, .208, .214, 0, -.02], [1.96, .184, .176, 0, -.045], [1.9, .13, .11, 0, -.08]]), col, { seg: 10, open: steps([.95, 1.0, 1.1, 1.3, 1.5]), lo: [0, 2, 4], sh: (i, u) => Math.sin(u * 40) * .3 }); mid(M, () => { for (const a of M.hi ? [1.15, 1.55, 1.95, 2.35, 2.75, 3.14, 3.53, 3.93, 4.33, 4.73, 5.13] : [1.2, 2.2, 3.14, 4.08, 5.08]) cord(M, [[Math.sin(a) * .2, 2.03, Math.cos(a) * .2 - .02], [Math.sin(a) * .212, 1.94, Math.cos(a) * .206 - .03], [Math.sin(a + .1) * .2, 1.85 - (Math.sin(a * 9) * .5 + .5) * .05, Math.cos(a) * .2 - .05]], [.05, .042, .006], col, { seg: 4, fl: .6 }); }); });
+  /* a head of hair without a hat */
+  const hair = (M, col, o = {}) => M.head(() => { form(M, hat([[2.345, .02, .02, 0, -.02], [2.33, .1, .11, 0, -.02], [2.27, .175, .19, 0, -.016], [2.17, .206, .222, 0, -.02], [2.05, .206, .214, 0, -.03], [1.95, .175, .17, 0, -.055]]), col, { seg: 11, open: steps([0, .1, .5, .85, 1.2, 1.5]), lo: [0, 2, 3, 5], sh: (i, u) => Math.sin(u * 44 + i) * .35 });
+    const L = o.wild ? [[.3, 2.3, .1, .16], [-.35, 2.32, .1, .16], [.9, 2.28, .13, .15], [-.95, 2.28, .13, .15], [1.6, 2.24, .15, .12], [-1.6, 2.24, .15, .12], [2.3, 2.2, .16, .08], [-2.3, 2.2, .16, .08], [3.1, 2.26, .15, .12], [3.0, 2.05, .13, -.02], [2.4, 2.02, .12, -.04], [-2.4, 2.02, .12, -.04]] : [[.45, 2.31, .05, -.09], [-.45, 2.31, .05, -.09], [.05, 2.33, .07, -.1], [1.1, 2.26, .04, -.16], [-1.1, 2.26, .04, -.16], [2.1, 2.1, .04, -.17], [-2.1, 2.1, .04, -.17], [3.14, 2.08, .04, -.18]];
+    (M.low ? L.filter((q, i) => i % 2 === 0) : L).forEach(([a, y, r, h], i) => { const s = Math.sin(a), c = Math.cos(a); cord(M, [[s * .15, y - .03, c * .16 - .02], [s * (.2 + r * .4), y + h * .45 + (o.wild ? .03 : .01), c * (.21 + r * .4) - .02], [s * (.2 + r), y + h, c * (.21 + r) - .02]], [.062, .045, .005], col, { seg: 5, fl: .6 }); }); });
+  /* cloth or mail that falls from the rim of a helmet over neck and shoulders, open in front */
+  const curtain = (M, col = C.ML, o = {}) => { form(M, hat([[2.17, .208], [2.05, .222], [1.94, .232, .236, 0, -.012], [1.85, .28, .25, 0, -.02], [1.785, .32, .262, 0, -.025], [1.77, .325, .266, 0, -.025]]), i => i > 4 && o.hem !== undefined ? o.hem : col, { seg: 12, two: 1, th: .012, in: C.IN, open: steps(o.open || [1.05, .92, .72, .5, .4, .38]), lo: [0, 2, 4], fold: (y, a) => y < 1.95 ? .02 * Math.cos(a * 9) * (1.95 - y) * 5 : 0, sh: i => i < 1 ? -.6 : 0 }); };
+  const kettle = (M, B, c = C.ST, dome = C.PS, neck = C.PD) => M.head(() => { // iron hat with a wide brim
+    form(M, hat([[2.485, .01], [2.47, .066], [2.415, .145], [2.335, .197], [2.255, .216], [2.225, .22]]), dome, { seg: 12, lo: [0, 2, 3, 5] });
+    form(M, hat([[2.25, .214], [2.24, .23], [2.206, .286], [2.168, .35], [2.155, .357], [2.15, .345], [2.185, .26], [2.195, .2]]), i => i > 4 ? C.SD : c, { seg: 14, lo: [0, 3, 4, 7], sh: i => i > 4.4 ? -.8 : i < 1 ? -.3 : i > 3 ? .4 : 0 });
+    cord(M, [[0, 2.245, .226], [0, 2.38, .168], [0, 2.5, -.008], [0, 2.38, -.184], [0, 2.245, -.24]], .02, c, { seg: 4, fl: .7, open: 1, keep: 1, side: [1, 0, 0] });
+    rich(M, () => { for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + .3; thin(M, .35, () => M.ball(Math.sin(a) * .234, 2.243, Math.cos(a) * .246 - .008, .011, .011, .011, C.GO, { seg: 5, ring: 3 })); } });
+    curtain(M, neck); });
+  const nasal = (M, B, crest, dome = C.PS, gold, neck = C.ML) => M.head(() => { // pointed helmet with a brow band, a bar before the face and a curtain of mail
     const band = gold ? C.GO : C.ST;
-    M.on(B[3], [0, 1.24, 0])
-     .ball(0, 1.84, -.02, .61, .56, .60, dome, { seg: 10, ring: 5, a1: .5 })
-     .tube([0, 1.79, -.02], [0, 1.93, -.02], .65, .635, band, { seg: 12 })
-     .box(0, 1.70, .60, .11, .36, .07, band)
-     .box(0, 2.20, -.02, .13, .48, .95, band, { tz: .55 }); // one band only: two would make a cross
-    for (const a of [-.9, -.4, .4, .9, 2.4, -2.4]) rivet(M, Math.sin(a) * .64, 1.86, Math.cos(a) * .62 - .02, .035, C.GO);
-    neckGuard(M, C.SD, 1.45, 1.80, .60);
-    if (crest) M.tube([0, 2.34, 0], [0, 2.66, -.02], .10, .17, crest, { seg: 6 }).ball(0, 2.66, -.02, .18, .14, .18, crest, { seg: 6, ring: 4 });
-  };
-  const greathelm = (M, B, plume) => {
-    M.on(B[3], [0, 1.24, 0])
-     .tube([0, 1.20, 0], [0, 2.02, 0], .555, .575, C.ST, { seg: 12 })
-     .ball(0, 2.02, 0, .575, .23, .575, C.ST, { seg: 10, ring: 3, a1: .5 })
-     .box(0, 1.76, .555, .76, .095, .08, C.IN)
-     .box(0, 1.84, .56, .80, .065, .07, C.GO)
-     .tube([0, 1.95, 0], [0, 2.04, 0], .595, .59, C.GO, { seg: 12, open: 1 })
-     .tube([0, 1.22, 0], [0, 1.32, 0], .62, .57, C.SD, { seg: 12, open: 1 });
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + .3; rivet(M, Math.sin(a) * .595, 1.99, Math.cos(a) * .595, .036, C.GO); }
-    neckGuard(M, C.SD, 1.12, 1.44, .58);
-    if (plume !== undefined) M.tube([0, 2.16, -.08], [0, 2.82, -.20], .10, .22, plume, { seg: 6 }).tube([0, 2.82, -.20], [0, 2.54, -.78], .23, .13, plume, { seg: 6 }).tube([0, 2.54, -.78], [0, 1.92, -.98], .14, .02, plume, { seg: 6 });
-  };
+    form(M, hat([[2.55, .008], [2.525, .034], [2.46, .092], [2.37, .156], [2.27, .203], [2.2, .222], [2.17, .226]]), dome, { seg: 12, lo: [0, 2, 4, 6], fold: M.hi ? (y, a) => y < 2.5 ? .012 * Math.cos(a * 8) : 0 : null, deep: 20 });
+    form(M, hat([[2.225, .222], [2.218, .235], [2.158, .239], [2.15, .225]]), band, { seg: 12, hard: 1, lo: [1, 2], keep: 1, sh: i => i < .5 ? .5 : i > 2.4 ? -.5 : 0 });
+    cord(M, [[0, 2.21, .238], [0, 2.36, .172], [0, 2.55, -.008], [0, 2.36, -.186], [0, 2.21, -.25]], .019, band, { seg: 4, fl: .7, open: 1, keep: 1, side: [1, 0, 0] });
+    M.box(0, 2.075, .243, .034, .17, .02, band, { tx: 1.7 }); rich(M, () => { for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * TAU; thin(M, .35, () => M.ball(Math.sin(a) * .238, 2.188, Math.cos(a) * .25 - .008, .011, .011, .011, gold ? C.ST : C.GO, { seg: 5, ring: 3 })); } });
+    if (crest !== undefined) { M.tube([0, 2.53, -.008], [0, 2.6, -.012], .022, .028, C.GO, { seg: 5 }); cord(M, [[0, 2.59, -.012], [0, 2.68, -.05], [0, 2.67, -.17], [0, 2.54, -.29], [.01, 2.36, -.35]], [.03, .055, .062, .045, .006], crest, { seg: 6, sh: (i, u) => Math.sin(u * 25) * .4 }); } else M.ball(0, 2.555, -.008, .02, .03, .02, band, { seg: 5, ring: 3 });
+    curtain(M, neck); });
+  const cap = (M, gold) => M.head(() => { // fluted helmet with a point
+    const trim = gold ? C.GO : C.ST;
+    form(M, hat([[2.56, .01], [2.53, .032], [2.46, .1], [2.37, .172], [2.28, .216], [2.2, .23], [2.165, .23]]), C.PS, { seg: 14, lo: [0, 2, 4, 6], fold: (y, a) => y < 2.45 && y > 2.2 ? .03 * Math.cos(a * 7) : 0, deep: 14 });
+    form(M, hat([[2.225, .232], [2.218, .243], [2.15, .246], [2.142, .232]]), trim, { seg: 12, hard: 1, lo: [1, 2], sh: i => i < .5 ? .5 : i > 2.4 ? -.5 : 0 }); M.tube([0, 2.54, -.008], [0, 2.7, -.008], .017, .004, trim, { seg: 5 }).ball(0, 2.57, -.008, .026, .02, .026, trim, { seg: 6, ring: 3 }); curtain(M, gold ? C.ML : C.PD); });
+  const greathelm = (M, B, plume) => M.head(() => { // a closed helmet: rounded skull, pointed visor, plates around the neck
+    form(M, hat([[2.43, .012, .012, 0, -.02], [2.412, .09, .11, 0, -.02], [2.355, .166, .192, 0, -.016], [2.25, .206, .234, 0, -.01], [2.12, .211, .238, 0, -.006], [1.99, .2, .216], [1.9, .19, .2]]), C.ST, { seg: 12, lo: [0, 2, 3, 6] });
+    const nose = k => (p, a) => { const q = Math.max(0, 1 - Math.abs(a) / 1.35); return [p[0], p[1], p[2] + Math.pow(q, 1.4) * k]; };
+    form(M, hat([[2.262, .208, .236], [2.252, .222, .25], [2.19, .228, .258], [2.1, .228, .264], [2.0, .208, .24], [1.94, .184, .205]]), (i, u) => i < 1 && !M.low ? C.GO : C.ST, { seg: 8, a0: -1.35, a1: 1.35, warp: nose(.062), lo: [1, 3, 5], sh: i => i > 4 ? -.3 : i < .6 ? .5 : 0 });
+    form(M, hat([[2.182, .231, .263], [2.158, .231, .265]]), C.IN, { seg: 8, a0: -.98, a1: .98, warp: nose(.064) }); rich(M, () => { for (const s of [-1, 1]) M.tube([.2 * s, 2.22, .05], [.25 * s, 2.22, .06], .034, .03, C.GO, { seg: 8 }); });
+    cord(M, [[0, 2.27, .252], [0, 2.4, .13], [0, 2.462, -.04], [0, 2.39, -.2], [0, 2.22, -.262]], .017, C.GO, { seg: 4, open: 1, keep: 1, side: [1, 0, 0] });
+    for (const k of M.low ? [1] : [0, 1]) form(M, [[1.955 - k * .06, .186 + k * .03, .19 + k * .02], [1.895 - k * .06, .222 + k * .035, .21 + k * .02], [1.888 - k * .06, .223 + k * .035, .211 + k * .02], [1.884 - k * .06, .19, .18]], i => i > 2 ? C.IN : i > 1 ? C.GO : C.ST, { seg: 12, hard: 1, lo: [0, 2] });
+    if (plume !== undefined) { M.tube([0, 2.42, -.1], [0, 2.5, -.13], .026, .034, C.GO, { seg: 6 }); for (const [x, l, r] of M.hi ? [[0, 1, 1], [.05, .82, .7], [-.05, .88, .7], [.025, .62, .6], [-.03, .56, .6]] : [[0, 1, 1.15]]) cord(M, [[x * .3, 2.48, -.13], [x, 2.64, -.17], [x * 1.4, 2.7, -.3], [x * 1.7, 2.58, -.3 - .16 * l], [x * 2, 2.36, -.34 - .2 * l], [x * 2, 2.36 - .24 * l, -.34 - .17 * l]], [.03, .062 * r, .08 * r, .076 * r, .056 * r, .006], plume, { seg: 6, fl: .75, sh: (i, u) => Math.sin(u * 19 + i * 5) * .45 }); } });
+  /* helmet of the heavy infantry: brow ridge, cheek plates, a neck of three plates and a brush in the colour of the army */
+  const galea = (M, B) => M.head(() => {
+    form(M, hat([[2.44, .012], [2.42, .085], [2.36, .16], [2.27, .21], [2.18, .226], [2.12, .228]]), C.ST, { seg: 12, lo: [0, 2, 3, 5] }); form(M, hat([[2.215, .228, .245], [2.2, .243, .272], [2.165, .243, .285], [2.158, .222, .245]]), C.SD, { seg: 12, hard: 1, a0: -1.5, a1: 1.5, lo: [0, 2], sh: i => i < 1 ? .5 : 0 });
+    for (const s of [-1, 1]) form(M, hat([[2.17, .222, .222], [2.05, .22, .236], [1.96, .19, .226], [1.93, .17, .2]]), C.ST, { seg: 3, a0: s > 0 ? .62 : -1.65, a1: s > 0 ? 1.65 : -.62, two: 1, th: .016, in: C.IN, warp: (p, a, i) => i > 1.6 ? [p[0], p[1], p[2] + .02] : p });
+    for (let k = 0; k < (M.low ? 1 : 3); k++) form(M, hat([[2.13 - k * .075, .226 + k * .022], [2.05 - k * .075, .25 + k * .026], [2.044 - k * .075, .232 + k * .024]]), i => i > 1 ? C.IN : C.ST, { seg: 8, hard: 1, a0: 1.7, a1: TAU - 1.7, sh: i => i < .5 ? -.5 : .1 });
+    const P = []; for (let i = 0; i <= 8; i++) { const a = -.95 + i / 8 * 3.1; P.push(a); } M.tube([0, 2.42, -.01], [0, 2.47, -.01], .02, .03, C.GO, { seg: 5 });
+    drape(M, P.map((a, i) => i / 8), [0, .22, 1], (u, v) => { const a = -.95 + u * 3.1, r = .255 + v * (.13 + .05 * Math.sin(u * 3.1)); return [0, 2.2 + Math.cos(a) * r, -.01 - Math.sin(a) * r * 1.0]; }, (u, v) => v < .22 ? C.GO : C.P, { th: .062, out: [1, 0, 0], sh: (u, v) => v > .2 ? Math.sin(u * 60) * .4 : 0 }); });
+  /* a hood with its cape over the shoulders */
+  const hood = (M, B, col, lining = C.IN, o = {}) => { M.head(() => {
+      form(M, hat([[2.405, .02, .02, 0, -.12], [2.395, .1, .105, 0, -.085], [2.335, .18, .19, 0, -.045], [2.23, .226, .236, 0, -.018], [2.1, .238, .248, 0, -.01], [1.99, .226, .226, 0, -.005], [1.9, .2, .19]]), col, { seg: 12, two: 1, th: .026, in: lining, open: steps([0, .02, .42, .8, .9, .72, .3]), lo: [0, 2, 3, 4, 6], warp: (p, a, i) => { const q = Math.max(0, Math.cos(a)); return [p[0], p[1], p[2] + q * q * .055 * (i > 1.5 ? 1 : i / 1.5)]; }, sh: (i, u) => i > 1 && (u < .07 || u > .93) ? .5 : Math.sin(u * 30 + i * 2) * .14 });
+      cord(M, [[0, 2.34, -.17], [0, 2.32, -.32], [.03, 2.2, -.44], [.05, 2.04, -.47]], [.1, .07, .04, .006], col, { seg: 6 }); });
+    M.body(() => form(M, [[1.95, .165, .16], [1.88, .22, .19], [1.79, .335, .235], [1.68, .392, .272], [1.61, .405, .286], [1.6, .37, .255]], i => i > 4 ? C.IN : i > 3 && o.hem !== undefined ? o.hem : col, { seg: 13, lo: [0, 2, 3, 4], fold: (y, a) => .03 * Math.cos(a * (M.hi ? 9 : 6)) * (1.95 - y) * 3, warp: (p, a, i) => i > 3.4 ? [p[0], p[1] + (M.low ? 0 : Math.abs(Math.sin(a * 6.5)) * .05), p[2]] : p })); };
+  /* a wound turban (the blue side only), with or without its end hanging down the back */
+  const turban = (M, col, band, tail, gold) => { if (red) { cap(M, gold); return; } M.head(() => {
+      form(M, hat([[2.47, .012], [2.455, .075], [2.41, .135], [2.36, .17]]), band, { seg: 10, lo: [0, 2, 3] });
+      form(M, hat([[2.415, .13], [2.41, .19], [2.365, .238], [2.29, .264], [2.215, .258], [2.165, .232], [2.15, .205]]), col, { seg: 14, sub: 4, lo: [0, 2, 3, 4, 6], fold: (y, a) => .04 * Math.sin(a * 2 + y * 62) + .012 * Math.sin(a * 5 - y * 40), deep: 13 });
+      if (gold) { M.ball(0, 2.31, .275, .036, .045, .025, C.GO, { seg: 7, ring: 4 }); cord(M, [[0, 2.33, .268], [0, 2.47, .27], [.01, 2.58, .2]], [.016, .034, .004], C.WH, { seg: 5, fl: .4 }); }
+      curtain(M, col === C.WH ? C.CL : col, { open: [1.15, 1.05, .95, .85, .8, .8] }); }); if (tail) M.raw(() => { M.on(M.cat, [0, 1.86, 0]); drape(M, 2, 5, (u, v) => [(u - .5) * (.13 + v * .06), 2.2 - v * .62, -.25 - Math.sin(v * 2.6) * .07 + Math.cos(u * 6) * .012], col, { th: .016, out: [0, 0, -1] }); }); };
+  const beard = (M, col) => M.head(() => { form(M, [[2.02, .13, .06, 0, .15], [1.95, .125, .075, 0, .165], [1.86, .085, .06, 0, .19], [1.77, .035, .03, 0, .2], [1.745, .006, .006, 0, .2]], col, { seg: 8, sh: (i, u) => Math.sin(u * 38 + i) * .45 }); rich(M, () => { for (const [x, l] of [[-.07, .16], [-.03, .22], [.02, .24], [.06, .17]]) cord(M, [[x, 1.98, .205], [x * .9, 1.98 - l * .5, .232], [x * .55, 1.98 - l, .215]], [.024, .022, .004], col, { seg: 5 }); }); });
 
-  /* a wound turban with clear layered folds of cloth, with or without its tail hanging down the back */
-  const turban = (M, col, band, tail, gold) => {
-    if (red) { cap(M, gold); return; }
-    M.ball(0, 1.96, -.05, .64, .34, .60, col, { seg: 10, ring: 5 })
-     .ball(0, 2.22, -.06, .48, .28, .46, col, { seg: 9, ring: 4 })
-     .tube([-.58, 1.86, .20], [.52, 2.26, .22], .135, .125, col, { seg: 6 })
-     .tube([.58, 1.88, .20], [-.44, 2.30, .24], .125, .115, col, { seg: 6 })
-     .tube([-.56, 2.08, -.16], [.46, 2.34, -.12], .12, .11, col, { seg: 6 })
-     .tube([-.54, 1.94, .28], [.44, 2.28, .26], .085, .085, band, { seg: 6 })
-     .tube([0, 1.84, -.04], [0, 1.94, -.04], .65, .64, band, { seg: 12, open: 1 });
-    if (gold) {
-      M.tube([0, 1.92, -.04], [0, 1.99, -.04], .66, .655, C.GO, { seg: 12, open: 1 })
-       .ball(0, 2.16, .44, .11, .14, .08, C.GO, { seg: 6, ring: 4 })
-       .tube([0, 2.24, .44], [0, 2.66, .34], .08, .015, C.WH, { seg: 5, fl: .4 });
-    }
-    if (tail) M.sheet(2, 5, (u, v) => [(u - .5) * (.36 + v * .12), 2.02 - v * 1.22, -.60 - Math.sin(v * 2.4) * .17], col, .06);
-  };
-  const beard = (M, col) => M.ball(0, 1.4, .33, .33, .24, .2, col, { seg: 8, ring: 4 }).tube([0, 1.34, .4], [0, 1.04, .44], .2, .04, col, { seg: 6 });
+  /* ---------- weapons. The one in the right hand is drawn around the fist ---------- */
+  const sword = (M, B, len = 1.25, w = .15, gold, o = {}) => M.on(B[1], [-.4, 1.1, 0]).put([-.6, .8, .34], [.55, 0, .12], () => {
+    const mt = gold ? C.GO : C.SD, G = len > 1.7 ? .36 : .24, q = w * 1.35, W = w * (M.low ? .95 : .78);
+    form(M, [[-G + .04, .03, .034], [-G * .4, .036, .042], [.1, .03, .036]], C.LE, { seg: 6 }); rich(M, () => { for (let i = 0; i < 9; i++) { const y = -G + .06 + i * (G + .02) / 9; cord(M, [[-.03, y, .02], [0, y + .008, .044], [.03, y + .018, .02]], .007, C.SW, { seg: 3, sub: 1 }); cord(M, [[-.03, y, -.02], [0, y + .008, -.044], [.03, y + .018, -.02]], .007, C.SW, { seg: 3, sub: 1 }); } });
+    M.ball(0, -G + .005, 0, .046, .05, .046, mt, { seg: 7, ring: 4 });
+    // the guard sweeps towards the blade
+    if (o.sabre) cord(M, [[-q * .8, .06, 0], [-q * .45, .118, 0], [0, .13, 0], [q * .5, .142, 0], [q * .85, .2, 0]], [.014, .026, .034, .026, .018], mt, { seg: 5, fl: 1.2, keep: 1 }); else cord(M, [[-q, .225, 0], [-q * .62, .155, 0], [0, .125, 0], [q * .62, .155, 0], [q, .225, 0]], [.02, .024, .032, .024, .02], mt, { seg: 5, fl: 1.25, keep: 1 });
+    M.box(0, .155, 0, W * .8, .06, .05, mt); o.sabre ? blade(M, .17, len + .26, W * .82, { one: 1, bend: .24 + len * .06, tip: .24, taper: .08, th: .015 }) : blade(M, .17, len + .27, W, { taper: .3, tip: .15 });
+  });
+  /* a shaft with a leaf blade. x, z: where the hand is */
+  const pole = (M, b, x, z, y0, y1, o = {}) => { M.on(b, [x, o.grip === undefined ? .9 : o.grip, z]); const r = (o.r || .034) * (M.low ? 1.3 : 1); M.tube([x, y0, z], [x, y1, z], r, r * .88, o.wood === undefined ? C.WO : o.wood, { seg: 6, open: 1 }).tube([x, y0 - .13, z], [x, y0 + .03, z], .006, r * 1.3, o.metal || C.SD, { seg: 5 });
+    mid(M, () => M.tube([x, .78, z], [x, 1.04, z], r * 1.22, r * 1.22, C.LE, { seg: 6, open: 1 })); if (o.tassel) { M.tube([x, y1 - .06, z], [x, y1 - .01, z], .05, .046, C.GO, { seg: 6 }); if (M.low) M.tube([x, y1 - .34, z], [x, y1 - .04, z], .03, .075, C.P, { seg: 5 }); else for (let i = 0; i < (M.hi ? 11 : 5); i++) { const a = i / (M.hi ? 11 : 5) * TAU, q = .8 + .2 * Math.sin(i * 5); cord(M, [[x + Math.sin(a) * .03, y1 - .04, z + Math.cos(a) * .03], [x + Math.sin(a) * .085, y1 - .13, z + Math.cos(a) * .085], [x + Math.sin(a) * .08, y1 - .36 * q, z + Math.cos(a) * .08]], [.03, .032, .004], C.P, { seg: 4, sub: 2 }); } }
+    if (o.len !== 0) M.put([x, y1, z], [0, .75, 0], () => { M.tube([0, -.07, 0], [0, .14, 0], r * 1.45, r * .8, o.metal || C.SD, { seg: 6 }); blade(M, .09, o.len || .5, o.w || .15, { leaf: .42, taper: .3, tip: .5, th: .022 }); }); return M; };
+  /* a round, bulging shield: painted boards, a metal rim, a boss; the back is wood with a strap. discAt draws it where you are, facing +z */
+  const discAt = (M, r, o = {}) => { const em = o.em === undefined ? C.CL : o.em, rim = o.rim === undefined ? C.ST : o.rim, q = o.oval || 1, sc = L => L.map(a => [a[0] * (.6 + r * .8), a[1] * r, a[1] * r * q]);
+      form(M, sc([[.1, .02], [.098, .24], [.088, .44], [.083, .5], [.058, .76], [.036, .88]]), (i, u) => i > 2 && i < 3 ? em : M.low ? i < 3 ? em : C.PS : i > 4 || i < 2 ? C.PD : Math.floor(u * 14) & 1 ? C.PD : C.PS, { ax: 'z', seg: 14, min: 8, lo: [0, 3, 5], sh: i => i > 4.6 ? -.4 : .1 });
+      form(M, sc([[.034, .86], [.056, .9], [.054, .97], [.028, 1.02], [-.004, 1.0]]), rim, { ax: 'z', seg: 14, lo: [0, 2, 4], min: 8, sh: i => i > .6 && i < 2.4 ? .3 : -.1 }); form(M, sc([[-.004, 1.0], [.012, .9], [.07, .3], [.075, .01]]), C.WO, { ax: 'z', seg: 14, lo: [0, 3], min: 8, sh: () => -.2, face: [0, 0, -1] });
+      form(M, sc([[.215, .012], [.2, .12], [.155, .22], [.112, .26], [.1, .34], [.092, .35]]), C.GO, { ax: 'z', seg: 8, lo: [0, 2, 4] }); rich(M, () => { for (let i = 0; i < 14; i++) { const a = (i + .5) / 14 * TAU; M.ball(Math.sin(a) * r * .94, Math.cos(a) * r * .94 * q, .06 * (.6 + r * .8) + .006, .015, .015, .012, C.GO, { seg: 5, ring: 3 }); } cord(M, [[-.02, .14, .03], [-.03, .05, -.05], [-.03, -.05, -.05], [-.02, -.14, .03]], .018, C.LE, { seg: 4, fl: .4 }); }); return M; };
+  const disc = (M, B, x, y, z, r, o = {}) => { M.on(B[2], [.4, 1.1, 0]); return M.put([x, y, z], [0, o.yaw === undefined ? .12 : o.yaw, 0], () => discAt(M, r, o)); };
+  const round = (M, B, r = .48, em = C.CL, rim = C.ST) => disc(M, B, .42, .92, .42, r, { em, rim });
+  /* a tall curved shield: painted boards with a border, a ridge down the middle, two chevrons, a boss */
+  const tower = (M, B, x, y0, y1, z, w, o = {}) => { const tr = o.trim === undefined ? C.ST : o.trim, em = o.em === undefined ? C.CL : o.em, H = y1 - y0, cv = o.curve || .95; M.on(B[2], [.4, 1.1, 0]);
+    const f = (u, v, e = 0) => { const a = (u - .5) * 2, k = 1 - .13 * Math.pow(Math.abs(2 * v - 1), 6), X = a * w / 2 * k; return [x + X, y0 + H * v - (o.point ? (1 - v) * (1 - v) * (1 - Math.abs(a)) * .16 : 0), z + .05 * (1 - (2 * v - 1) * (2 * v - 1)) - X * X * cv + e]; };
+    drape(M, [0, .06, .28, .5, .72, .94, 1], [0, .04, .34, .67, .96, 1], (u, v) => f(u, v), (u, v, s) => u < .06 || u > .94 || v < .04 || v > .96 ? tr : u < .28 || u > .72 ? C.PD : C.PS, { th: .05, in: C.WO, sh: (u, v, s) => s < 0 ? -.2 : (u < .1 || u > .9) ? -.15 : .1 + (v - .5) * .3 });
+    cord(M, [f(.5, .03, .02), f(.5, .3, .035), f(.5, .7, .035), f(.5, .97, .02)], .03, tr, { seg: 5, fl: .7, open: 1 });
+    if (M.low) M.ball(...f(.5, .5, .05), .13, .13, .09, em, { seg: 7, ring: 3 }); else { for (const c of [.66, .8]) drape(M, [0, .25, .5, .75, 1], 1, (u, v) => { const q = .12 + u * .76; return f(q, c + .075 * (1 - Math.abs(u - .5) * 2) - v * .05, .016); }, em, { th: .02, sub: 1 }); for (const c of [.2, .34]) drape(M, [0, .25, .5, .75, 1], 1, (u, v) => { const q = .12 + u * .76; return f(q, c - .075 * (1 - Math.abs(u - .5) * 2) - v * .05, .016); }, em, { th: .02, sub: 1 }); }
+    const c = f(.5, .5, 0); form(M, [[.16, .012], [.148, .075], [.1, .13], [.045, .15], [.035, .2], [.02, .205]].map(q => [q[0] + c[2], q[1], q[1], c[0], c[1]]), C.GO, { ax: 'z', seg: 10, lo: [0, 2, 5] }); rich(M, () => { for (const u of [.03, .97]) for (const v of [.1, .3, .5, .7, .9]) { const p = f(u, v, .008); thin(M, .4, () => M.ball(...p, .016, .016, .012, C.GO, { seg: 5, ring: 3 })); } }); };
 
-  const bow = (M, B, col = C.WO, k = 1) => {
-    M.on(B[2], [.4, 1.1, 0]);
-    const pt = t => [.46, .44 - .34 * (1 - t * t) * k, .06 + t * .98 * k];
-    for (let i = -4; i < 4; i++) M.tube(pt(i / 4), pt((i + 1) / 4), .055 + .02 * (1 - Math.abs(i / 4)), .055, col, { seg: 5 });
-    M.tube(pt(-.15), pt(.15), .075, .075, C.LE, { seg: 5, open: 1 });
-    const a = pt(-1), b = pt(1), q = M.ink; M.ink = 0; M.tube(a, b, .016, .016, C.WH, { seg: 4 }); M.ink = q;
-  };
-  const quiver = (M, B) => {
-    M.on(B[0]).put([-.2, 1.02, -.44], [-.25, 0, .45], () => {
-      M.tube([0, -.38, 0], [0, .34, 0], .15, .175, C.LE, { seg: 7 })
-       .tube([0, .26, 0], [0, .34, 0], .185, .185, C.GO, { seg: 7, open: 1 });
-      for (const [x, z] of [[-.06, .03], [.07, .02], [0, -.06]]) M.tube([x, .3, z], [x, .58, z], .03, .03, C.WO, { seg: 4 }).box(x, .6, z, .12, .16, .04, C.CL);
-    });
-  };
+  /* cape: wide folds, another colour inside, a rolled edge around the neck, two clasps */
+  const cape = (M, B, col, len = 1, w = .8, trim) => { M.raw(() => { M.on(B[4], [0, 1.814, -.185]); const L = 1.42 * len, W = w * .84, n = M.hi ? 1 : .7;
+      drape(M, [0, .05, .22, .4, .6, .78, .95, 1], trim ? [0, .14, .36, .6, .8, M.low ? .87 : .94, 1] : [0, .16, .4, .66, .88, 1], (u, v) => { const k = (u - .5) * 2, h = .3 + (W - .3) * Math.pow(v, .75), f = Math.cos(k * 8 + .5) * .055 * n * Math.pow(v, .7) + (M.hi ? Math.cos(k * 19 + v * 2) * .016 * v : 0); return [k * h + Math.sin(k * 8) * .02 * v, 1.845 - v * L + k * k * .03 * v, -.2 - v * .2 - (1 - k * k) * .07 + f + Math.pow(Math.abs(k), 3) * .17 * (1 - v * .7)]; }, (u, v) => trim && (v > (M.low ? .87 : .94) || u < .05 || u > .95) ? C.GO : col, { th: .024, in: col === C.P ? C.PD : trim ? C.P : C.PD, out: [0, 0, -1], sh: (u, v, s) => (Math.cos((u - .5) * 16 + .5) * -.42 * Math.pow(v, .5) - (v < .15 ? .3 : 0)) * (s > 0 ? 1 : -1), sub: 2 });
+      M.on(B[0]); form(M, [[1.9, .185, .175, 0, -.03], [1.885, .235, .205, 0, -.035], [1.84, .29, .225, 0, -.035], [1.8, .3, .22, 0, -.03], [1.785, .25, .19, 0, -.03]], col, { seg: 11, open: steps([.75, .7, .68, .7, .75]), fold: (y, a) => .04 * Math.cos(a * 5 + y * 60), lo: [0, 2, 4] }); for (const s of [-1, 1]) M.ball(.215 * s, 1.83, .15, .036, .036, .026, trim ? C.GO : C.ST, { seg: 7, ring: 4 }); rich(M, () => { for (let i = 0; i < 9; i++) { const t = i / 8, x = -.2 + .4 * t; thin(M, .3, () => M.ball(x, 1.825 - Math.sin(t * 3.14) * .05, .165 + Math.sin(t * 3.14) * .075, .013, .011, .013, C.GO, { seg: 4, ring: 3 })); } }); }); };
 
-  /* horse: sculpted muscles, layered mane & tail hair, contoured saddle, blanket with geometric border, bridle & reins (smooth head, no face) */
+  /* a bent bow of wood and horn. His left hand holds the middle, the string runs behind it */
+  const bow = (M, B, col = C.WO, k = 1) => M.raw(() => { M.on(B[2], [.325, 1.7, 0]); const P = [], R2 = [], n = M.low ? 6 : 10; for (let i = 0; i <= n; i++) { const t = i / n * 2 - 1, a = Math.abs(t); P.push([.385, 1.05 + (.34 * Math.pow(a, 1.7) - (a > .78 ? Math.pow((a - .78) / .22, 1.5) * .13 : 0)) * k, .06 + t * .93 * k]); R2.push(.034 - .02 * a + (a < .12 ? .01 : 0)); }
+    cord(M, P, R2, (i) => i < 1 || i > n - 1 ? C.CL : col, { seg: 6, fl: 1.45, side: [1, 0, 0], keep: 1, sub: 2 }); mid(M, () => cord(M, [[.385, 1.052, -.05], [.385, 1.05, .06], [.385, 1.052, .17]], .044, C.LE, { seg: 6, fl: 1.2, side: [1, 0, 0] })); thin(M, 0, () => M.tube(P[0], P[n], .009, .009, C.WH, { seg: 3, open: 1 })); });
+  const quiver = (M, B) => M.body(() => M.put([-.1, 1.42, -.27], [-.18, 0, .42], () => { form(M, [[.3, .085, .06], [.285, .096, .07], [.24, .092, .066], [0, .084, .06], [-.3, .068, .048], [-.33, .04, .03]], i => i < 2 ? C.GO : i > 3.6 ? C.LT : C.LE, { seg: 8, lo: [0, 3, 5] }); for (const [x, z, h] of M.low ? [[0, 0, 0]] : [[-.045, .02, .02], [.045, .015, -.01], [0, -.03, .04], [.012, .035, -.02]]) { M.tube([x, .2, z], [x * 1.2, .5 + h, z], .011, .011, C.WO, { seg: 3, open: 1 }); for (const a of M.low ? [0] : [0, 2.1, 4.2]) M.put([x * 1.2, .46 + h, z], [0, a, 0], () => M.box(.026, 0, 0, .05, .15, .008, a ? C.CL : C.PL, { tx: .5 })); } }));
+
+  /* ---------- the horse: chest, belly and haunches in one skin, a bent neck, knees, hooves, mane and tail in locks. No eyes, no mouth ---------- */
   const horse = (M, o = {}) => {
     const c = o.c === undefined ? C.HO : o.c, m = C.MA, sad = o.saddle === undefined ? C.P : o.saddle;
-    /* muscular torso, chest pectorals, and strong croup/haunches */
-    M.on(7)
-     .ball(0, 1.28, -.02, .50, .49, 1.02, c, { seg: 10, ring: 6 })
-     .ball(0, 1.38, .62, .45, .52, .50, c, { seg: 9, ring: 5 })
-     .ball(0, 1.38, -.68, .50, .52, .50, c, { seg: 9, ring: 5 });
-    for (const s of [-1, 1]) M.ball(.24 * s, 1.30, .74, .22, .28, .28, c, { seg: 6, ring: 4 }).ball(.28 * s, 1.32, -.66, .24, .34, .34, c, { seg: 6, ring: 4 });
-    /* legs with sculpted upper muscles, knees, fetlocks & hooves */
-    [[8, .25, .66], [9, -.25, .66], [10, .27, -.72], [11, -.27, -.72]].forEach(([b, x, z]) => {
-      M.on(b, [x, 1.12, z])
-       .tube([x, 1.22, z], [x, .60, z + .02], .20, .115, c, { seg: 6 })
-       .ball(x, .60, z + .02, .125, .11, .125, c, { seg: 5, ring: 3 })
-       .tube([x, .60, z + .02], [x, .20, z], .11, .092, o.sock ? C.WH : c, { seg: 6 })
-       .tube([x, .20, z + .01], [x, 0, z + .04], .12, .155, C.IN, { seg: 6 });
-    });
-    /* arched muscular neck, smooth head (no face), ears, layered mane, and bridle */
-    M.on(12, [0, 1.5, .72])
-     .tube([0, 1.34, .70], [0, 2.28, 1.20], .38, .22, c, { seg: 8 })
-     .put([0, 2.30, 1.26], [2.0, 0, 0], () => {
-       M.tube([0, -.24, 0], [0, .72, .02], .27, .17, c, { seg: 8 })
-        .ball(0, .74, .02, .18, .14, .16, o.sock ? C.WH : c, { seg: 6, ring: 4 });
-       /* bridle: browband, noseband, cheekpieces, bit rings */
-       M.tube([0, .48, .02], [0, .56, .02], .21, .20, C.LE, { seg: 8, open: 1 })
-        .tube([0, -.12, .02], [0, -.04, .02], .28, .27, C.LE, { seg: 8, open: 1 });
-       for (const s of [-1, 1]) {
-         M.tube([.22 * s, -.06, .06], [.18 * s, .52, .06], .032, .032, C.LE, { seg: 4 });
-         rivet(M, .20 * s, .52, .04, .055, C.GO);
-       }
-     });
-    /* reins running back toward saddle pommel */
-    for (const s of [-1, 1]) M.tube([.18 * s, 2.02, 1.72], [.28 * s, 1.92, .45], .028, .028, C.LE, { seg: 4 });
-    for (const s of [-1, 1]) M.tube([.13 * s, 2.46, 1.10], [.17 * s, 2.84, 1.04], .085, .015, c, { seg: 5 });
-    /* layered flowing mane locks & forelock */
-    for (let i = 0; i < 5; i++) M.tube([0, 1.62 + i * .19, .68 + i * .11], [.04 * (i % 2 ? 1 : -1), 1.80 + i * .20, .38 + i * .12], .17, .035, m, { seg: 5, fl: .6 });
-    M.tube([0, 2.54, 1.14], [0, 2.38, 1.58], .13, .025, m, { seg: 5, fl: .6 });
-    /* full flowing multi-strand tail */
-    M.on(13, [0, 1.55, -1.08])
-     .tube([0, 1.58, -1.05], [0, 1.22, -1.44], .13, .21, m, { seg: 6 })
-     .tube([0, 1.22, -1.44], [0, .52, -1.52], .21, .03, m, { seg: 6 })
-     .tube([.08, 1.20, -1.42], [.14, .68, -1.54], .10, .02, m, { seg: 5 });
-    /* saddle with raised pommel & cantle, girth, stirrups, and geometric-bordered blanket */
-    M.on(7)
-     .box(0, 1.72, -.08, .92, .14, .98, sad)
-     .box(0, 1.84, -.08, .72, .16, .66, C.LE)
-     .box(0, 1.96, .22, .56, .20, .14, C.LE, { tx: .75 })
-     .box(0, 1.98, -.38, .60, .24, .15, C.LE, { tx: .82 })
-     .tube([0, 1.00, .50], [0, 1.64, .34], .54, .51, C.LE, { seg: 10, fl: .16, open: 1 })
-     .tube([0, 1.26, -.06], [0, 1.38, -.06], .53, .53, C.LE, { seg: 10, open: 1 });
-    for (const s of [-1, 1]) {
-      /* side blanket panels with gold edge & geometric diamond border */
-      M.box(.51 * s, 1.46, -.08, .08, .54, .96, sad, { rot: [0, 0, .08 * s] })
-       .box(.54 * s, 1.20, -.08, .07, .09, 1.00, C.GO, { rot: [0, 0, .08 * s] });
-      for (const z of [-.34, -.08, .18]) M.put([.555 * s, 1.36, z], [0, 1.5708, .7854], () => M.box(0, 0, 0, .14, .14, .04, C.CL));
-      /* stirrup strap & iron stirrup */
-      M.tube([.44 * s, 1.76, .02], [.54 * s, 1.06, .08], .032, .032, C.LE, { seg: 4 })
-       .box(.56 * s, 1.00, .08, .08, .14, .16, C.ST);
-    }
+    M.on(7); form(M, [[-1.16, .04, .07, 0, 1.52], [-1.12, .2, .24, 0, 1.45], [-.98, .345, .36, 0, 1.42], [-.76, .43, .45, 0, 1.4], [-.48, .41, .43, 0, 1.4], [-.15, .43, .45, 0, 1.33], [.2, .435, .47, 0, 1.31], [.5, .41, .47, 0, 1.35], [.76, .37, .44, 0, 1.4], [.95, .26, .33, 0, 1.44], [1.06, .1, .15, 0, 1.47], [1.08, .02, .04, 0, 1.47]], c, { ax: 'z', seg: 10, lo: [0, 2, 3, 6, 8, 10, 11], sh: (i, u) => (u > .36 && u < .64 ? -.45 : 0) + (i > 3.6 && i < 5 ? -.2 : 0) + (i > 7 && i < 8.4 ? .15 : 0) });
+    mid(M, () => { for (const s of [-1, 1]) M.ball(.2 * s, 1.36, .84, .17, .25, .22, c, { seg: 7, ring: 5 }); });
+    [[8, .23, .66, 1], [9, -.23, .66, 1], [10, .25, -.72, 0], [11, -.25, -.72, 0]].forEach(([b, x, z, f]) => { M.on(b, [x, 1.12, z]); const sk = y => o.sock && y < .46 ? C.WH : c; // front: forearm, knee, cannon. Behind: thigh, hock set back
+      form(M, f ? [[1.4, .13, .17, x, z], [1.2, .16, .2, x, z], [.98, .125, .155, x, z], [.78, .088, .105, x, z + .01], [.65, .08, .092, x, z + .015], [.58, .084, .098, x, z + .02], [.5, .06, .07, x, z + .012], [.32, .05, .06, x, z + .006], [.2, .066, .078, x, z + .01], [.14, .058, .066, x, z + .02], [.12, .07, .08, x, z + .03]] : [[1.42, .15, .24, x, z], [1.2, .17, .26, x, z + .02], [.98, .135, .19, x, z], [.8, .09, .12, x, z - .05], [.68, .078, .1, x, z - .09], [.6, .074, .092, x, z - .085], [.5, .058, .07, x, z - .07], [.32, .052, .06, x, z - .035], [.2, .068, .08, x, z - .005], [.14, .06, .068, x, z + .005], [.12, .072, .082, x, z + .012]], i => sk(i > 5.6 ? .3 : 1), { seg: 8, lo: [0, 1, 3, 5, 7, 10] });
+      form(M, [[.125, .072, .084, x, z + (f ? .03 : .012)], [.02, .1, .125, x, z + (f ? .045 : .03)], [0, .1, .125, x, z + (f ? .045 : .03)]], C.IN, { seg: 8, cap: 3, hard: 1 }); });
+    M.on(12, [0, 1.5, .72]); cord(M, [[0, 1.36, .6], [0, 1.62, .86], [0, 1.94, 1.08], [0, 2.2, 1.18], [0, 2.38, 1.2]], [.235, .2, .152, .128, .1], c, { seg: 9, fl: 1.62, side: [1, 0, 0], sh: (i, u) => u > .55 && u < .95 ? -.2 : .05 });
+    cord(M, [[0, 2.42, 1.08], [0, 2.38, 1.2], [0, 2.29, 1.4], [0, 2.17, 1.6], [0, 2.06, 1.79], [0, 1.99, 1.92], [0, 1.96, 1.965]], [.06, .125, .142, .108, .088, .084, .04], i => o.sock && i > 4.2 ? C.WH : c, { seg: 9, fl: 1.22, side: [1, 0, 0], keep: !M.low, sh: (i, u) => u > .5 && i > .5 && i < 3 ? -.25 : 0 }); mid(M, () => { for (const s of [-1, 1]) M.ball(.075 * s, 2.23, 1.36, .07, .13, .13, c, { seg: 7, ring: 5 }); });
+    for (const s of [-1, 1]) M.put([.075 * s, 2.47, 1.13], [-.25, 0, -.2 * s], () => { cord(M, [[0, -.04, 0], [0, .07, 0], [.006 * s, .2, .01]], [.04, .05, .005], c, { seg: 5, fl: .55, side: [1, 0, 0] }); });
+    /* bridle, bit rings and reins */
+    for (const [a, b, r] of [[[0, 2.12, 1.68], [0, 2.09, 1.735], .108], [[0, 2.33, 1.28], [0, 2.3, 1.33], .148]]) mid(M, () => M.tube(a, b, r, r * .96, C.LE, { seg: 8, open: 1, fl: 1.24 })); for (const s of [-1, 1]) { mid(M, () => { M.tube([.12 * s, 2.36, 1.26], [.106 * s, 2.13, 1.7], .016, .016, C.LE, { seg: 4 }); M.ball(.11 * s, 2.11, 1.71, .03, .03, .03, C.GO, { seg: 6, ring: 4 }); }); cord(M, [[.112 * s, 2.1, 1.7], [.17 * s, 1.92, 1.2], [.2 * s, 1.96, .42]], .016, C.LE, { seg: 4, open: 1 }); }
+    /* mane: locks that fall to one side, a forelock */
+    const K = M.hi ? 14 : M.low ? 4 : 7, crest = t => [0, 1.66 + t * .8, .62 + t * .5 - Math.pow(1 - t, 2) * .08]; for (let i = 0; i < K; i++) { const t = (i + .3) / K, p = crest(t), w = .95 / K, g = Math.sin(i * 2.7) * .04; cord(M, [[0, p[1] + .02, p[2] - .02], [.1, p[1] + .05, p[2] - .07], [.19 + g * .3, p[1] - .09, p[2] - .09 + g], [.2, p[1] - .3 - g, p[2] - .05 + g]], [w * .45 + .03, w * .6 + .035, w * .5 + .03, .006], m, { seg: 5, fl: .5, side: [0, .5, 1], keep: !M.low, sh: (q, u) => Math.sin(u * 13 + i) * .4 }); }
+    cord(M, [[0, 2.48, 1.12], [.01, 2.5, 1.25], [.02, 2.4, 1.38], [.03, 2.28, 1.45]], [.05, .055, .04, .005], m, { seg: 5, fl: .5 });
+    M.on(13, [0, 1.55, -1.08]); for (const [x, l, r] of M.hi ? [[0, 1, 1], [.07, .9, .7], [-.07, .86, .7], [.03, .74, .6], [-.04, .68, .6]] : [[0, 1, 1.25]]) cord(M, [[x * .3, 1.56, -1.08], [x * .7, 1.6, -1.24], [x, 1.42, -1.42], [x * 1.4, 1.42 - .42 * l, -1.5], [x * 1.3, 1.42 - .8 * l, -1.47], [x, 1.42 - 1.06 * l, -1.42]], [.05 * r, .075 * r, .105 * r, .11 * r, .07 * r, .006], m, { seg: 6, fl: .8, sh: (i, u) => Math.sin(u * 19 + i * 2) * .4 });
+    /* blanket with a border, saddle with a high front and back, girth, breast strap, stirrups */
+    M.on(7); const bl = (u, v) => { const a = (u - .5) * 3.5, r = 1 + .02 * Math.cos(v * 20); return [Math.sin(a) * .462 * r, 1.36 + Math.cos(a) * .47 * r - (Math.abs(a) > 1.4 ? (Math.abs(a) - 1.4) * .5 : 0), -.52 + v * .96]; };
+    drape(M, [0, .06, .2, .35, .5, .65, .8, .94, 1], [0, .07, .5, .93, 1], bl, (u, v) => u < .06 || u > .94 || v < .07 || v > .93 ? C.GO : sad, { th: .03, in: C.PD, out: [0, 1, 0], sh: (u, v) => u < .15 || u > .85 ? .1 : -.1 }); mid(M, () => { for (const s of [0, 1]) for (let i = 0; i < 5; i++) { const p = bl(s ? .985 : .015, .1 + i * .2); M.tube([p[0], p[1], p[2]], [p[0], p[1] - .1, p[2]], .012, .024, C.GO, { seg: 4 }); } });
+    form(M, [[-.46, .1, .05, 0, 1.96], [-.42, .24, .14, 0, 1.93], [-.32, .23, .07, 0, 1.87], [-.1, .19, .045, 0, 1.86], [.12, .18, .055, 0, 1.87], [.24, .15, .12, 0, 1.92], [.29, .05, .06, 0, 1.97]], C.LE, { ax: 'z', seg: 9, lo: [0, 1, 3, 5, 6], sh: i => i > .5 && i < 1.6 || i > 4.4 ? .4 : -.1 });
+    mid(M, () => { M.tube([0, 1.33, .02], [0, 1.33, .1], .47, .47, C.LE, { seg: 12, open: 1, fl: 1.03 }); cord(M, [[-.43, 1.52, .36], [-.36, 1.42, .82], [0, 1.36, 1.09], [.36, 1.42, .82], [.43, 1.52, .36]], .026, C.LE, { seg: 4, fl: .5, open: 1, side: [0, 1, 0] }); M.ball(0, 1.36, 1.11, .045, .045, .03, C.GO, { seg: 7, ring: 4 }); }); for (const s of [-1, 1]) M.tube([.46 * s, 1.62, .04], [.535 * s, 1.1, .1], .015, .015, C.LE, { seg: 4 }).box(.55 * s, 1.0, .1, .09, .025, .15, C.ST);
   };
-
-  /* draped armoured horse caparison with geometric border & smooth steel chamfron */
+  /* a horse in cloth down to the knees, with a plate on its forehead */
   const caparison = (M, col = C.P) => {
-    M.on(7)
-     .tube([0, .62, -.02], [0, 1.62, -.02], .64, .52, col, { seg: 12, fl: 2.12, open: 1 })
-     .tube([0, .55, -.02], [0, .72, -.02], .67, .66, C.GO, { seg: 12, fl: 2.1, open: 1 })
-     .ball(0, 1.62, -.02, .52, .20, 1.10, col, { seg: 12, ring: 3, a1: .5 });
-    for (const s of [-1, 1]) for (const z of [-.65, -.05, .55]) M.put([.62 * s, .86, z], [0, 1.5708, .7854], () => M.box(0, 0, 0, .20, .20, .05, C.CL));
-    M.on(12, [0, 1.5, .72])
-     .tube([0, 1.50, .82], [0, 2.26, 1.16], .42, .28, col, { seg: 8 })
-     .put([0, 2.30, 1.26], [2.0, 0, 0], () => {
-       M.box(0, .14, -.20, .33, .68, .12, C.ST, { tx: .75 })
-        .box(0, .14, -.24, .08, .58, .06, C.GO);
-     });
+    const f = (y, a) => y < 1.5 ? (1.5 - y) * .085 * Math.cos(a * (M.hi ? 13 : 7) + y) : 0; M.on(7);
+    form(M, [[1.86, .12, .7, 0, -.05], [1.82, .3, .98, 0, -.04], [1.66, .45, 1.13, 0, -.03], [1.4, .52, 1.2, 0, -.02], [1.0, .565, 1.27], [.74, .59, 1.31], [.66, .6, 1.325], [.645, .56, 1.28]], i => i > 6 ? C.IN : i > 5 ? C.GO : col, { seg: 14, min: 10, lo: [0, 1, 2, 4, 5, 6], fold: f, deep: 12, warp: (p, a, i) => { const q = Math.pow(Math.pow(Math.abs(Math.sin(a)), 3.4) + Math.pow(Math.abs(Math.cos(a)), 3.4), -1 / 3.4); return [p[0] * q, p[1] + (i > 5.4 && !M.low ? Math.abs(Math.sin(a * 7)) * .05 : 0), (p[2] + .02) * (.94 + .06 * q) - .02]; } });
+    mid(M, () => { for (const s of [-1, 1]) for (const z of [-.62, 0, .62]) M.put([.585 * s, 1.02, z], [0, 1.5708, .7854], () => M.box(0, 0, 0, .16, .16, .03, C.CL).box(0, 0, .02 * s, .09, .09, .03, C.GO)); });
+    M.on(12, [0, 1.5, .72]); cord(M, [[0, 1.4, .56], [0, 1.64, .86], [0, 1.95, 1.09], [0, 2.22, 1.19], [0, 2.36, 1.2]], [.27, .235, .185, .158, .13], (i, u) => i > 3.4 ? C.GO : col, { seg: 9, fl: 1.62, side: [1, 0, 0], open: 1 }); cord(M, [[0, 2.5, 1.2], [0, 2.43, 1.4], [0, 2.3, 1.6], [0, 2.18, 1.78]], [.07, .1, .075, .05], C.ST, { seg: 7, fl: .55, side: [1, 0, 0] }); mid(M, () => M.ball(0, 2.46, 1.42, .03, .03, .03, C.GO, { seg: 6, ring: 4 }));
   };
 
   let red = false; // the red side wears helmets where blue wears a turban: its men are only the other team
-  const mk = (id, act, fn) => { for (const k of ['leon', 'kaze', 'surgeon', 'camel', 'water'].includes(id) ? [0, 1] : [0]) { red = !!k; const M = new Mesh(); fn(M); let L = null; if (M.n > 150 && id !== 'solo' && id !== 'dragon') { L = new Mesh(); L.low = 1; fn(L); } R.model(id + (k ? '_r' : ''), M, ACT[act] === undefined ? act : ACT[act], L); } red = false; };
+  const mk = (id, act, fn) => { for (const k of ['leon', 'kaze', 'surgeon', 'camel', 'water'].includes(id) ? [0, 1] : [0]) { red = !!k; const M = new Mesh(); fn(M); const big = M.n > 150 && id !== 'solo' && id !== 'dragon'; let L = null; if (big) { L = new Mesh(); L.low = 1; fn(L); } R.model(id + (k ? '_r' : ''), M, ACT[act] === undefined ? act : ACT[act], L, big && (() => { red = !!k; const H = new Mesh(); H.hi = 1; fn(H); red = false; return H; })); } red = false; };
+
+  /* a long robe down to the shins, and a strip of cloth that hangs from the belt in front */
+  const robe = (M, col, hem, y1 = .27, w = 1) => M.body(() => form(M, [[1.13, .244, .185], [.95, .292 * w, .236 * w], [.7, .336 * w, .288 * w], [.5, .36 * w, .316 * w], [y1 + .07, .384 * w, .342 * w], [y1, .39 * w, .35 * w], [y1 - .004, .35 * w, .31 * w]], i => i > 5 ? C.IN : i > 4 ? hem : col, { seg: 13, lo: [0, 2, 4, 5, 6], fold: (y, a) => (1.13 - y) * .1 * Math.cos(a * (M.hi ? 8 : 6) + y * 1.2) }));
+  const loin = (M, col, hem, w = .2, y1 = .62, z = .215) => M.body(() => drape(M, [0, .12, .5, .88, 1], [0, .4, .88, 1], (u, v) => [(u - .5) * w * (1 + v * .15), 1.12 - v * (1.12 - y1), z + v * .125 + Math.cos(u * 9 + 1) * .008 * v], (u, v) => v > .88 || u < .12 || u > .88 ? hem : col, { th: .016, in: C.PD }));
 
   /* ---------- infantry ---------- */
-  mk('levy', 'thrust', M => { // conical straw hat, loose tunic, pitchfork
-    const B = person(M, { t: C.CL, sl: C.CL, leg: C.LE, arms: 'pole', belt: C.P, buckle: C.SD });
-    under(M, C.HA);
-    M.on(5, [0, 1.24, 0])
-     .tube([0, 1.98, 0], [0, 2.06, 0], .94, .84, C.SW, { seg: 12 })
-     .tube([0, 2.04, 0], [0, 2.48, 0], .52, .18, C.SW, { seg: 10 })
-     .tube([0, 2.04, 0], [0, 2.16, 0], .535, .49, C.P, { seg: 10, open: 1 });
-    M.on(0).tube([0, 1.16, 0], [0, 1.32, 0], .38, .31, C.P, { seg: 8 });
-    M.on(3, [-.58, .9, .34])
-     .tube([-.58, -.1, .34], [-.58, 2.2, .34], .05, .05, C.WO, { seg: 5 })
-     .tube([-.58, 2.05, .34], [-.58, 2.20, .34], .07, .07, C.SD, { seg: 5, open: 1 })
-     .box(-.58, 2.22, .34, .48, .075, .075, C.SD);
-    for (const x of [-.21, 0, .21]) M.tube([-.58 + x, 2.22, .34], [-.58 + x, 2.70, .34], .035, .012, C.ST, { seg: 4 });
+  mk('levy', 'thrust', M => { // a farmer: wide straw hat, linen smock, neckerchief, hay fork
+    const B = person(M, { t: C.CL, sl: C.CL, leg: C.TR, arms: 'pole', belt: C.P, buckle: C.PD, hem: C.P, nostrap: 1 }); under(M, C.HA);
+    M.head(() => { form(M, hat([[2.52, .03], [2.505, .085], [2.43, .135], [2.33, .188], [2.285, .214], [2.25, .3], [2.195, .42], [2.186, .425], [2.215, .3], [2.24, .19]]), i => i > 7 ? C.TR : C.SW, { seg: 14, lo: [0, 1, 4, 7, 9], warp: (p, a, i) => i > 4.5 && i < 8.5 ? [p[0], p[1] + Math.sin(a * 2 + .6) * .022, p[2]] : p, sh: (i, u) => (i > 7 ? -.6 : 0) + (M.hi ? Math.sin(i * 9) * .22 : 0) }); form(M, hat([[2.36, .186], [2.285, .222]]), C.P, { seg: 12 }); });
+    M.body(() => form(M, [[1.94, .165, .165], [1.88, .215, .195], [1.8, .29, .23], [1.72, .3, .245]], C.P, { seg: 10, fold: (y, a) => .04 * Math.cos(a * 5 + y * 30), warp: (p, a, i) => [p[0], p[1] - Math.pow(Math.max(0, Math.cos(a)), 5) * .16 * i / 3, p[2]] }));
+    pole(M, 3, -.58, .34, -.1, 2.14, { len: 0 }); M.tube([-.58, 2.0, .34], [-.58, 2.2, .34], .05, .046, C.SD, { seg: 6 }); for (const x of [-1, 0, 1]) cord(M, [[-.58, 2.16, .34], [-.58 + x * .13, 2.26, .345], [-.58 + x * .16, 2.45, .36], [-.58 + x * .15, 2.74, .33]], [.034, .03, .024, .004], x ? C.SD : C.ST, { seg: 5 });
   });
 
-  mk('sword', 'slash', M => {
-    const B = person(M, { plate: C.SD, pads: C.SD, gl: C.LE });
-    under(M, C.HA); nasal(M, B); round(M, B); sword(M, B);
-    M.on(0).tube([0, 1.14, 0], [0, 1.30, 0], .38, .31, C.SD, { seg: 8 });
+  mk('sword', 'slash', M => { // mail, a coat in the colour of the army, round shield
+    const B = person(M, { plate: C.SD, sl: C.SD, gl: C.LE, boot: C.LE, sheath: 1 }); nasal(M, B); round(M, B, .47); sword(M, B);
   });
 
-  mk('spear', 'thrust', M => {
-    const B = person(M, { plate: C.SD, arms: 'pole', gl: C.LE, sl: C.CL });
-    under(M, C.HA); kettle(M, B);
-    M.on(4, [.4, 1.1, 0])
-     .tube([.44, .9, .38], [.44, .9, .48], .38, .38, C.ST, { seg: 12 })
-     .tube([.44, .9, .43], [.44, .9, .50], .32, .30, C.P, { seg: 12 })
-     .ball(.44, .9, .52, .12, .12, .085, C.GO, { seg: 6, ring: 4 });
-    diamond(M, .44, .9, .51, .28, .28, C.CL, .035);
-    M.on(3, [-.58, .9, .34])
-     .tube([-.58, -.4, .34], [-.58, 2.95, .34], .05, .045, C.WO, { seg: 5 })
-     .tube([-.58, 2.90, .34], [-.58, 3.48, .34], .135, .01, C.ST, { seg: 4, fl: .45 })
-     .tube([-.58, 2.70, .34], [-.58, 2.88, .34], .11, .07, C.P, { seg: 6 });
+  mk('spear', 'thrust', M => { // iron hat, padded coat, small shield, long spear
+    const B = person(M, { arms: 'pole', gl: C.LE, sl: C.CL }); kettle(M, B);
+    M.body(() => form(M, [[1.8, .24, .165], [1.72, .325, .197], [1.62, .34, .22], [1.45, .312, .218], [1.32, .275, .2], [1.25, .262, .19]], C.P, { seg: 13, k: 2.6, lo: [0, 2, 5], fold: (y, a) => .028 * Math.cos(a * (M.hi ? 13 : 6.5)), deep: 16 })); mid(M, () => M.body(() => { for (const s of [-1, 1]) cord(M, [[.24 * s, 1.75, -.13], [.255 * s, 1.81, .02], [.2 * s, 1.68, .2]], .035, C.LE, { seg: 4, fl: .4, side: [1, 0, 0], open: 1 }); }));
+    disc(M, B, .44, .9, .4, .37); pole(M, 3, -.58, .34, -.4, 2.86, { tassel: 1, len: .62, w: .17 });
   });
 
-  mk('shield', 'slash', M => {
-    const B = person(M, { plate: C.SD, pads: C.ST, gl: C.SD, sl: C.SD, leg: C.SD, sdy: .14 });
-    under(M, C.HA);
-    M.on(5, [0, 1.24, 0])
-     .ball(0, 1.80, -.02, .62, .58, .61, C.SD, { seg: 10, ring: 5, a1: .55 })
-     .tube([0, 1.78, -.02], [0, 1.90, -.02], .65, .63, C.ST, { seg: 12, open: 1 })
-     .box(0, 1.94, .57, .82, .12, .14, C.ST)
-     .box(0, 2.38, -.06, .20, .36, 1.02, C.P, { tz: .6 });
-    for (const a of [-.7, .7, 2.4, -2.4]) rivet(M, Math.sin(a) * .64, 1.85, Math.cos(a) * .62 - .02, .035, C.GO);
-    neckGuard(M, C.SD, 1.44, 1.78, .61);
-    /* heavy curved tower shield with raised steel frame, rivets, geometric diamond & central boss */
-    M.on(4, [.4, 1.1, 0])
-     .sheet(5, 2, (u, v) => [.16 + (u - .5) * 1.16, .10 + v * 1.58, .66 - (u - .5) ** 2 * 1.1], C.P, .10, C.WO)
-     .box(-.14, .90, .70, .12, 1.52, .06, C.CL).box(.46, .90, .70, .12, 1.52, .06, C.CL)
-     .box(.16, 1.70, .60, 1.20, .11, .16, C.ST).box(.16, .10, .60, 1.20, .11, .16, C.ST);
-    diamond(M, .16, .98, .74, .46, .46, C.CL);
-    diamond(M, .16, .98, .755, .26, .26, C.PD);
-    M.ball(.16, .98, .78, .17, .17, .105, C.GO, { seg: 7, ring: 4 });
-    for (const x of [-.34, .66]) for (const y of [.26, 1.56]) rivet(M, x, y, .65, .04, C.GO);
-    sword(M, B, .82, .14);
+  mk('shield', 'slash', M => { // the wall: plates in rows, tall curved shield, short sword
+    const B = person(M, { plate: C.ST, trim: C.SD, pads: C.ST, gl: C.SD, sl: C.SD, leg: C.SD, sdy: .14, sheath: 1 }); galea(M, B); tower(M, B, .16, .06, 1.74, .66, 1.16); sword(M, B, .82, .16);
   });
 
-  mk('axe', 'over', M => {
-    /* loose sleeved heavy wool/leather tunic down below knees (no bare skin arms), war beard, fur mantle, giant bearded axe */
-    const B = person(M, { t: C.LE, sl: C.TR, leg: C.PD, belt: C.P, pads: C.SD, arms: 'two', wrap: C.SW });
-    hair(M, C.HA); spikes(M, C.HA, 7, .5, .28, 2.0);
-    M.on(5, [0, 1.24, 0])
-     .tube([0, 1.94, -.01], [0, 2.08, -.02], .61, .61, C.P, { seg: 12 })
-     .box(0, 1.50, .48, .34, .22, .14, C.HA, { tx: 1.5 })
-     .ball(0, 1.36, .36, .26, .20, .18, C.HA, { seg: 7, ring: 4 });
-    M.on(0).ball(0, 1.22, -.02, .54, .22, .45, C.CL, { seg: 9, ring: 4 });
-    M.on(3, [-.4, 1.1, 0]).put([-.44, .78, .42], [.42, 0, .1], () => {
-      M.tube([0, -.62, 0], [0, 1.58, 0], .055, .055, C.WO, { seg: 6 });
-      for (const y of [-.2, .35, .88]) M.tube([0, y, 0], [0, y + .08, 0], .068, .068, C.LE, { seg: 6, open: 1 });
-      M.box(0, 1.30, .30, .075, .74, .52, C.ST)
-       .box(0, 1.30, -.22, .075, .44, .32, C.ST)
-       .box(0, 1.30, .58, .05, .88, .09, C.WH)
-       .box(0, 1.30, .08, .12, .30, .18, C.SD)
-       .tube([0, 1.52, 0], [0, 1.82, 0], .09, .02, C.SD, { seg: 5 });
-    });
+  mk('axe', 'over', M => { // leather over the tunic, a fur on the shoulders, wild hair and beard, a broad axe
+    const B = person(M, { plate: C.LE, trim: C.TR, sl: C.P, leg: C.CK, belt: C.LE, arms: 'two', wrap: C.LE, hem: C.PD }); hair(M, C.HA, { wild: 1 }); beard(M, C.HA);
+    M.head(() => { form(M, hat([[2.265, .206], [2.25, .22], [2.205, .222], [2.19, .208]]), C.P, { seg: 12, hard: 1, lo: [1, 2] }); mid(M, () => { for (const s of [-1, 1]) cord(M, [[0, 2.225, -.235], [.05 * s, 2.13, -.32], [.09 * s, 1.95, -.33]], [.03, .034, .01], C.P, { seg: 4, fl: .3 }); }); });
+    M.body(() => { form(M, [[1.93, .17, .165], [1.88, .25, .215], [1.8, .37, .27], [1.7, .43, .295], [1.6, .42, .285], [1.58, .35, .24]], C.TR, { seg: 14, k: 2.4, lo: [0, 2, 3, 5], fold: (y, a) => .05 * Math.cos(a * 7 + y * 20), warp: (p, a, i) => i > 3 ? [p[0], p[1] - Math.abs(Math.sin(a * 7 + 1)) * .05, p[2]] : p, sh: (i, u) => Math.sin(u * 70 + i * 3) * .3 }); mid(M, () => { for (let i = 0; i < (M.hi ? 22 : 9); i++) { const a = i / (M.hi ? 22 : 9) * TAU + .2, s = Math.sin(a), c = Math.cos(a); cord(M, [[s * .34, 1.77, c * .24], [s * .43, 1.7, c * .3], [s * .47, 1.57 - (i % 3) * .03, c * .32]], [.06, .055, .006], i % 3 ? C.TR : C.BO, { seg: 4, fl: .6 }); } }); });
+    M.on(3, [-.4, 1.1, 0]).put([-.44, .78, .42], [.42, 0, .1], () => { cord(M, [[0, -.66, -.02], [0, -.2, .012], [0, .5, 0], [0, 1.1, -.012], [0, 1.6, 0]], [.044, .036, .034, .034, .036], C.WO, { seg: 6 }); mid(M, () => { for (const y of [-.1, .02, .14, .62, .74]) M.tube([0, y, 0], [0, y + .06, 0], .046, .046, C.LE, { seg: 6, open: 1 }); });
+      M.box(0, 1.37, .01, .1, .28, .14, C.SD, { tx: .8 }); cut(M, [[1.5, .05], [1.54, .24], [1.72, .5, 1], [1.56, .62, 1], [1.36, .665, 1], [1.14, .62, 1], [.9, .47, 1], [1.05, .32], [1.24, .2], [1.25, .05]], .03, C.ST, { c: [1.36, .34], k: .7 }); cut(M, [[1.46, -.05], [1.45, -.2], [1.4, -.34], [1.33, -.2], [1.28, -.05]], .034, C.SD, { edge: C.ST }); rich(M, () => cord(M, [[.034, 1.42, .1], [.034, 1.5, .3], [.034, 1.36, .42], [.034, 1.24, .32], [.034, 1.34, .22]], .008, C.GO, { seg: 3, sub: 3 })); });
   });
 
-  mk('knight', 'over', M => {
-    const B = person(M, { nohead: 1, plate: C.ST, trim: C.SD, sl: C.ST, gl: C.ST, leg: C.ST, boot: C.SD, pads: C.ST, belt: C.GO, arms: 'two', goldTrim: 1 });
-    greathelm(M, B, C.P);
-    M.on(0); diamond(M, 0, 1.00, .42, .26, .26, C.CL, .08);
-    for (const s of [-1, 1]) M.on(s < 0 ? 1 : 2, [.2 * s, .62, 0]).ball(.2 * s, .42, .16, .16, .14, .11, C.ST, { seg: 6, ring: 4 });
-    cape(M, B, C.P, .92, .72, 1);
-    sword(M, B, 1.78, .21, 1);
+  mk('knight', 'over', M => { // plates from head to foot, closed helmet, long sword for two hands
+    const B = person(M, { nohead: 1, plate: C.ST, trim: C.GO, sl: C.ST, gl: C.ST, wrap: C.ST, leg: C.ST, boot: C.SD, pads: C.ST, belt: C.LE, arms: 'two', goldTrim: 1 }); greathelm(M, B, C.P); loin(M, C.P, C.GO, .2, .54, .235); cape(M, B, C.P, .92, .72, 1); sword(M, B, 1.78, .19, 1);
   });
 
-  mk('archer', 'bow', M => {
-    const B = person(M, { arms: 'aim', sl: C.CL, leg: C.LE, wrap: C.LE });
-    under(M, C.HA);
-    M.on(5, [0, 1.24, 0])
-     .ball(0, 1.80, -.07, .65, .60, .62, C.P, { seg: 10, ring: 5, a1: .52, rot: [-.42, 0, 0] })
-     .ball(0, 1.60, -.16, .60, .50, .50, C.P, { seg: 9, ring: 5, a0: .3, a1: .85, rot: [-1.1, 0, 0] })
-     .tube([0, 2.12, -.42], [0, 2.02, -1.00], .30, .03, C.P, { seg: 7 });
-    M.on(0).ball(0, 1.22, 0, .48, .17, .43, C.PD, { seg: 9, ring: 4 });
-    quiver(M, B); bow(M, B);
+  mk('archer', 'bow', M => { // hood with a cape over the shoulders, quiver on the back
+    const B = person(M, { arms: 'aim', sl: C.CL, leg: C.CK, wrap: C.LE, hem: C.PD }); hood(M, B, C.P, C.IN, { hem: C.PD }); quiver(M, B); bow(M, B);
   });
 
-  mk('crossbow', 'xbow', M => {
-    const B = person(M, { arms: 'aim', t: C.LE, sl: C.P, gl: C.LE, leg: C.PD, belt: C.P, plate: C.LE });
-    under(M, C.HA); kettle(M, B, C.SD, C.LE);
-    M.on(0).ball(0, 1.22, 0, .47, .18, .42, C.P, { seg: 9, ring: 4 })
-     .put([.3, .7, -.42], [0, 0, -.3], () => {
-       M.box(0, 0, 0, .30, .42, .20, C.WO).box(0, .16, 0, .32, .06, .22, C.LE);
-       for (const x of [-.08, .04]) M.tube([x, .18, 0], [x, .36, 0], .03, .03, C.CL, { seg: 4 });
-     });
-    M.on(3, [-.4, 1.1, 0])
-     .box(-.26, .50, .10, .15, 1.16, .20, C.WO)
-     .box(-.26, .02, .10, .22, .20, .25, C.SD);
-    for (const s of [-1, 1]) M.tube([-.26, .04, .10], [-.26 + s * .42, .10, .10], .06, .05, C.ST, { seg: 5 }).tube([-.26 + s * .42, .10, .10], [-.26 + s * .74, .30, .10], .05, .03, C.ST, { seg: 5 });
-    const q = M.ink; M.ink = 0; for (const s of [-1, 1]) M.tube([-.26 + s * .74, .30, .12], [-.26, .42, .14], .015, .015, C.WH, { seg: 3 }); M.ink = q;
-    M.tube([-.26, .50, .23], [-.26, -.12, .23], .026, .012, C.GO, { seg: 4 });
+  mk('crossbow', 'xbow', M => { // iron hat, leather jerkin, a crossbow with a steel bow
+    const B = person(M, { arms: 'aim', sl: C.P, gl: C.LE, leg: C.CK, plate: C.LE, trim: C.P }); kettle(M, B, C.SD, C.PS, C.P);
+    M.body(() => M.put([.2, 1.02, -.2], [.1, 0, -.22], () => { form(M, [[.16, .085, .055], [.14, .095, .062], [-.14, .085, .055], [-.17, .05, .03]], C.LE, { seg: 8 }); mid(M, () => { for (const x of [-.05, 0, .05]) M.tube([x, .1, 0], [x, .25, 0], .012, .012, C.WO, { seg: 3 }).box(x, .24, 0, .008, .07, .05, C.CL); }); }));
+    M.on(3, [-.4, 1.1, 0]); const x = -.26; form(M, [[1.1, .034, .075, x, .115], [1.06, .042, .095, x, .115], [.86, .036, .07, x, .105], [.66, .034, .052, x, .1], [.3, .04, .056, x, .1], [.0, .042, .058, x, .1], [-.1, .034, .05, x, .1]], C.WO, { seg: 7, cap: 1, lo: [0, 2, 4, 6] });
+    cord(M, [[x - .56, .24, .12], [x - .4, .1, .12], [x - .2, .015, .12], [x, -.015, .12], [x + .2, .015, .12], [x + .4, .1, .12], [x + .56, .24, .12]], [.014, .024, .032, .036, .032, .024, .014], C.ST, { seg: 6, fl: 1.4, keep: 1, side: [0, 1, 0] }); M.box(x, .0, .115, .11, .09, .13, C.SD);
+    thin(M, 0, () => { for (const s of [-1, 1]) M.tube([x + s * .55, .235, .14], [x, .44, .155], .009, .009, C.WH, { seg: 3, open: 1 }); }); M.tube([x, .46, .165], [x, -.08, .165], .012, .012, C.WO, { seg: 4 }).tube([x, -.08, .165], [x, -.17, .165], .024, .003, C.ST, { seg: 4 }); mid(M, () => { cord(M, [[x - .05, -.1, .1], [x - .055, -.2, .1], [x, -.25, .1], [x + .055, -.2, .1], [x + .05, -.1, .1]], .012, C.SD, { seg: 4 }); cord(M, [[x, .72, .05], [x, .62, -.02], [x, .46, -.03]], [.012, .012, .01], C.SD, { seg: 4 }); });
   });
 
   mk('catapult', 'siege', M => {
@@ -390,11 +352,7 @@ function buildModels(R) {
      .box(0, 2.25, .42, 1.5, .32, .26, C.P);
     diamond(M, 0, 2.25, .56, .28, .28, C.GO, .04);
     for (const s of [-1, 1]) for (const z of [1.15, -1.35]) {
-      M.on(21, [1.05 * s, .58, z])
-       .tube([.95 * s, .58, z], [1.17 * s, .58, z], .58, .58, C.WO, { seg: 10 })
-       .tube([.94 * s, .58, z], [1.19 * s, .58, z], .60, .60, C.SD, { seg: 10, open: 1 })
-       .tube([.94 * s, .58, z], [1.21 * s, .58, z], .20, .18, C.SD, { seg: 7 });
-      for (const a of [0, 1.05, 2.1]) M.box(1.18 * s, .58, z, .05, 1.0, .13, C.TR, { rot: [a, 0, 0] });
+      M.on(21, [1.05 * s, .58, z]); wheel(M, [1.06 * s, .58, z], .58, 1.5708 * s);
     }
     M.on(20, [0, 1.0, .15])
      .tube([0, 1.0, .15], [0, 1.5, -2.5], .15, .11, C.WO, { seg: 6 })
@@ -403,7 +361,7 @@ function buildModels(R) {
     for (const [x, z, y] of [[-1.9, .5, .5], [1.95, -.7, -.6]]) M.put([x, 0, z], [0, y, 0], () => {
       const k = M.on; M.on = (b, p) => { k.call(M, 25, p); M.cat = b; return M; };
       person(M, { t: C.CL, sl: C.CL, belt: C.P, leg: C.LE, nostrap: 1 });
-      under(M, C.HA); M.tube([0, 1.96, -.02], [0, 2.1, -.03], .62, .60, C.P, { seg: 9 });
+      hair(M, C.HA); M.head(() => form(M, hat([[2.265, .206], [2.25, .222], [2.195, .224], [2.18, .208]]), C.P, { seg: 11, lo: [1, 2] }));
       M.on = k; M.hand = null;
     });
   });
@@ -411,181 +369,70 @@ function buildModels(R) {
   /* ---------- cavalry & animals ---------- */
   const rider = (M, o, fn, at = [0, 1.2, -.08]) => M.put(at, [0, 0, 0], () => { const B = person(M, Object.assign({ ride: 1 }, o)); fn(B); }, .94);
 
-  mk('scout', 'slash', M => {
-    horse(M, { sock: 1 });
-    rider(M, { sl: C.CL, leg: C.LE }, B => {
-      under(M, C.HA);
-      M.on(17, [0, 1.24, 0])
-       .ball(0, 1.92, -.03, .62, .42, .60, C.LE, { seg: 10, ring: 4, a1: .52 })
-       .tube([0, 1.88, 0], [0, 1.97, 0], .68, .64, C.P, { seg: 10 })
-       .tube([.45, 2.0, -.1], [.64, 2.78, -.46], .09, .02, C.CL, { seg: 5, fl: .4 });
-      cape(M, B, C.P, .96, .74); sword(M, B, 1.22, .16);
-      M.on(16, [.4, 1.1, 0]).tube([.5, .85, .30], [.54, .85, .40], .36, .36, C.ST, { seg: 10 }).tube([.52, .85, .36], [.55, .85, .42], .30, .28, C.P, { seg: 10 }).ball(.56, .85, .43, .10, .10, .08, C.GO, { seg: 6, ring: 3 });
-    });
-  });
+  mk('scout', 'slash', M => { // light rider: leather cap with a feather, curved sword
+    horse(M, { sock: 1 }); rider(M, { sl: C.CL, leg: C.TR, boot: C.LE, hem: C.PD }, B => { under(M, C.HA);
+      M.head(() => { form(M, hat([[2.47, .012], [2.455, .075], [2.4, .15], [2.31, .204], [2.22, .224], [2.18, .226]]), C.LE, { seg: 12, lo: [0, 2, 3, 5], sh: (i, u) => (Math.floor(u * 6) & 1) * .16 }); form(M, hat([[2.235, .222], [2.23, .238], [2.165, .24], [2.16, .226]]), C.P, { seg: 12, hard: 1, lo: [1, 2] }); cord(M, [[.2, 2.21, .04], [.24, 2.42, -.02], [.25, 2.62, -.14], [.22, 2.74, -.3]], [.014, .04, .046, .004], C.WH, { seg: 5, fl: .25, side: [0, .3, 1] }); });
+      cape(M, B, C.P, .8, .74); sword(M, B, 1.22, .16, 0, { sabre: 1 }); disc(M, B, .5, .85, .32, .34); }); });
 
-  mk('rider', 'slash', M => {
-    horse(M, { sock: 1, saddle: C.PD });
-    rider(M, { sl: C.SD, leg: C.SD, plate: C.ST, pads: C.ST }, B => {
-      under(M, C.HA); nasal(M, B, C.P); cape(M, B, C.P, .96, .74); sword(M, B, 1.32, .16, 1); round(M, B, .42);
-    });
-  });
+  mk('rider', 'slash', M => { // heavier rider: mail, plumed helmet, round shield
+    horse(M, { sock: 1, saddle: C.PD }); rider(M, { sl: C.SD, leg: C.SD, plate: C.SD, pads: C.ST }, B => { nasal(M, B, C.P); cape(M, B, C.P, .8, .74); sword(M, B, 1.32, .17, 1, { sabre: 1 }); round(M, B, .42); }); });
 
-  mk('lancer', 'lance', M => {
-    horse(M); caparison(M);
-    rider(M, { nohead: 1, plate: C.ST, sl: C.ST, gl: C.ST, leg: C.ST, pads: C.ST, belt: C.GO, arms: 'pole', goldTrim: 1 }, B => {
-      greathelm(M, B, C.P);
-      M.on(16, [.4, 1.1, 0])
-       .tube([.52, .95, .34], [.58, .95, .44], .44, .44, C.ST, { seg: 10 })
-       .tube([.55, .95, .39], [.59, .95, .46], .36, .35, C.P, { seg: 10 })
-       .ball(.60, .95, .48, .12, .12, .08, C.GO, { seg: 6, ring: 3 });
-      M.on(15, [-.62, .86, .3])
-       .tube([-.62, -.35, .3], [-.62, 2.2, .3], .10, .07, C.CL, { seg: 6 })
-       .tube([-.62, 2.2, .3], [-.62, 3.55, .3], .07, .045, C.P, { seg: 6 })
-       .tube([-.62, 3.50, .3], [-.62, 4.05, .3], .12, .01, C.ST, { seg: 5 })
-       .tube([-.62, .26, .3], [-.62, .58, .3], .29, .10, C.ST, { seg: 8 })
-       .tube([-.62, .25, .3], [-.62, .32, .3], .30, .29, C.GO, { seg: 8, open: 1 });
-    });
-  });
+  mk('lancer', 'lance', M => { horse(M); caparison(M);
+    rider(M, { nohead: 1, plate: C.ST, trim: C.GO, sl: C.ST, gl: C.ST, wrap: C.ST, leg: C.ST, pads: C.ST, belt: C.LE, arms: 'pole', goldTrim: 1 }, B => { greathelm(M, B, C.P); disc(M, B, .54, .95, .36, .42);
+      M.on(15, [-.62, .86, .3]); cord(M, [[-.62, -.38, .3], [-.62, .1, .3], [-.62, 1.6, .3], [-.62, 3.5, .3]], [.05, .066, .056, .03], (i, u) => i > 2.6 ? C.P : C.CL, { seg: 7, open: 1 }); mid(M, () => { for (let i = 0; i < 7; i++) cord(M, [[-.62, 1.0 + i * .36, .3], [-.62, 1.06 + i * .36, .3]], .06 - i * .0028, C.P, { seg: 7, open: 1 }); });
+      form(M, [[.6, .07, .07, -.62, .3], [.5, .1, .1, -.62, .3], [.36, .2, .2, -.62, .3], [.31, .215, .215, -.62, .3], [.305, .19, .19, -.62, .3]], i => i > 3 ? C.SD : i > 2 ? C.GO : C.ST, { seg: 10, lo: [0, 2, 3, 4] }); M.put([-.62, 3.46, .3], [0, .75, 0], () => { M.tube([0, -.04, 0], [0, .12, 0], .046, .03, C.GO, { seg: 6 }); blade(M, .08, .56, .15, { leaf: .4, taper: .3, tip: .5, th: .024 }); }); }); });
 
-  mk('harcher', 'bow', M => {
-    horse(M, { saddle: C.LE });
-    rider(M, { arms: 'aim', leg: C.LE, belt: C.GO }, B => {
-      under(M, C.HA);
-      M.on(17, [0, 1.24, 0])
-       .tube([0, 1.90, -.02], [0, 2.09, -.02], .72, .68, C.TR, { seg: 10 })
-       .ball(0, 2.05, -.02, .58, .42, .56, C.P, { seg: 10, ring: 4, a1: .52 })
-       .ball(0, 2.48, -.02, .09, .09, .09, C.GO, { seg: 5, ring: 3 });
-      quiver(M, B); bow(M, B, C.LE, .85);
-    });
-  });
+  mk('harcher', 'bow', M => { // a hat with a fur brim, a short bent bow
+    horse(M, { saddle: C.LE }); rider(M, { arms: 'aim', leg: C.TR, boot: C.LE, belt: C.LE, hem: C.GO }, B => { under(M, C.HA);
+      M.head(() => { form(M, hat([[2.6, .012], [2.58, .05], [2.48, .13], [2.36, .19], [2.27, .215]]), C.P, { seg: 10, sh: (i, u) => (Math.floor(u * 5) & 1) * .22 - .1 }); form(M, hat([[2.33, .2], [2.32, .25], [2.27, .275], [2.21, .262], [2.18, .222]]), C.TR, { seg: 13, lo: [0, 2, 4], fold: (y, a) => .035 * Math.sin(a * 11 + y * 30), sh: (i, u) => Math.sin(u * 60) * .3 }); M.ball(0, 2.62, -.008, .032, .032, .032, C.GO, { seg: 6, ring: 4 }); });
+      quiver(M, B); bow(M, B, C.LE, .85); }); });
 
-  mk('elephant', 'stomp', M => {
-    M.on(7).ball(0, 2.45, -.1, 1.35, 1.25, 1.95, C.EL, { seg: 12, ring: 8 });
-    for (const s of [-1, 1]) M.ball(.75 * s, 2.25, .95, .62, .72, .66, C.EL, { seg: 7, ring: 5 }).ball(.76 * s, 2.25, -1.15, .64, .75, .68, C.EL, { seg: 7, ring: 5 });
-    [[8, .78, 1.05], [9, -.78, 1.05], [10, .8, -1.25], [11, -.8, -1.25]].forEach(([b, x, z]) => {
-      M.on(b, [x, 2.1, z]).tube([x, 2.2, z], [x, .05, z], .56, .46, C.EL, { seg: 8 }).tube([x, .22, z], [x, 0, z], .50, .53, C.ED, { seg: 8 });
-      for (const a of [-.5, 0, .5]) M.ball(x + Math.sin(a) * .46, .13, z + Math.cos(a) * .46, .13, .12, .10, C.CL, { seg: 5, ring: 3 });
-    });
-    M.on(13, [0, 2.6, -2]).tube([0, 2.7, -1.9], [0, 1.6, -2.3], .12, .06, C.ED, { seg: 5 }).ball(0, 1.5, -2.32, .13, .20, .13, C.MA, { seg: 5, ring: 4 });
-    /* smooth elephant head (no face) with ornate armoured forehead plate & brass-banded tusks */
-    M.on(12, [0, 2.9, 1.4])
-     .ball(0, 3.15, 2.05, .95, 1.0, .95, C.EL, { seg: 11, ring: 7 })
-     .ball(0, 3.75, 1.9, .62, .50, .60, C.EL, { seg: 8, ring: 5 })
-     .ball(0, 3.55, 2.52, .52, .64, .50, C.P, { seg: 8, ring: 5, a1: .62 })
-     .ball(0, 3.50, 3.02, .17, .17, .10, C.GO, { seg: 6, ring: 4 });
-    for (const s of [-1, 1]) M.tube([.42 * s, 2.70, 2.75], [.62 * s, 2.15, 3.45], .16, .13, C.CL, { seg: 6 }).tube([.62 * s, 2.15, 3.45], [.56 * s, 2.35, 4.18], .13, .02, C.CL, { seg: 6 }).tube([.50 * s, 2.50, 3.0], [.55 * s, 2.34, 3.22], .195, .185, C.GO, { seg: 6 });
-    M.on(23, [.85, 3.3, 1.9]).ball(1.5, 3.1, 1.75, .78, .98, .12, C.EL, { seg: 9, ring: 5 }).ball(1.46, 3.08, 1.82, .55, .72, .10, C.ED, { seg: 7, ring: 4 });
-    M.on(24, [-.85, 3.3, 1.9]).ball(-1.5, 3.1, 1.75, .78, .98, .12, C.EL, { seg: 9, ring: 5 }).ball(-1.46, 3.08, 1.82, .55, .72, .10, C.ED, { seg: 7, ring: 4 });
-    M.on(22, [0, 2.9, 2.8]); let a = [0, 2.95, 2.75], r = .42; for (const [p, q] of [[[0, 2.2, 3.15], .35], [[0, 1.5, 3.2], .28], [[0, .95, 3.3], .22], [[0, .7, 3.62], .16]]) { M.tube(a, p, r, q, C.EL, { seg: 7 }); a = p; r = q; }
-    /* caparison blanket with gold border & geometric panels + howdah tower */
-    M.on(7)
-     .ball(0, 2.62, -.2, 1.42, 1.18, 1.32, C.P, { seg: 12, ring: 5, a1: .5 })
-     .tube([0, 2.48, -.2], [0, 2.68, -.2], 1.48, 1.46, C.GO, { seg: 14, fl: .92, open: 1 })
-     .box(0, 4.35, -.2, 1.72, 1.0, 1.72, C.WO, { tx: 1.12, tz: 1.12 })
-     .box(0, 4.86, -.2, 2.08, .16, 2.08, C.GO)
-     .box(0, 4.35, .74, 1.12, .52, .10, C.P)
-     .box(.94, 4.35, -.2, .10, .52, 1.12, C.P)
-     .box(-.94, 4.35, -.2, .10, .52, 1.12, C.P);
-    diamond(M, 0, 4.35, .81, .34, .34, C.GO, .04);
-    for (const [x, z, y] of [[-.4, .1, .2], [.42, -.4, -.3]]) M.put([x, 4.1, z], [0, y, 0], () => {
-      crew(M, .55);
-      M.tube([-.3, .8, .4], [-.3, 2.95, .5], .05, .04, C.WO, { seg: 5 }).tube([-.3, 2.95, .5], [-.3, 3.30, .54], .10, .01, C.ST, { seg: 4 });
-    }, .92);
+  mk('elephant', 'stomp', M => { const e = C.EL, d = C.ED;
+    M.on(7); form(M, [[-2.12, .06, .1, 0, 2.62], [-2.02, .62, .72, 0, 2.5], [-1.6, 1.08, 1.12, 0, 2.42], [-.9, 1.3, 1.26, 0, 2.42], [-.1, 1.36, 1.24, 0, 2.38], [.7, 1.28, 1.2, 0, 2.46], [1.3, 1.02, 1.08, 0, 2.6], [1.75, .72, .8, 0, 2.74], [1.95, .3, .4, 0, 2.8]], e, { ax: 'z', seg: 13, sh: (i, u) => (u > .34 && u < .66 ? -.4 : 0) + (M.hi ? Math.sin(i * 11 + u * 30) * Math.sin(i * 5 - u * 60) * .12 : 0) });
+    [[8, .74, 1.05, 1], [9, -.74, 1.05, 1], [10, .78, -1.25, 0], [11, -.78, -1.25, 0]].forEach(([b, x, z, f]) => { M.on(b, [x, 2.1, z]); form(M, [[2.7, .4, .5, x, z], [2.2, .52, .6, x, z], [1.6, .47, .52, x, z + (f ? .04 : .06)], [1.1, .4, .42, x, z + (f ? .05 : .02)], [.7, .37, .39, x, z + (f ? .02 : -.05)], [.3, .4, .42, x, z], [.08, .46, .5, x, z + .03], [0, .47, .51, x, z + .03]], e, { seg: 9, fold: M.hi ? (y, a) => .022 * Math.sin(y * 26 + Math.sin(a * 3) * 1.5) : null, sh: i => i > 5.5 ? -.3 : i < 1 ? -.2 : 0 }); for (const a of [-.62, -.2, .2, .62]) M.ball(x + Math.sin(a) * .43, .1, z + .03 + Math.cos(a) * .47, .1, .1, .06, C.CL, { seg: 6, ring: 3 }); });
+    M.on(13, [0, 2.6, -2]); cord(M, [[0, 2.8, -2.0], [0, 2.55, -2.2], [0, 1.9, -2.32], [0, 1.45, -2.3]], [.12, .08, .05, .04], d, { seg: 6 }); cord(M, [[0, 1.5, -2.3], [.02, 1.3, -2.32], [0, 1.02, -2.28]], [.05, .1, .008], C.MA, { seg: 6 });
+    /* the head: high forehead, a plate of cloth and brass on it, tusks with bands. No eyes */
+    M.on(12, [0, 2.9, 1.4]); form(M, [[1.35, .7, .8, 0, 3.05], [1.7, .82, 1.0, 0, 3.2], [2.1, .86, 1.04, 0, 3.24], [2.45, .78, .92, 0, 3.14], [2.75, .58, .66, 0, 2.98], [2.98, .4, .46, 0, 2.84], [3.1, .16, .2, 0, 2.8]], e, { ax: 'z', seg: 12, warp: (p, a) => { const q = Math.cos(a); return q > .3 ? [p[0], p[1] + (1 - Math.abs(Math.sin(a) * 2 - 1)) * (Math.abs(p[0]) > .1 ? .1 : 0), p[2]] : p; }, sh: (i, u) => u > .3 && u < .7 ? -.3 : 0 });
+    form(M, [[2.0, .5, .24, 0, 4.06], [2.35, .5, .2, 0, 3.93], [2.72, .4, .16, 0, 3.58], [2.98, .26, .12, 0, 3.26], [3.1, .12, .05, 0, 3.08]], (i, u) => i > 3 || u > .2 && u < .8 ? C.GO : C.P, { ax: 'z', seg: 9 }); M.ball(0, 3.86, 2.62, .13, .13, .08, C.GO, { seg: 8, ring: 4 });
+    for (const s of [-1, 1]) { cord(M, [[.4 * s, 2.72, 2.72], [.56 * s, 2.4, 3.12], [.62 * s, 2.18, 3.6], [.58 * s, 2.24, 4.0], [.5 * s, 2.46, 4.32]], [.15, .145, .12, .085, .012], C.CL, { seg: 7, sh: i => i > 2.5 ? .4 : -.1 }); cord(M, [[.545 * s, 2.43, 3.08], [.585 * s, 2.32, 3.25]], [.168, .16], C.GO, { seg: 7 }); }
+    for (const s of [1, -1]) { M.on(s > 0 ? 23 : 24, [.85 * s, 3.3, 1.9]); drape(M, 4, 4, (u, v) => { const a = -.5 + u * 1.0, w = Math.sin(Math.min(1, v * 1.06 + .18) * 2.75); return [s * (.72 + u * 1.12 * (.55 + .45 * w)), 4.05 - v * 1.95 + u * .16 * (1 - v) - u * u * .1, 1.95 - u * .55 - Math.sin(u * 3.1) * .16 + Math.sin(v * 7 + u * 3) * .05]; }, e, { th: .07, in: d, out: [0, 0, 1], sh: (u, v, sd) => (u < .2 ? -.3 : 0) + Math.sin(v * 16 + u * 5) * .12 }); }
+    M.on(22, [0, 2.9, 2.8]); cord(M, [[0, 2.98, 2.7], [0, 2.6, 3.05], [0, 2.1, 3.2], [0, 1.5, 3.24], [0, 1.0, 3.32], [0, .72, 3.5], [0, .68, 3.7]], [.42, .38, .32, .26, .21, .18, .14], e, { seg: 9, keep: 1, sub: 4, sh: M.hi ? i => Math.sin(i * 22) * .3 : i => i & 1 ? -.12 : .05 });
+    /* a cloth with a border, and the wooden tower */
+    M.on(7); const bl = (u, v) => { const a = (u - .5) * 3.3; return [Math.sin(a) * 1.44, 2.42 + Math.cos(a) * 1.33, -1.35 + v * 2.25]; }; drape(M, [0, .05, .2, .35, .5, .65, .8, .95, 1], [0, .06, .35, .65, .94, 1], bl, (u, v) => u < .05 || u > .95 || v < .06 || v > .94 ? C.GO : u > .2 && u < .8 ? C.P : C.PD, { th: .06, in: C.PD, out: [0, 1, 0] }); mid(M, () => { for (const e2 of [.985, .015]) for (let i = 0; i < 7; i++) { const p = bl(e2, .06 + i * .147); M.tube(p, [p[0], p[1] - .24, p[2]], .03, .06, C.GO, { seg: 5 }); } });
+    for (const z of [-.95, .55]) M.tube([0, 2.4, z - .06], [0, 2.4, z + .06], 1.42, 1.42, C.LE, { seg: 12, open: 1 }); for (const [x, z, sx, sz] of [[0, .66, 1.8, .1], [0, -1.06, 1.8, .1], [.86, -.2, .1, 1.7], [-.86, -.2, .1, 1.7]]) { M.box(x, 4.3, z, sx, .9, sz, C.WO, { tx: sx > 1 ? 1.08 : 1, tz: sz > 1 ? 1.08 : 1 }); mid(M, () => { for (const y of [4.02, 4.3, 4.58]) M.box(x * 1.01, y, z + (z > 0 ? .012 : -.012) * (sx > 1 ? 1 : 0), sx * 1.03, .025, sz * 1.03, C.TR); }); } M.box(0, 3.88, -.2, 1.9, .1, 1.9, C.TR); for (const [x, z, a, b] of [[0, .76, 2.02, .16], [0, -1.16, 2.02, .16], [.96, -.2, .16, 2.02], [-.96, -.2, .16, 2.02]]) M.box(x, 4.8, z, a, .12, b, C.GO); for (const x of [-.95, .95]) for (const z of [.74, -1.14]) M.tube([x * .92, 3.85, z * .94], [x, 5.0, z], .07, .07, C.TR, { seg: 6 }).ball(x, 5.04, z, .09, .09, .09, C.GO, { seg: 6, ring: 4 });
+    for (const s of [-1, 1]) M.put([.93 * s, 4.32, -.2], [0, 1.5708 * s, 0], () => discAt(M, .36)); for (const [x, z, y] of [[-.4, .1, .2], [.42, -.4, -.3]]) M.put([x, 4.1, z], [0, y, 0], () => { crew(M, .55); M.tube([-.3, .8, .4], [-.3, 2.95, .5], .036, .032, C.WO, { seg: 5 }); M.put([-.3, 2.9, .5], [.05, .7, 0], () => { M.tube([0, -.04, 0], [0, .12, 0], .05, .03, C.SD, { seg: 6 }); blade(M, .08, .44, .14, { leaf: .4, taper: .3, tip: .5, th: .022 }); }); }, .92);
   });
-
   const puff = (M, x, y, z, s = 1) => { M.ball(x, y + .14 * s, z, .16 * s, .14 * s, .16 * s, C.RO, { seg: 6, ring: 4 }).ball(x + .1 * s, y + .36 * s, z - .03, .2 * s, .17 * s, .18 * s, C.ST, { seg: 6, ring: 4 }).ball(x - .03 * s, y + .62 * s, z, .13 * s, .12 * s, .13 * s, C.RO, { seg: 5, ring: 4 }); };
   const flame = (M, x, y, z, s = 1) => { const q = M.ink; M.ink = 0; M.tube([x, y, z], [x, y + .16 * s, z], .07 * s, .13 * s, C.FI, { seg: 6 }).tube([x, y + .16 * s, z], [x + .03 * s, y + .52 * s, z], .13 * s, .01, C.FI, { seg: 6 }).tube([x, y + .02, z + .07 * s], [x, y + .3 * s, z + .09 * s], .07 * s, .01, C.GO, { seg: 5 }); M.ink = q; };
-  const pot = (M, x, y, z, r = .22) => { M.ball(x, y, z, r, r * .95, r, C.PO, { seg: 8, ring: 5 }).tube([x, y + r * .75, z], [x, y + r * 1.25, z], r * .5, r * .62, C.PO, { seg: 7 }); };
+  const pot = (M, x, y, z, r = .22) => { form(M, [[r * 1.35, r * .5, r * .5, 0, 0], [r * 1.28, r * .62, r * .62], [r * 1.05, r * .48, r * .48], [r * .7, r * .74, r * .74], [r * .15, r, r], [-r * .5, r * .82, r * .82], [-r * .9, r * .42, r * .42]].map(q => [q[0] + y, q[1], q[2], x, z]), i => i < 1 ? C.TR : C.PO, { seg: 8, cap: 1, lo: [1, 2, 4, 6] }); };
 
-  mk('javelin', 'slash', M => { // pointed cloth hood, loose tunic & sleeves, oval shield with backup javelins
-    const B = person(M, { sl: C.CL, leg: C.TR, boot: C.LE, arms: 'throw' }); under(M, C.HA); const f = C.TR;
-    M.on(5, [0, 1.24, 0])
-     .ball(0, 1.82, -.07, .65, .58, .62, f, { seg: 10, ring: 5, a1: .54, rot: [-.3, 0, 0] })
-     .tube([0, 1.94, -.05], [0, 2.06, -.06], .655, .63, C.P, { seg: 10 })
-     .tube([0, 2.28, -.16], [.04, 2.64, -.38], .30, .05, f, { seg: 7 });
-    M.on(0).ball(0, 1.20, -.06, .56, .20, .48, f, { seg: 9, ring: 4 });
-    for (const s of [-1, 1]) M.tube([.2 * s, 1.24, .36], [.12 * s, .84, .42], .10, .06, f, { seg: 5 });
-    M.on(4, [.4, 1.1, 0])
-     .tube([.44, .9, .40], [.44, .9, .50], .43, .43, C.ST, { seg: 12, fl: 1.4 })
-     .tube([.44, .9, .46], [.44, .9, .54], .36, .34, C.P, { seg: 12, fl: 1.4 })
-     .ball(.44, .9, .565, .13, .16, .10, C.BR, { seg: 7, ring: 4 });
-    diamond(M, .44, .9, .55, .28, .36, C.CL, .035);
-    for (const [x, r] of [[.2, -.1], [.62, .12]]) M.tube([x, .1, .34], [x + r, 2.3, .18], .035, .035, C.WO, { seg: 4 }).tube([x + r, 2.28, .18], [x + r * 1.18, 2.62, .155], .07, .01, C.ST, { seg: 4 });
-    M.on(3, [-.4, 1.1, 0]).tube([-.7, 1.42, -1.15], [-.7, 1.62, 1.05], .045, .045, C.WO, { seg: 5 }).tube([-.7, 1.61, 1.0], [-.7, 1.66, 1.56], .10, .01, C.ST, { seg: 5 }).box(-.7, 1.51, -.12, .12, .13, .30, C.P);
+  mk('javelin', 'slash', M => { // pointed hood, loose sleeves, oval shield with more javelins behind it
+    const B = person(M, { sl: C.CL, leg: C.TR, boot: C.LE, arms: 'throw', hem: C.PD }); hood(M, B, C.TR, C.IN, { hem: C.P }); M.head(() => form(M, hat([[2.35, .182, .194, 0, -.04], [2.29, .218, .226, 0, -.026]]), C.P, { seg: 12, open: () => .3 }));
+    disc(M, B, .44, .92, .42, .42, { oval: 1.38 }); for (const [x, r] of [[.2, -.1], [.62, .12]]) { M.tube([x, .02, .32], [x + r, 2.24, .18], .024, .024, C.WO, { seg: 5 }); M.put([x + r, 2.2, .18], [-.06, .6, -r * .45], () => { M.tube([0, -.03, 0], [0, .1, 0], .036, .022, C.SD, { seg: 5 }); blade(M, .06, .34, .1, { leaf: .35, taper: .3, tip: .5, th: .018 }); }); }
+    M.on(3, [-.4, 1.1, 0]).put([-.7, 1.5, -.1], [1.475, 0, 0], () => { M.tube([0, -1.1, 0], [0, 1.1, 0], .026, .024, C.WO, { seg: 5 }).tube([0, -.12, 0], [0, .14, 0], .036, .036, C.P, { seg: 6 }).tube([0, 1.05, 0], [0, 1.2, 0], .04, .024, C.SD, { seg: 5 }); blade(M, 1.16, .42, .11, { leaf: .35, taper: .3, tip: .5, th: .02 }); });
   });
 
-  mk('pike', 'thrust', M => { // linen armour, bronze peaked helmet with cheek/neck guards, and a pike six steps long
-    const B = person(M, { t: C.CL, sl: C.CL, leg: C.TR, boot: C.LE, belt: C.P, arms: 'pole', plate: C.CL, trim: C.BR });
-    under(M, C.HA);
-    M.on(0)
-     .tube([0, .38, 0], [0, .74, 0], .57, .44, C.P, { fl: .85, seg: 10 })
-     .tube([0, .34, 0], [0, .42, 0], .585, .58, C.BR, { fl: .85, seg: 10, open: 1 });
-    for (const s of [-1, 1]) M.box(.26 * s, 1.18, .08, .20, .12, .56, C.P);
-    diamond(M, 0, 1.00, .42, .22, .22, C.BR, .06);
-    M.on(5, [0, 1.24, 0])
-     .ball(0, 1.84, -.02, .62, .52, .60, C.BR, { seg: 10, ring: 5, a1: .52 })
-     .tube([0, 1.81, -.02], [0, 1.91, -.02], .68, .63, C.BR, { seg: 12 })
-     .tube([0, 2.20, -.08], [0, 2.62, -.02], .40, .25, C.BR, { seg: 8 })
-     .tube([0, 2.60, -.04], [0, 2.70, .34], .25, .10, C.BR, { seg: 7 })
-     .ball(0, 2.70, .36, .12, .12, .12, C.GO, { seg: 6, ring: 3 });
-    for (const s of [-1, 1]) M.box(.53 * s, 1.58, .16, .08, .40, .30, C.BR, { tz: 1.2 });
-    neckGuard(M, C.BR, 1.48, 1.82, .60);
-    M.on(4, [.4, 1.1, 0])
-     .tube([.46, .95, .36], [.48, .95, .44], .43, .43, C.BR, { seg: 12 })
-     .tube([.47, .95, .40], [.49, .95, .48], .37, .35, C.P, { seg: 12 });
-    diamond(M, .49, .95, .50, .32, .32, C.CL, .04);
-    M.ball(.49, .95, .53, .11, .11, .075, C.GO, { seg: 6, ring: 3 });
-    M.on(3, [-.58, .9, .34])
-     .tube([-.58, -.35, .34], [-.58, 6.70, .34], .055, .042, C.WO, { seg: 5 })
-     .tube([-.58, 6.62, .34], [-.58, 7.28, .34], .14, .01, C.ST, { seg: 4, fl: .45 })
-     .tube([-.58, 6.40, .34], [-.58, 6.58, .34], .10, .07, C.P, { seg: 6 })
-     .tube([-.58, -.62, .34], [-.58, -.32, .34], .015, .09, C.BR, { seg: 5 });
+  mk('pike', 'thrust', M => { // stiff linen armour, a high bronze helmet, a pike six steps long
+    const B = person(M, { sl: C.CL, leg: C.TR, boot: C.LE, belt: C.LE, arms: 'pole', plate: C.CL, trim: C.P }); M.head(() => {
+      form(M, hat([[2.7, .02, .03, 0, .1], [2.71, .06, .075, 0, .06], [2.66, .1, .13, 0, .02], [2.55, .13, .17, 0, -.03], [2.42, .17, .2, 0, -.03], [2.3, .212, .232, 0, -.014], [2.2, .228, .242]]), C.BR, { seg: 12, lo: [0, 2, 4, 6], sh: i => i > 4 && i < 5 ? -.3 : 0 }); form(M, hat([[2.235, .226], [2.228, .242], [2.165, .25], [2.155, .228]]), C.GO, { seg: 12, hard: 1, lo: [1, 2], sh: i => i > 2.4 ? -.5 : .2 });
+      for (const s of [-1, 1]) form(M, hat([[2.18, .226, .232], [2.07, .224, .244], [1.98, .2, .236], [1.93, .17, .2]]), C.BR, { seg: 3, a0: s > 0 ? .55 : -1.55, a1: s > 0 ? 1.55 : -.55, two: 1, th: .016, in: C.IN }); form(M, hat([[2.17, .228], [2.05, .245], [1.93, .275, .27, 0, -.02], [1.925, .25, .24]]), i => i > 2 ? C.IN : C.BR, { seg: 8, a0: 1.6, a1: TAU - 1.6 }); });
+    disc(M, B, .46, .95, .38, .42, { rim: C.BR }); pole(M, 3, -.58, .34, -.42, 6.6, { len: .62, w: .15, r: .038, metal: C.BR, tassel: 1 });
   });
-
-  mk('camel', 'lance', M => {
-    const c = C.CA, d = C.TR;
-    M.on(7)
-     .ball(0, 1.74, -.04, .52, .55, 1.06, c, { seg: 10, ring: 6 })
-     .ball(0, 1.80, .64, .44, .48, .48, c, { seg: 8, ring: 5 })
-     .ball(0, 1.80, -.74, .46, .50, .48, c, { seg: 8, ring: 5 })
-     .ball(0, 2.34, -.66, .34, .44, .40, c, { seg: 8, ring: 5 })
-     .ball(0, 2.68, -.70, .20, .14, .22, d, { seg: 6, ring: 4 });
-    [[8, .25, .68], [9, -.25, .68], [10, .27, -.78], [11, -.27, -.78]].forEach(([b, x, z]) => {
-      M.on(b, [x, 1.55, z]).tube([x, 1.64, z], [x, .84, z + .03], .18, .10, c, { seg: 6 }).ball(x, .82, z + .03, .125, .13, .125, c, { seg: 5, ring: 3 }).tube([x, .84, z + .03], [x, .14, z], .10, .085, c, { seg: 6 }).ball(x, .08, z + .06, .18, .10, .22, d, { seg: 6, ring: 4 });
-    });
-    M.on(12, [0, 1.8, .86])
-     .tube([0, 1.78, .80], [0, 1.56, 1.36], .36, .25, c, { seg: 7 })
-     .ball(0, 1.56, 1.36, .25, .25, .25, c, { seg: 7, ring: 4 })
-     .tube([0, 1.52, 1.40], [0, 2.78, 1.66], .24, .16, c, { seg: 7 })
-     .ball(0, 2.92, 1.82, .22, .21, .30, c, { seg: 8, ring: 5 })
-     .ball(0, 2.84, 2.12, .17, .15, .22, c, { seg: 7, ring: 4 })
-     .ball(0, 2.77, 2.27, .14, .10, .11, d, { seg: 6, ring: 4 })
-     .ball(0, 3.10, 1.72, .15, .10, .17, d, { seg: 6, ring: 4 });
-    for (let i = 0; i < 4; i++) M.tube([0, 1.50 + i * .22, 1.60 + i * .03], [0, 1.28 + i * .24, 1.70 + i * .03], .12, .02, d, { seg: 5, fl: .6 });
-    for (const s of [-1, 1]) M.tube([.16 * s, 3.02, 1.66], [.27 * s, 3.17, 1.56], .07, .02, c, { seg: 5 });
-    /* camel bridle & tasselled halter */
-    M.tube([0, 2.72, 2.08], [0, 3.00, 2.06], .20, .20, C.P, { seg: 8, open: 1 })
-     .tube([0, 2.30, 1.56], [0, 2.42, 1.585], .22, .215, C.P, { seg: 8 })
-     .ball(0, 2.24, 1.78, .08, .15, .08, C.GO, { seg: 5, ring: 3 });
-    for (const s of [-1, 1]) M.tube([.18 * s, 2.74, 2.04], [.28 * s, 2.28, .48], .028, .028, C.LE, { seg: 4 });
-    M.on(13, [0, 1.95, -1.16]).tube([0, 1.98, -1.12], [0, 1.20, -1.34], .06, .04, c, { seg: 5 }).ball(0, 1.12, -1.35, .09, .17, .09, d, { seg: 6, ring: 4 });
-    /* saddle & geometric-bordered camel blanket */
-    M.on(7);
-    for (const s of [-1, 1]) {
-      M.box(.50 * s, 1.92, -.02, .10, .82, .94, C.P, { rot: [0, 0, .12 * s] })
-       .box(.56 * s, 1.50, -.02, .10, .11, .98, C.GO);
-      for (const z of [-.28, .0, .28]) M.put([.565 * s, 1.76, z], [0, 1.5708, .7854], () => M.box(0, 0, 0, .15, .15, .04, C.CL));
-    }
-    M.box(0, 2.26, -.02, .86, .16, .90, C.P).box(0, 2.40, .34, .56, .20, .12, C.LE).tube([0, 1.14, .36], [0, 2.30, .36], .56, .50, C.LE, { seg: 10, fl: .1, open: 1 });
-    rider(M, { t: C.CL, sl: C.CL, leg: C.CL, belt: C.P, arms: 'pole' }, B => {
-      under(M, C.HA); M.on(17, [0, 1.24, 0]);
-      if (red) cap(M);
-      else M.ball(0, 1.83, -.05, .65, .56, .62, C.CL, { seg: 10, ring: 5, a1: .55 }).tube([0, 1.97, -.04], [0, 2.10, -.05], .64, .60, C.P, { seg: 10 }).tube([-.52, 1.94, .22], [.42, 2.20, .20], .10, .09, C.CL, { seg: 5 }).ball(0, 1.52, -.20, .60, .46, .44, C.CL, { seg: 9, ring: 5 }).tube([0, 1.60, -.40], [0, .85, -.62], .50, .42, C.CL, { seg: 7, fl: .35 });
-      cape(M, B, C.P, .92, .72);
-      M.on(16, [.4, 1.1, 0]).tube([.5, .88, .32], [.54, .88, .42], .37, .37, C.ST, { seg: 10 }).tube([.52, .88, .38], [.55, .88, .44], .31, .29, C.P, { seg: 10 }).ball(.56, .88, .45, .11, .11, .08, C.GO, { seg: 6, ring: 3 });
-      M.on(15, [-.62, .86, .3]).tube([-.62, -.50, .3], [-.62, 2.52, .3], .05, .045, C.WO, { seg: 5 }).tube([-.62, 2.48, .3], [-.62, 3.08, .3], .13, .01, C.ST, { seg: 4, fl: .45 }).tube([-.62, 2.30, .3], [-.62, 2.46, .3], .10, .07, C.P, { seg: 6 });
-    }, [0, 1.72, .04]);
+  /* the camel, with or without a rider: deep chest, thin legs with thick knees, a neck like a bow, shaggy throat. hz: where the hump is */
+  const camelBody = (M, hz = -.66) => { const c = C.CA, d = C.TR;
+    M.on(7); form(M, [[-1.18, .05, .1, 0, 1.86], [-1.1, .24, .3, 0, 1.8], [-.86, .37, .42, 0, 1.8], [-.5, .42, .44, 0, 1.82], [0, .44, .47, 0, 1.76], [.42, .43, .52, 0, 1.72], [.74, .37, .5, 0, 1.76], [.95, .25, .36, 0, 1.82], [1.06, .08, .12, 0, 1.84]], c, { ax: 'z', seg: 10, sh: (i, u) => u > .36 && u < .64 ? -.45 : 0 });
+    form(M, [[2.86, .03, .05, 0, hz - .02], [2.8, .12, .16, 0, hz], [2.62, .21, .28, 0, hz], [2.4, .29, .4, 0, hz], [2.1, .34, .5, 0, hz]], i => i < 1.6 ? d : c, { seg: 9, fold: (y, a) => y > 2.5 ? .06 * Math.cos(a * 6) : 0 });
+    [[8, .23, .68, 1], [9, -.23, .68, 1], [10, .25, -.78, 0], [11, -.25, -.78, 0]].forEach(([b, x, z, f]) => { M.on(b, [x, 1.55, z]); form(M, [[1.92, .14, f ? .2 : .26, x, z], [1.6, .15, f ? .18 : .24, x, z], [1.25, .1, .13, x, z + (f ? .01 : -.02)], [.98, .076, .09, x, z + (f ? .03 : -.05)], [.84, .1, .115, x, z + (f ? .045 : -.05)], [.72, .066, .076, x, z + (f ? .03 : -.04)], [.4, .056, .064, x, z + .0], [.18, .066, .076, x, z + .02], [.12, .09, .12, x, z + .05], [.03, .135, .19, x, z + .07], [0, .13, .18, x, z + .07]], i => i > 8 ? d : c, { seg: 8, lo: [0, 1, 3, 4, 6, 9, 10], sh: i => i > 3.5 && i < 4.5 ? -.3 : 0 }); });
+    M.on(12, [0, 1.8, .86]); cord(M, [[0, 1.86, .74], [0, 1.6, 1.12], [0, 1.58, 1.42], [0, 1.9, 1.6], [0, 2.35, 1.62], [0, 2.7, 1.62], [0, 2.9, 1.66]], [.3, .235, .19, .16, .14, .132, .125], c, { seg: 9, fl: 1.35, side: [1, 0, 0], keep: 1, sh: (i, u) => u > .5 ? -.15 : 0 });
+    cord(M, [[0, 2.98, 1.52], [0, 2.98, 1.66], [0, 2.96, 1.86], [0, 2.86, 2.08], [0, 2.78, 2.26], [0, 2.74, 2.35]], [.06, .13, .142, .11, .1, .05], i => i > 3.6 ? d : c, { seg: 8, fl: 1.12, side: [1, 0, 0] });
+    for (let i = 0; i < (M.hi ? 9 : M.low ? 3 : 5); i++) { const t = i / (M.hi ? 8 : M.low ? 2 : 4); cord(M, [[0, 1.5 + t * .8, 1.62 + t * .1], [.02, 1.36 + t * .8, 1.8 + t * .02], [0, 1.16 + t * .84, 1.8]], [.1, .075, .006], d, { seg: 5, fl: .6, sh: (q, u) => Math.sin(u * 14) * .35 }); } form(M, hat([[3.14, .05, .08, 0, 1.68], [3.1, .1, .14, 0, 1.68], [3.02, .12, .16, 0, 1.66]]), d, { seg: 7, fold: (y, a) => .1 * Math.cos(a * 5) });
+    for (const s of [-1, 1]) cord(M, [[.1 * s, 3.02, 1.6], [.19 * s, 3.1, 1.56], [.23 * s, 3.17, 1.5]], [.03, .045, .005], c, { seg: 5, fl: .6 }); M.on(13, [0, 1.95, -1.16]); cord(M, [[0, 1.98, -1.12], [0, 1.7, -1.28], [0, 1.35, -1.33]], [.06, .045, .035], c, { seg: 5 }); cord(M, [[0, 1.4, -1.33], [.02, 1.22, -1.36], [0, .98, -1.32]], [.04, .085, .006], d, { seg: 5 });
+    M.on(12, [0, 1.8, .86]); M.tube([0, 2.86, 2.06], [0, 2.83, 2.12], .128, .124, C.P, { seg: 8, open: 1, fl: 1.12 }); mid(M, () => M.tube([0, 2.4, 1.62], [0, 2.52, 1.62], .162, .158, C.P, { seg: 8, open: 1, fl: 1.35 }).ball(0, 2.34, 1.84, .045, .08, .045, C.GO, { seg: 6, ring: 4 })); };
+  mk('camel', 'lance', M => { camelBody(M); for (const s of [-1, 1]) cord(M, [[.13 * s, 2.84, 2.08], [.2 * s, 2.4, 1.2], [.24 * s, 2.36, .46]], .015, C.LE, { seg: 4, open: 1 });
+    M.on(7); const bl = (u, v) => { const a = (u - .5) * 3.7; return [Math.sin(a) * .5, 1.78 + Math.cos(a) * .47 - (Math.abs(a) > 1.4 ? (Math.abs(a) - 1.4) * 1.1 : 0), -.46 + v * .94]; }; drape(M, [0, .03, .1, .22, .5, .78, .9, .97, 1], [0, .06, .5, .94, 1], bl, (u, v) => u < .03 || u > .97 || v < .06 || v > .94 ? C.GO : u < .1 || u > .9 ? C.PD : C.P, { th: .03, in: C.PD, out: [0, 1, 0] }); mid(M, () => { for (const e of [.985, .015]) for (let i = 0; i < 5; i++) { const p = bl(e, .1 + i * .2); M.tube(p, [p[0], p[1] - .11, p[2]], .012, .024, C.GO, { seg: 4 }); } });
+    form(M, [[-.4, .1, .06, 0, 2.42], [-.34, .24, .16, 0, 2.38], [-.2, .24, .08, 0, 2.3], [.1, .2, .07, 0, 2.29], [.3, .2, .12, 0, 2.34], [.4, .08, .1, 0, 2.44]], C.LE, { ax: 'z', seg: 9, sh: i => i < 1.6 || i > 3.6 ? .4 : -.1 }); M.tube([0, 1.76, .3], [0, 1.76, .38], .49, .49, C.LE, { seg: 11, open: 1, fl: 1.02 });
+    rider(M, { t: C.CL, sl: C.CL, leg: C.CL, boot: C.LE, belt: C.P, arms: 'pole', hem: C.P, strap: C.P }, B => { if (red) cap(M); else { M.head(() => { form(M, hat([[2.42, .02], [2.405, .1], [2.35, .175], [2.25, .22], [2.12, .235], [1.99, .24, .236, 0, -.012], [1.86, .3, .262, 0, -.03], [1.72, .33, .28, 0, -.05]]), C.CL, { seg: 12, two: 1, th: .014, in: C.IN, open: steps([0, 0, .4, .85, .95, .95, .85, .8]), lo: [0, 2, 3, 5, 7], fold: (y, a) => y < 2.2 ? .03 * Math.cos(a * 8) * (2.3 - y) * 3 : 0 }); form(M, hat([[2.33, .192], [2.32, .222], [2.27, .232], [2.255, .215]]), C.P, { seg: 12, fold: (y, a) => .03 * Math.sin(a * 6 + y * 60), lo: [1, 2] }); }); }
+      cape(M, B, C.P, .78, .74); disc(M, B, .5, .88, .34, .36); pole(M, 15, -.62, .3, -.5, 2.46, { grip: .86, len: .6, w: .16, tassel: 1 }); }, [0, 1.72, .04]);
   });
 
   /* the one-man army: a wandering swordsman. A wide lacquered hat, and under it only shadow. Silver hair, a long open coat, a scarf in the colour of his side.
@@ -660,103 +507,45 @@ function buildModels(R) {
   });
 
   mk('caravan', 'lance', M => { // a camel with sacks and a rolled carpet. Nobody rides it
-    const c = C.CA, d = C.TR;
-    M.on(7).ball(0, 1.74, -.04, .52, .55, 1.06, c, { seg: 10, ring: 6 }).ball(0, 1.80, .64, .44, .48, .48, c, { seg: 8, ring: 5 }).ball(0, 1.80, -.74, .46, .50, .48, c, { seg: 8, ring: 5 }).ball(0, 2.40, -.10, .34, .44, .44, c, { seg: 8, ring: 5 }).ball(0, 2.76, -.12, .20, .14, .22, d, { seg: 6, ring: 4 });
-    [[8, .25, .68], [9, -.25, .68], [10, .27, -.78], [11, -.27, -.78]].forEach(([b, x, z]) => M.on(b, [x, 1.55, z]).tube([x, 1.64, z], [x, .84, z + .03], .18, .10, c, { seg: 6 }).ball(x, .82, z + .03, .125, .13, .125, c, { seg: 5, ring: 3 }).tube([x, .84, z + .03], [x, .14, z], .10, .085, c, { seg: 6 }).ball(x, .08, z + .06, .18, .10, .22, d, { seg: 6, ring: 4 }));
-    M.on(12, [0, 1.8, .86]).tube([0, 1.78, .80], [0, 1.56, 1.36], .36, .25, c, { seg: 7 }).ball(0, 1.56, 1.36, .25, .25, .25, c, { seg: 7, ring: 4 }).tube([0, 1.52, 1.40], [0, 2.78, 1.66], .24, .16, c, { seg: 7 }).ball(0, 2.92, 1.82, .22, .21, .30, c, { seg: 8, ring: 5 }).ball(0, 2.84, 2.12, .17, .15, .22, c, { seg: 7, ring: 4 }).ball(0, 2.77, 2.27, .14, .10, .11, d, { seg: 6, ring: 4 }).ball(0, 3.10, 1.72, .15, .10, .17, d, { seg: 6, ring: 4 }).tube([0, 2.72, 2.08], [0, 3.00, 2.06], .20, .20, C.P, { seg: 8, open: 1 });
-    M.on(13, [0, 1.95, -1.16]).tube([0, 1.98, -1.12], [0, 1.20, -1.34], .06, .04, c, { seg: 5 }).ball(0, 1.12, -1.35, .09, .17, .09, d, { seg: 6, ring: 4 });
-    M.on(7).box(0, 2.10, -.06, 1.0, .12, 1.30, C.P).box(0, 2.10, -.06, 1.04, .07, 1.36, C.GO);
-    for (const s of [-1, 1]) M.ball(.68 * s, 1.72, .28, .34, .50, .40, C.CL, { seg: 8, ring: 5 }).ball(.68 * s, 1.72, -.42, .34, .50, .38, C.WO, { seg: 8, ring: 5 }).tube([.68 * s, 2.12, .28], [.68 * s, 2.30, .28], .13, .17, C.CL, { seg: 6 }).tube([.36 * s, 2.30, -.06], [1.0 * s, 1.50, -.06], .05, .05, C.LE, { seg: 5 });
-    M.tube([-.62, 2.36, .46], [.62, 2.36, .46], .20, .20, C.P, { seg: 8 }).tube([-.66, 2.36, .46], [-.60, 2.36, .46], .22, .22, C.GO, { seg: 8 }).tube([.60, 2.36, .46], [.66, 2.36, .46], .22, .22, C.GO, { seg: 8 }).tube([0, 1.14, .36], [0, 2.20, .36], .56, .50, C.LE, { seg: 10, fl: .1, open: 1 });
+    camelBody(M, -.1); M.on(7).box(0, 2.28, -.06, .92, .1, 1.24, C.P).box(0, 2.24, -.06, .97, .06, 1.3, C.GO);
+    for (const s of [-1, 1]) { for (const [z, c] of [[.28, C.CL], [-.44, C.WO]]) form(M, [[2.34, .16, .16, .62 * s, z], [2.27, .1, .1, .62 * s, z], [2.18, .2, .24, .64 * s, z], [1.95, .31, .35, .68 * s, z], [1.62, .33, .37, .7 * s, z], [1.36, .24, .28, .68 * s, z], [1.3, .1, .12, .67 * s, z]], c, { seg: 9, fold: (y, a) => .04 * Math.cos(a * 5 + y * 9) }); cord(M, [[.3 * s, 2.32, -.08], [.72 * s, 2.2, -.08], [1.02 * s, 1.76, -.08], [.8 * s, 1.36, -.08]], .035, C.LE, { seg: 5 }); }
+    M.tube([-.62, 2.5, .46], [.62, 2.5, .46], .19, .19, C.P, { seg: 10 }); for (const x of [-.63, -.3, .3, .63]) M.tube([x - .03, 2.5, .46], [x + .03, 2.5, .46], .2, .2, Math.abs(x) > .5 ? C.GO : C.PL, { seg: 10 });
   });
 
-  mk('gunner', 'gun', M => { // long coat, tall felt cap, row of powder flasks, ornate brass-banded matchlock
-    const B = person(M, { gl: C.LE, leg: C.CL, boot: C.LE, belt: C.CL, arms: 'pole' }); under(M, C.HA);
-    M.on(0)
-     .tube([0, .32, 0], [0, .74, 0], .61, .45, C.P, { fl: .86, seg: 10 })
-     .box(0, .56, .51, .12, .42, .06, C.GO)
-     .tube([0, 1.12, 0], [0, 1.26, 0], .40, .33, C.CL, { seg: 8 })
-     .put([0, .96, 0], [0, 0, .62], () => { M.tube([0, -.06, 0], [0, .07, 0], .47, .47, C.LE, { seg: 10, fl: .82, open: 1 }); });
-    for (let i = 0; i < 4; i++) M.tube([.24 - i * .15, 1.08 - i * .13, .38 + (i % 3 ? .03 : 0)], [.24 - i * .15, .86 - i * .13, .43 + (i % 3 ? .03 : 0)], .055, .065, C.WO, { seg: 5 });
-    M.on(5, [0, 1.24, 0])
-     .tube([0, 1.86, -.02], [0, 2.04, -.02], .65, .63, C.GO, { seg: 12 })
-     .tube([0, 2.02, -.02], [0, 2.74, .04], .58, .50, C.CL, { seg: 10 })
-     .ball(0, 2.74, .02, .50, .16, .49, C.CL, { seg: 10, ring: 4 })
-     .tube([0, 2.74, -.18], [0, 2.18, -.78], .50, .44, C.CL, { seg: 8, fl: .34 })
-     .tube([0, 2.18, -.78], [0, 1.50, -.84], .44, .40, C.CL, { seg: 8, fl: .22 })
-     .tube([0, 2.0, .60], [0, 2.62, .56], .07, .05, C.P, { seg: 5 });
-    M.on(3, [-.58, .9, .34])
-     .box(-.58, .64, .30, .13, .62, .24, C.WO, { tz: .6 })
-     .box(-.58, 1.45, .30, .10, 1.30, .12, C.WO)
-     .tube([-.58, .92, .38], [-.58, 2.74, .38], .075, .07, C.SD, { seg: 7 })
-     .tube([-.58, 2.64, .38], [-.58, 2.78, .38], .105, .105, C.BR, { seg: 7 })
-     .tube([-.58, 1.60, .36], [-.58, 1.68, .36], .105, .105, C.BR, { seg: 6 })
-     .box(-.49, 1.00, .40, .08, .16, .14, C.BR);
-    flame(M, -.46, 1.08, .42, .28); // lit match on the firearm (object only)
+  mk('gunner', 'gun', M => { // long coat, tall felt cap that falls back, powder flasks across the chest, matchlock
+    const B = person(M, { gl: C.LE, leg: C.CL, boot: C.LE, belt: C.CL, arms: 'pole', nostrap: 1, hem: C.GO }); under(M, C.HA); robe(M, C.P, C.GO, .36, .94);
+    M.head(() => { form(M, hat([[2.82, .13, .15, 0, .01], [2.8, .175, .195, 0, .008], [2.6, .19, .21], [2.36, .205, .222], [2.3, .212, .23]]), C.CL, { seg: 12, sh: (i, u) => Math.sin(u * 38) * .14 }); form(M, hat([[2.33, .214], [2.32, .23], [2.2, .235], [2.19, .22]]), C.GO, { seg: 12, hard: 1, lo: [1, 2] }); drape(M, 2, 5, (u, v) => { const a = v * 2.1; return [(u - .5) * (.34 - v * .04), 2.82 - (1 - Math.cos(a)) * .34 - v * .28, -.12 - Math.sin(Math.min(a, 1.6)) * .22]; }, C.CL, { th: .03, out: [0, .4, -1], in: C.LI, sh: (u, v) => v > .8 ? -.2 : 0 }); M.tube([0, 2.24, .238], [0, 2.52, .222], .022, .016, C.P, { seg: 6 }); });
+    M.body(() => { cord(M, [[-.22, 1.8, .12], [-.08, 1.58, .218], [.1, 1.38, .21], [.23, 1.22, .165]], .03, C.LE, { seg: 4, fl: .4, side: [.75, .66, 0], open: 1 }); mid(M, () => { for (let i = 0; i < 4; i++) { const t = (i + .5) / 4, p = lerp3([-.18, 1.74, .16], [.18, 1.28, .2], t); M.tube([p[0], p[1], p[2] + .035], [p[0], p[1] - .11, p[2] + .06], .022, .028, C.WO, { seg: 6 }).ball(p[0], p[1] + .006, p[2] + .034, .02, .016, .02, C.TR, { seg: 5, ring: 3 }); } }); }); loin(M, C.CL, C.GO, .15, .62, .225);
+    M.on(3, [-.58, .9, .34]); form(M, [[.36, .04, .06, -.58, .18], [.4, .05, .1, -.58, .2], [.56, .044, .085, -.58, .26], [.74, .036, .05, -.58, .31], [1.0, .042, .058, -.58, .325], [1.6, .034, .042, -.58, .33], [2.3, .028, .034, -.58, .335]], C.WO, { seg: 7, cap: 1 }); M.tube([-.58, .92, .375], [-.58, 2.74, .375], .042, .036, C.SD, { seg: 7 }).tube([-.58, 2.66, .375], [-.58, 2.76, .375], .046, .056, C.BR, { seg: 7 }); for (const y of [1.3, 1.75, 2.2]) M.tube([-.58, y, .355], [-.58, y + .05, .355], .06, .06, C.BR, { seg: 7, open: 1 }); M.box(-.525, 1.0, .36, .03, .16, .1, C.BR); mid(M, () => cord(M, [[-.52, .94, .4], [-.5, 1.04, .46], [-.5, 1.1, .4]], .012, C.SD, { seg: 4 }));
+    flame(M, -.5, 1.08, .4, .2); // lit match on the firearm (object only)
   });
 
   mk('wagon', 'siege', M => { // war wagon: iron-bound planks, wheels, shields, two crossbowmen
     M.on(25).box(0, .74, 0, 1.96, .16, 1.50, C.TR);
-    for (const z of [.72, -.72]) for (const x of [-.56, .56]) {
-      const e = Math.sign(z);
-      M.tube([x, .50, z], [x, .50, z + .14 * e], .50, .50, C.WO, { seg: 10 })
-       .tube([x, .50, z], [x, .50, z + .15 * e], .52, .52, C.SD, { seg: 10, open: 1 })
-       .tube([x, .50, z], [x, .50, z + .20 * e], .15, .13, C.SD, { seg: 7 });
-      for (const a of [0, 1.05, 2.1]) M.box(x, .50, z + .14 * e, .10, .90, .05, C.TR, { rot: [0, 0, a] });
-    }
-    for (let i = 0; i < 4; i++) M.box(0, 1.0 + i * .30, .66, 1.94, .27, .12, i % 2 ? C.TR : C.WO);
-    for (const x of [-.55, .05, .60]) M.box(x, 1.75, .715, .24, .13, .06, C.IN);
-    for (const s of [-1, 1]) M.box(.9 * s, 1.42, .68, .15, 1.45, .20, C.TR).box(.92 * s, 1.05, -.02, .10, .50, 1.30, C.WO);
-    M.box(0, 2.10, .66, 1.96, .10, .20, C.SD);
-    for (const s of [-1, 1]) {
-      M.tube([.46 * s, 1.16, .72], [.46 * s, 1.16, .80], .34, .34, C.GO, { seg: 10 })
-       .tube([.46 * s, 1.16, .76], [.46 * s, 1.16, .84], .28, .26, C.P, { seg: 10 })
-       .ball(.46 * s, 1.16, .86, .10, .10, .07, C.CL, { seg: 6, ring: 3 });
-    }
-    for (let i = 0; i <= 10; i++) M.ball(-1 + i * .2, .62 - Math.sin(i / 10 * 3.14) * .16, .98, .085, .06, .06, C.SD, { seg: 5, ring: 3 });
-    for (const [x, y] of [[-.46, .1], [.44, -.12]]) M.put([x, .78, -.08], [0, y, 0], () => {
-      crew(M, .45); M.box(-.24, 1.16, .62, .13, .15, 1.10, C.WO);
-      for (const s of [-1, 1]) M.tube([-.24, 1.18, 1.10], [-.24 + s * .46, 1.18, .88], .05, .03, C.SD, { seg: 5 });
-    }, .9);
-    M.tube([.9, 1.9, .5], [.9, 3.5, .5], .05, .045, C.WO, { seg: 5 }).ball(.9, 3.54, .5, .09, .10, .09, C.GO, { seg: 6, ring: 3 });
-    M.on(19, [.9, 3.45, .5]).sheet(5, 2, (u, v) => [.9 + u * 1.15, 3.45 - v * .62 * (1 - u * .8) - u * .2, .5], C.P, .05);
+    for (const z of [.72, -.72]) for (const x of [-.56, .56]) wheel(M, [x, .5, z], .52, z > 0 ? 0 : 3.1416);
+    for (let i = 0; i < 4; i++) { M.box(0, 1.0 + i * .30, .66, 1.94, .285, .12, C.WO); mid(M, () => tint(M, -.6, () => M.box(0, 1.148 + i * .30, .715, 1.94, .02, .02, C.TR))); } for (const x of [-.55, .05, .60]) M.box(x, 1.75, .715, .24, .13, .06, C.IN);
+    for (const s of [-1, 1]) M.box(.9 * s, 1.42, .68, .15, 1.45, .20, C.TR).box(.92 * s, 1.05, -.02, .10, .50, 1.30, C.WO); M.box(0, 2.10, .66, 1.96, .10, .20, C.SD).box(0, .9, .74, 1.96, .07, .05, C.SD); mid(M, () => { for (const s of [-1, 1]) for (const y of [.95, 1.3, 1.65, 2.0]) M.ball(.9 * s, y, .79, .03, .03, .025, C.SD, { seg: 5, ring: 3 }); });
+    for (const s of [-1, 1]) M.put([.44 * s, 1.24, .7], null, () => discAt(M, .32)); for (let i = 0; i <= 10; i++) M.ball(-1 + i * .2, .62 - Math.sin(i / 10 * 3.14) * .16, .98, .085, .06, .06, C.SD, { seg: 5, ring: 3 });
+    for (const [x, y] of [[-.46, .1], [.44, -.12]]) M.put([x, .78, -.08], [0, y, 0], () => { crew(M, .45); form(M, [[1.18, .03, .05, 0, .02], [.7, .034, .045], [-.1, .035, .05]].map(q => [q[0] - .0, q[1], q[2], -.24, 1.16]), C.WO, { ax: 'z', seg: 6, cap: 1 }); cord(M, [[-.24 - .46, 1.18, .88], [-.24 - .2, 1.18, 1.06], [-.24, 1.18, 1.1], [-.24 + .2, 1.18, 1.06], [-.24 + .46, 1.18, .88]], [.016, .03, .036, .03, .016], C.ST, { seg: 5, keep: 1 }); }, .9);
+    M.tube([.9, 1.9, .5], [.9, 3.5, .5], .05, .045, C.WO, { seg: 5 }).ball(.9, 3.54, .5, .09, .10, .09, C.GO, { seg: 6, ring: 3 }); M.on(19, [.9, 3.45, .5]).sheet(5, 2, (u, v) => [.9 + u * 1.15, 3.45 - v * .62 * (1 - u * .8) - u * .2, .5], C.P, .05);
   });
 
-  mk('fire', 'over', M => { // leather apron, cloth wrap, basket of smoke pots
-    const B = person(M, { t: C.P, sl: C.P, gl: C.LE, leg: C.LE, belt: C.LE }); under(M, C.HA);
-    M.on(0).sheet(3, 2, (u, v) => [(u - .5) * .78, 1.12 - v * .88, .42 + v * .12 - (u - .5) ** 2 * .6], C.TR, .07);
-    M.box(0, .86, .50, .42, .05, .06, C.SW);
-    for (const s of [-1, 1]) M.tube([.26 * s, 1.10, .34], [.20 * s, 1.26, 0], .05, .05, C.LE, { seg: 5 });
-    M.on(5, [0, 1.24, 0])
-     .ball(0, 1.82, -.05, .64, .58, .61, C.LE, { seg: 10, ring: 5, a1: .52, rot: [-.22, 0, 0] })
-     .tube([0, 2.0, -.04], [0, 2.1, -.05], .62, .60, C.P, { seg: 10 })
-     .ball(0, 1.46, .10, .50, .21, .47, C.P, { seg: 10, ring: 4 })
-     .tube([.10, 1.44, -.42], [.42, 1.20, -.72], .12, .03, C.P, { seg: 5, fl: .5 })
-     .ball(0, 1.68, -.16, .60, .50, .50, C.LE, { seg: 9, ring: 5 });
-    M.on(0).tube([0, .55, -.60], [0, 1.22, -.64], .34, .43, C.SW, { seg: 9 }).tube([0, 1.18, -.64], [0, 1.28, -.64], .46, .46, C.WO, { seg: 9 });
-    for (const [x, z] of [[-.17, -.56], [.20, -.60], [0, -.86]]) pot(M, x, 1.34, z, .19);
-    M.on(3, [-.4, 1.1, 0]); pot(M, -.62, 1.02, .42, .25); puff(M, -.62, 1.30, .42, .95);
-    M.on(4, [.4, 1.1, 0]); pot(M, .54, .96, .40, .20);
+  mk('fire', 'over', M => { // leather apron, cloth wound around the head, a basket of smoke pots
+    const B = person(M, { t: C.P, sl: C.P, gl: C.LE, leg: C.CK, boot: C.LE, belt: C.LE, nostrap: 1 }); hood(M, B, C.P, C.IN, { hem: C.PD });
+    M.body(() => { drape(M, [0, .1, .5, .9, 1], [0, .08, .5, .94, 1], (u, v) => { const a = (u - .5) * (1.5 + v * .3), r = .235 + v * .15; return [Math.sin(a) * r, 1.66 - v * 1.08, Math.cos(a) * (.205 + v * .13) + .022]; }, (u, v) => u < .1 || u > .9 || v < .08 || v > .94 ? C.TR : C.LE, { th: .02, in: C.TR }); for (const s of [-1, 1]) cord(M, [[.13 * s, 1.66, .23], [.16 * s, 1.84, .1], [.12 * s, 1.82, -.12]], .02, C.LE, { seg: 4, fl: .5 }); M.box(0, .98, .315, .2, .13, .03, C.LT);
+      form(M, [[1.62, .21, .21, 0, -.42], [1.6, .235, .235, 0, -.42], [1.5, .235, .235, 0, -.42], [1.1, .19, .19, 0, -.4], [1.05, .1, .1, 0, -.4]], (i, u) => i < 1.2 ? C.WO : C.SW, { seg: 10, sh: (i, u) => (Math.floor(i * 4) + Math.floor(u * 12)) & 1 ? -.35 : .15 }); for (const [x, z] of [[-.09, -.34], [.1, -.36], [0, -.52]]) pot(M, x, 1.63, z, .1); });
+    M.on(3, [-.4, 1.1, 0]); pot(M, -.62, .98, .40, .2); puff(M, -.62, 1.22, .40, .8); M.on(4, [.4, 1.1, 0]); pot(M, .53, .92, .38, .16);
   });
 
-  mk('surgeon', 'slash', M => { // long robe, wound turban (helm on red), medicine chest & bandages
-    const B = person(M, { t: C.CL, sl: C.CL, leg: C.CL, boot: C.LE, belt: C.P });
-    M.on(5, [0, 1.24, 0]).ball(0, 1.40, .34, .30, .27, .20, C.EL, { seg: 7, ring: 4 }).tube([0, 1.34, .42], [0, 1.02, .46], .17, .03, C.EL, { seg: 5 });
-    turban(M, C.WH, C.P); M.ball(0, 1.68, -.16, .58, .46, .46, C.EL, { seg: 9, ring: 5 });
-    M.on(0).tube([0, .18, 0], [0, .78, 0], .60, .45, C.CL, { fl: .88, seg: 10 }).tube([0, .14, 0], [0, .26, 0], .615, .60, C.P, { fl: .88, seg: 10, open: 1 }).ball(0, 1.18, 0, .50, .16, .42, C.P, { seg: 9, ring: 4 });
-    M.box(0, .98, -.66, .92, .82, .46, C.WO).box(0, 1.00, -.90, .96, .12, .04, C.LE).box(0, 1.42, -.66, .98, .10, .52, C.TR).box(0, .98, -.91, .26, .22, .05, C.GO);
-    M.tube([-.52, 1.63, -.64], [.52, 1.63, -.64], .19, .19, C.WH, { seg: 8 }).tube([-.54, 1.63, -.64], [.54, 1.63, -.64], .07, .07, C.P, { seg: 5 }).tube([.60, .50, -.60], [.60, .86, -.60], .11, .07, C.G2, { seg: 6 }).tube([-.60, .46, -.60], [-.60, .86, -.60], .13, .13, C.PO, { seg: 6 });
-    M.on(3, [-.4, 1.1, 0]).tube([-.76, .92, .36], [-.44, .92, .42], .13, .13, C.WH, { seg: 7 }).sheet(1, 3, (u, v) => [-.7 + u * .22, .9 - v * .66, .5 + Math.sin(v * 5) * .06], C.WH, .03);
-    M.on(4, [.4, 1.1, 0]).ball(.54, 1.0, .40, .15, .15, .15, C.G2, { seg: 7, ring: 4 }).tube([.54, 1.12, .40], [.54, 1.30, .40], .06, .075, C.WO, { seg: 5 });
+  mk('surgeon', 'slash', M => { // long robe, wound turban (helm on red), medicine chest and bandages
+    const B = person(M, { t: C.CL, sl: C.CL, leg: C.CL, boot: C.LE, belt: C.P, hem: C.P, strap: C.LE }); turban(M, C.WH, C.P); beard(M, C.EL); robe(M, C.CL, C.P);
+    M.body(() => { form(M, [[1.94, .16, .16], [1.87, .23, .2], [1.79, .33, .235], [1.72, .345, .235]], C.P, { seg: 11, fold: (y, a) => .04 * Math.cos(a * 6 + y * 24) }); M.box(0, 1.3, -.36, .5, .46, .24, C.WO); for (const y of [1.14, 1.46]) M.box(0, y, -.36, .52, .035, .26, C.SD); M.box(0, 1.54, -.36, .53, .06, .27, C.TR); mid(M, () => M.box(0, 1.42, -.485, .1, .1, .02, C.GO)); M.tube([-.27, 1.66, -.36], [.27, 1.66, -.36], .09, .09, C.WH, { seg: 9 }); for (const x of [-.16, .16]) M.tube([x - .015, 1.66, -.36], [x + .015, 1.66, -.36], .096, .096, C.P, { seg: 9 }); M.tube([.29, 1.18, -.34], [.29, 1.36, -.34], .05, .03, C.G2, { seg: 7 }).ball(.29, 1.39, -.34, .028, .028, .028, C.WO, { seg: 6, ring: 3 }); });
+    M.on(3, [-.4, 1.1, 0]).tube([-.7, .82, .34], [-.5, .82, .37], .085, .085, C.WH, { seg: 9 }); drape(M, 1, 4, (u, v) => [-.66 + u * .13, .82 - v * .5, .43 + Math.sin(v * 5) * .05], C.WH, { th: .01 }); M.on(4, [.4, 1.1, 0]); form(M, [[1.12, .03, .03, .52, .34], [1.02, .035, .035, .52, .34], [.96, .09, .09, .52, .34], [.86, .11, .11, .52, .34], [.76, .07, .07, .52, .34]], i => i < 1 ? C.WO : C.G2, { seg: 8, cap: 1 });
   });
 
   mk('rocket', 'siege', M => { // rocket cart on two iron-rimmed wheels + crewman with lit torch (fire on torch only)
     for (const s of [-1, 1]) {
-      M.on(21, [1.12 * s, .66, 0])
-       .tube([1.06 * s, .66, 0], [1.26 * s, .66, 0], .66, .66, C.WO, { seg: 12 })
-       .tube([1.05 * s, .66, 0], [1.27 * s, .66, 0], .68, .68, C.SD, { seg: 12, open: 1 })
-       .tube([1.04 * s, .66, 0], [1.32 * s, .66, 0], .20, .17, C.SD, { seg: 7 });
-      for (const a of [0, 1.05, 2.1]) M.box(1.27 * s, .66, 0, .05, 1.16, .13, C.TR, { rot: [a, 0, 0] });
+      M.on(21, [1.12 * s, .66, 0]); wheel(M, [1.16 * s, .66, 0], .66, 1.5708 * s);
     }
     M.on(25).tube([-1.1, .66, 0], [1.1, .66, 0], .10, .10, C.SD, { seg: 6 });
     for (const s of [-1, 1]) M.tube([.62 * s, .74, .7], [.62 * s, .42, -2.1], .10, .08, C.WO, { seg: 6 }).tube([.62 * s, .70, .3], [.62 * s, 1.50, .3], .09, .09, C.WO, { seg: 6 }).tube([.62 * s, .66, -.6], [.62 * s, 1.10, -.5], .09, .09, C.WO, { seg: 6 });
@@ -782,156 +571,67 @@ function buildModels(R) {
     });
   });
 
-  mk('sling', 'over', M => { // loose sleeved tunic, headband with tails, stone pouch, whirling sling
-    const B = person(M, { t: C.CL, sl: C.CL, leg: C.LE, belt: C.P, arms: 'throw', wrap: C.P }); hair(M, C.HA);
-    M.on(5, [0, 1.24, 0]).tube([0, 1.94, -.01], [0, 2.06, -.02], .61, .61, C.P, { seg: 11 }).tube([.10, 2.0, -.55], [.38, 1.60, -.88], .10, .02, C.P, { seg: 5, fl: .5 });
-    M.on(0).ball(.38, .62, .26, .21, .23, .17, C.LE, { seg: 7, ring: 4 });
-    M.on(3, [-.4, 1.1, 0])
-     .tube([-.7, 1.50, -.06], [-.78, 2.05, -.42], .03, .03, C.SW, { seg: 4 })
-     .tube([-.7, 1.50, -.06], [-.68, 2.02, -.50], .03, .03, C.SW, { seg: 4 })
-     .ball(-.74, 2.10, -.48, .13, .10, .15, C.LE, { seg: 6, ring: 4 })
-     .ball(-.74, 2.16, -.48, .09, .09, .09, C.SD, { seg: 5, ring: 3 });
+  mk('sling', 'over', M => { // loose tunic, headband with tails, a bag of stones, a whirling sling
+    const B = person(M, { t: C.CL, sl: C.CL, leg: C.TR, boot: C.LE, belt: C.P, arms: 'throw', wrap: C.P, hem: C.P, strap: C.P }); hair(M, C.HA);
+    M.head(() => { form(M, hat([[2.265, .206], [2.25, .222], [2.195, .224], [2.18, .208]]), C.P, { seg: 12, hard: 1, lo: [1, 2] }); for (const s of [-1, 1]) cord(M, [[0, 2.22, -.235], [.06 * s, 2.14, -.36], [.1 * s, 1.95, -.4]], [.034, .036, .012], C.P, { seg: 4, fl: .3 }); }); loin(M, C.P, C.PD, .17, .66);
+    M.body(() => form(M, [[1.06, .04, .04, .27, .14], [1.03, .07, .06, .27, .14], [.93, .1, .09, .28, .15], [.84, .08, .07, .28, .15], [.81, .02, .02, .28, .15]], i => i < 1 ? C.LT : C.LE, { seg: 8 }));
+    M.on(3, [-.4, 1.1, 0]); for (const [x, z] of [[-.03, .03], [.03, -.03]]) cord(M, [[-.7, 1.48, -.06], [-.75 + x, 1.78, -.2 + z], [-.74 + x, 2.06, -.44 + z]], .012, C.SW, { seg: 4 }); form(M, [[2.02, .02, .03, -.74, -.47], [2.05, .08, .11, -.74, -.47], [2.1, .1, .13, -.74, -.47]], C.LE, { seg: 7, two: 1, in: C.TR }); M.ball(-.74, 2.11, -.47, .065, .06, .07, C.RO, { seg: 6, ring: 4 });
   });
 
-  mk('hook', 'thrust', M => { // quilted coat, riveted steel skullcap with neck guard, long iron billhook
-    const B = person(M, { t: C.PD, sl: C.CL, leg: C.TR, boot: C.LE, belt: C.LE, arms: 'pole' }); under(M, C.HA);
-    M.on(5, [0, 1.24, 0])
-     .ball(0, 1.86, -.02, .61, .50, .59, C.ST, { seg: 10, ring: 5, a1: .5 })
-     .tube([0, 1.83, -.02], [0, 1.94, -.02], .67, .62, C.LE, { seg: 12 })
-     .box(0, 2.10, -.02, .09, .38, .90, C.SD, { tz: .45 });
-    for (const a of [-.8, 0, .8, 2.4, -2.4]) rivet(M, Math.sin(a) * .64, 1.89, Math.cos(a) * .62 - .02, .034, C.GO);
-    neckGuard(M, C.LE, 1.48, 1.83, .60);
-    M.on(0).tube([0, 1.10, 0], [0, 1.28, 0], .44, .34, C.P, { seg: 9 });
-    for (const y of [.56, .90, 1.04]) M.tube([0, y, 0], [0, y + .035, 0], .48 - (y - .5) * .2, .48 - (y - .5) * .2, C.P, { fl: .86, seg: 9, open: 1 });
-    M.on(3, [-.58, .9, .34])
-     .tube([-.58, -.20, .34], [-.58, 3.00, .34], .055, .05, C.WO, { seg: 5 })
-     .tube([-.58, 2.95, .34], [-.58, 3.65, .34], .10, .01, C.ST, { seg: 4, fl: .5 })
-     .tube([-.58, 2.98, .36], [-.58, 3.10, .80], .06, .06, C.ST, { seg: 5 })
-     .tube([-.58, 3.10, .80], [-.58, 2.70, .94], .075, .02, C.ST, { seg: 5 })
-     .tube([-.58, 2.80, .34], [-.58, 2.95, .34], .10, .08, C.P, { seg: 6 });
+  mk('hook', 'thrust', M => { // quilted coat, iron cap, a long pole with point and hook
+    const B = person(M, { t: C.P, sl: C.CL, leg: C.TR, boot: C.LE, belt: C.LE, arms: 'pole', hem: C.CL, nostrap: 1 }); M.head(() => { form(M, hat([[2.44, .012], [2.425, .08], [2.37, .16], [2.29, .206], [2.21, .224], [2.18, .226]]), C.ST, { seg: 12, lo: [0, 2, 3, 5] }); form(M, hat([[2.235, .222], [2.228, .236], [2.17, .239], [2.16, .225]]), C.LE, { seg: 12, hard: 1, lo: [1, 2] }); cord(M, [[0, 2.22, .24], [0, 2.38, .16], [0, 2.455, -.01], [0, 2.38, -.18], [0, 2.22, -.255]], .017, C.SD, { seg: 4, fl: .7, open: 1, keep: 1, side: [1, 0, 0] }); curtain(M, C.PD); });
+    M.body(() => { form(M, [[1.8, .24, .165], [1.72, .325, .197], [1.62, .34, .22], [1.45, .312, .218], [1.32, .275, .2], [1.25, .262, .19]], C.PD, { seg: 13, k: 2.6, lo: [0, 2, 5], fold: (y, a) => .028 * Math.cos(a * (M.hi ? 13 : 6.5)), deep: 16 }); });
+    pole(M, 3, -.58, .34, -.3, 2.96, { len: .56, w: .12 }); M.put([-.58, 2.92, .34], null, () => { cut(M, [[-.02, .02], [.1, .03], [.12, .2], [.08, .36, 1], [-.02, .45, 1], [-.2, .47, 1], [-.12, .38], [-.03, .3], [.0, .18]], .02, C.ST, { c: [.05, .24], k: .6 }); cut(M, [[.06, -.02], [.03, -.16], [-.02, -.2, 1], [-.08, -.1, 1], [-.06, -.02]], .022, C.SD, { edge: C.ST }); });
   });
 
-  mk('mantlet', 'siege', M => { // rolling plank wall with iron straps, rivets & geometric emblem, pushed by soldier
-    M.on(25).box(0, 1.28, .62, 2.60, 1.90, .16, C.WO, { rot: [-.16, 0, 0] });
-    for (const x of [-.86, 0, .86]) M.box(x, 1.28, .74, .10, 1.94, .08, C.TR, { rot: [-.16, 0, 0] });
-    for (const y of [.56, 2.0]) { M.box(0, y, .78 - (y - .56) * .16, 2.66, .16, .10, C.SD, { rot: [-.16, 0, 0] }); for (const x of [-1.05, -.45, .45, 1.05]) rivet(M, x, y, .83 - (y - .56) * .16, .045, C.GO); }
-    M.box(0, 1.28, .76, .66, .66, .06, C.P, { rot: [-.16, 0, .785] }).ball(0, 1.28, .82, .16, .16, .10, C.GO, { seg: 7, ring: 4 });
-    for (const s of [-1, 1]) M.tube([1.02 * s, .42, .20], [1.20 * s, .42, .20], .42, .42, C.TR, { seg: 10 }).tube([1.0 * s, .42, .20], [1.26 * s, .42, .20], .12, .10, C.SD, { seg: 6 }).tube([.8 * s, .45, .50], [.6 * s, 1.00, -.90], .06, .06, C.WO, { seg: 5 });
-    M.put([0, 0, -1.05], [0, 0, 0], () => {
-      const k = M.on; M.on = (b, p) => { k.call(M, 25, p); M.cat = b; return M; };
-      person(M, { t: C.P, sl: C.CL, belt: C.LE, leg: C.TR, nostrap: 1 });
-      under(M, C.HA); M.ball(0, 1.86, -.02, .61, .48, .59, C.LE, { seg: 10, ring: 4, a1: .52 });
-      M.on = k; M.hand = null;
-    });
+  mk('mantlet', 'siege', M => { // rolling wall of planks with iron straps, pushed by a soldier
+    M.on(25); M.put([0, 1.28, .62], [-.16, 0, 0], () => { for (let i = 0; i < 6; i++) tint(M, i & 1 ? -.12 : .08, () => M.box(-1.085 + i * .434, (i % 3 - 1) * .02, 0, .425, 1.9, .15, C.WO)); for (const y of [-.66, .66]) { M.box(0, y, .09, 2.66, .15, .05, C.SD); mid(M, () => { for (let i = 0; i < 6; i++) M.ball(-1.085 + i * .434, y, .12, .035, .035, .025, C.GO, { seg: 5, ring: 3 }); }); } M.box(0, 0, -.12, 2.5, .14, .1, C.TR); M.put([0, 0, .08], null, () => discAt(M, .52)); });
+    for (const s of [-1, 1]) { M.put([1.12 * s, .42, .2], [0, 1.5708 * s, 0], () => wheel(M, [0, 0, 0], .42, 0)); M.tube([.8 * s, .45, .50], [.6 * s, 1.00, -.90], .06, .06, C.WO, { seg: 6 }); } M.tube([-1.1, .42, .2], [1.1, .42, .2], .05, .05, C.SD, { seg: 6 });
+    M.put([0, 0, -1.05], [0, 0, 0], () => { const k = M.on; M.on = (b, p) => { k.call(M, 25, p); M.cat = b; return M; }; const B = person(M, { t: C.P, sl: C.CL, belt: C.LE, leg: C.TR, boot: C.LE, nostrap: 1 }); M.head(() => { form(M, hat([[2.44, .012], [2.42, .085], [2.35, .17], [2.25, .216], [2.18, .226]]), C.LE, { seg: 11 }); curtain(M, C.PD); }); M.on = k; M.hand = null; });
   });
 
-  mk('staker', 'over', M => { // leather apron, stakes on back, iron-banded wooden mallet
-    const B = person(M, { t: C.P, sl: C.CL, leg: C.TR, boot: C.LE, belt: C.LE }); under(M, C.HA);
-    M.on(5, [0, 1.24, 0]).ball(0, 1.86, -.03, .62, .44, .60, C.CL, { seg: 10, ring: 5, a1: .55 }).tube([0, 1.84, -.03], [0, 1.96, -.03], .64, .62, C.P, { seg: 10 });
-    M.on(0).sheet(3, 2, (u, v) => [(u - .5) * .72, 1.06 - v * .74, .42 + v * .10], C.LE, .06);
-    for (const [x, r] of [[-.2, -.12], [0, .03], [.2, .16]]) M.tube([x, .50, -.50], [x + r, 2.0, -.62], .07, .07, C.WO, { seg: 5 }).tube([x + r, 2.0, -.62], [x + r * 1.15, 2.28, -.64], .07, .01, C.SW, { seg: 5 });
-    M.on(3, [-.4, 1.1, 0]).put([-.6, .8, .34], [.5, 0, .1], () => {
-      M.tube([0, -.3, 0], [0, 1.0, 0], .055, .055, C.WO, { seg: 6 })
-       .tube([0, 1.12, -.36], [0, 1.12, .36], .22, .22, C.TR, { seg: 8 })
-       .tube([0, 1.12, .24], [0, 1.12, .31], .245, .245, C.SD, { seg: 8, open: 1 })
-       .tube([0, 1.12, -.31], [0, 1.12, -.24], .245, .245, C.SD, { seg: 8, open: 1 });
-    });
+  mk('staker', 'over', M => { // leather apron, stakes on the back, iron-bound mallet
+    const B = person(M, { t: C.P, sl: C.CL, leg: C.TR, boot: C.LE, belt: C.LE, nostrap: 1 }); under(M, C.HA); M.head(() => { form(M, hat([[2.43, .012], [2.415, .08], [2.36, .165], [2.28, .212], [2.22, .224]]), C.CL, { seg: 12, fold: (y, a) => .02 * Math.cos(a * 6 + y * 20) }); form(M, hat([[2.265, .218], [2.25, .238], [2.19, .24], [2.175, .222]]), C.P, { seg: 12, lo: [1, 2], fold: (y, a) => .02 * Math.sin(a * 5 + y * 50) }); });
+    M.body(() => { drape(M, [0, .1, .5, .9, 1], [0, .08, .5, .94, 1], (u, v) => { const a = (u - .5) * (1.5 + v * .3), r = .235 + v * .15; return [Math.sin(a) * r, 1.6 - v * 1.0, Math.cos(a) * (.205 + v * .13) + .022]; }, (u, v) => u < .1 || u > .9 || v < .08 || v > .94 ? C.TR : C.LE, { th: .02, in: C.TR }); for (const s of [-1, 1]) cord(M, [[.13 * s, 1.6, .235], [.17 * s, 1.83, .1], [.14 * s, 1.8, -.12]], .02, C.LE, { seg: 4, fl: .5 }); for (const [x, r] of [[-.13, -.08], [0, .02], [.13, .1]]) { M.tube([x, .78, -.3], [x + r, 2.2, -.36], .045, .042, C.WO, { seg: 6 }).tube([x + r, 2.2, -.36], [x + r * 1.15, 2.46, -.372], .042, .004, C.SW, { seg: 6 }); } for (const y of [1.2, 1.7]) M.tube([-.24, y, -.33], [.27, y, -.35], .022, .022, C.LE, { seg: 5 }); });
+    M.on(3, [-.4, 1.1, 0]).put([-.6, .8, .34], [.5, 0, .1], () => { cord(M, [[0, -.34, 0], [0, .1, .008], [0, .6, -.006], [0, 1.02, 0]], [.036, .034, .036, .04], C.WO, { seg: 6 }); form(M, [[-.37, .15, .16, 0, 1.12], [-.34, .185, .195, 0, 1.12], [-.1, .17, .18, 0, 1.12], [.1, .17, .18, 0, 1.12], [.34, .185, .195, 0, 1.12], [.37, .15, .16, 0, 1.12]], C.TR, { ax: 'z', seg: 9, cap: 1, capc: C.WO }); for (const z of [-.27, .22]) M.tube([0, 1.12, z], [0, 1.12, z + .06], .2, .2, C.SD, { seg: 9, open: 1 }); });
   });
 
-  mk('water', 'slash', M => { // light robe, wrapped cloth head (helm on red), leather water skin, cup & bucket
-    const B = person(M, { t: C.CL, sl: C.CL, leg: C.CL, boot: C.LE, belt: C.P }); under(M, C.HA);
-    if (red) cap(M);
-    else M.on(5, [0, 1.24, 0]).ball(0, 1.86, -.05, .63, .52, .60, C.CL, { seg: 10, ring: 5, a1: .55 }).tube([0, 1.96, -.04], [0, 2.08, -.05], .635, .61, C.P, { seg: 10 }).tube([-.50, 1.92, .20], [.42, 2.18, .18], .09, .085, C.CL, { seg: 5 }).ball(0, 1.56, -.20, .58, .42, .42, C.CL, { seg: 9, ring: 5 });
-    M.on(0).ball(0, .98, -.62, .42, .52, .34, C.LE, { seg: 9, ring: 6 }).tube([.20, 1.36, -.60], [.34, 1.56, -.50], .13, .08, C.LE, { seg: 6 }).tube([0, .16, 0], [0, .78, 0], .57, .45, C.CL, { fl: .88, seg: 10 }).tube([0, .13, 0], [0, .24, 0], .585, .57, C.P, { fl: .88, seg: 10, open: 1 });
-    M.on(3, [-.4, 1.1, 0]).tube([-.62, .84, .40], [-.62, 1.06, .42], .13, .17, C.WO, { seg: 8 }).tube([-.62, 1.00, .415], [-.62, 1.05, .42], .14, .145, C.PL, { seg: 8 });
-    M.on(4, [.4, 1.1, 0]).tube([.52, .40, .34], [.52, .74, .34], .17, .20, C.TR, { seg: 8 }).tube([.52, .70, .34], [.52, .73, .34], .17, .17, C.PL, { seg: 8 }).tube([.36, .74, .34], [.52, 1.0, .33], .02, .02, C.SD, { seg: 4 }).tube([.68, .74, .34], [.52, 1.0, .33], .02, .02, C.SD, { seg: 4 });
+  mk('water', 'slash', M => { // light robe, wrapped cloth head (helm on red), leather water skin, cup and bucket
+    const B = person(M, { t: C.CL, sl: C.CL, leg: C.CL, boot: C.LE, belt: C.P, hem: C.P, strap: C.LE }); if (red) cap(M); else { under(M, C.HA); M.head(() => { form(M, hat([[2.44, .02], [2.425, .1], [2.37, .18], [2.28, .226], [2.2, .236]]), C.CL, { seg: 12, fold: (y, a) => .03 * Math.sin(a * 2 + y * 50) }); form(M, hat([[2.31, .222], [2.29, .248], [2.22, .25], [2.2, .23]]), C.P, { seg: 12, lo: [1, 2], fold: (y, a) => .03 * Math.sin(a * 4 + y * 50) }); }); M.raw(() => { M.on(B[3], [0, 1.86, 0]); drape(M, 2, 4, (u, v) => [(u - .5) * (.26 + v * .16), 2.2 - v * .5, -.23 - Math.sin(v * 2.4) * .06 + Math.cos(u * 6) * .012], C.CL, { th: .016, out: [0, 0, -1] }); }); } robe(M, C.CL, C.P);
+    M.body(() => { form(M, [[1.72, .035, .035, .14, -.32], [1.66, .05, .05, .12, -.33], [1.6, .1, .09, .08, -.34], [1.46, .22, .15, 0, -.35], [1.22, .26, .18, -.03, -.35], [1.02, .18, .13, -.05, -.34], [.95, .05, .05, -.06, -.33]], i => i < 1 ? C.WO : C.LE, { seg: 10, fold: (y, a) => .03 * Math.sin(a * 4 + y * 20) }); });
+    M.on(3, [-.4, 1.1, 0]); form(M, [[1.0, .1, .1, -.6, .38], [.99, .11, .11, -.6, .38], [.86, .085, .085, -.6, .38], [.8, .06, .06, -.6, .38]], C.WO, { seg: 9, two: 1, in: C.TR, cap: 3 }); M.tube([-.6, .955, .38], [-.6, .965, .38], .092, .092, C.PL, { seg: 9 }); M.on(4, [.4, 1.1, 0]); form(M, [[.72, .155, .155, .51, .32], [.7, .165, .165, .51, .32], [.42, .13, .13, .51, .32], [.4, .1, .1, .51, .32]], C.WO, { seg: 10, two: 1, in: C.TR, cap: 3 }); for (const y of [.62, .47]) M.tube([.51, y, .32], [.51, y + .035, .32], .163 - (.7 - y) * .1, .164 - (.7 - y) * .1, C.SD, { seg: 10, open: 1 }); M.tube([.51, .655, .32], [.51, .665, .32], .15, .15, C.PL, { seg: 10 }); cord(M, [[.355, .7, .32], [.4, .86, .32], [.51, .92, .32], [.62, .86, .32], [.665, .7, .32]], .012, C.SD, { seg: 4, keep: 1 });
   });
 
-  mk('guard', 'slash', M => {
-    const B = person(M, { plate: C.ST, sl: C.SD, gl: C.SD, leg: C.SD, belt: C.GO, pads: C.ST, goldTrim: 1 });
-    under(M, C.HA); nasal(M, B, C.CL, C.PD, 1); cape(M, B, C.PD, .95, .70, 1); round(M, B, .50, C.GO); sword(M, B, 1.32, .16, 1);
-  });
+  mk('guard', 'slash', M => { const B = person(M, { plate: C.ST, trim: C.GO, sl: C.SD, gl: C.SD, leg: C.SD, belt: C.LE, pads: C.ST, goldTrim: 1, sheath: C.PD }); nasal(M, B, C.CL, C.PS, 1); loin(M, C.P, C.GO, .18, .58, .235); cape(M, B, C.PD, .95, .7, 1); round(M, B, .5, C.GO); sword(M, B, 1.32, .16, 1); });
 
-  mk('banner', 'flag', M => {
-    const B = person(M, { plate: C.ST, sl: C.SD, gl: C.SD, leg: C.SD, belt: C.GO, pads: C.ST, arms: 'pole', goldTrim: 1 });
-    under(M, C.HA); nasal(M, B, C.GO, C.PD, 1); cape(M, B, C.P, .98, .74, 1);
-    M.on(0).tube([-.58, .10, .34], [-.58, 5.05, .34], .07, .06, C.WO, { seg: 6 }).ball(-.58, 5.14, .34, .17, .22, .17, C.GO, { seg: 7, ring: 4 }).tube([-.58, 4.86, .34], [1.45, 4.86, .34], .048, .048, C.GO, { seg: 5 });
-    M.on(19, [-.55, 4.8, .34])
-     .sheet(7, 3, (u, v) => [-.55 + u * 2.10, 4.80 - v * 1.60, .34], (u, v) => v > .84 || v < .10 ? C.GO : C.P, .05)
-     .sheet(3, 2, (u, v) => [.10 + u * .90, 4.48 - v * .90, .34], C.CL, .09)
-     .sheet(2, 1, (u, v) => [.32 + u * .46, 4.26 - v * .46, .34], C.GO, .12);
-  });
+  mk('banner', 'flag', M => { const B = person(M, { plate: C.ST, trim: C.GO, sl: C.SD, gl: C.SD, leg: C.SD, belt: C.LE, pads: C.ST, arms: 'pole', goldTrim: 1, sheath: C.PD }); nasal(M, B, C.GO, C.PS, 1); loin(M, C.P, C.GO, .18, .58, .235); cape(M, B, C.P, .98, .74, 1);
+    M.on(0).tube([-.58, .10, .34], [-.58, 5.05, .34], .055, .045, C.WO, { seg: 7 }).ball(-.58, 5.14, .34, .12, .2, .12, C.GO, { seg: 8, ring: 5 }).tube([-.58, 4.86, .34], [1.45, 4.86, .34], .036, .036, C.GO, { seg: 6 }).ball(1.47, 4.86, .34, .06, .06, .06, C.GO, { seg: 6, ring: 4 }); for (const y of [.5, 1.6, 3.2]) M.tube([-.58, y, .34], [-.58, y + .08, .34], .066, .066, C.GO, { seg: 7, open: 1 }); flag(M, -.55, 4.8, .34, 2.1, 1.6); });
 
-  /* ---------- commanders: longer gold-trimmed capes, gilded edges, finer layered armour — recognizable at once ---------- */
-  mk('leon', 'over', M => {
-    const B = person(M, { plate: C.GL, trim: C.GO, sl: C.GL, gl: C.LE, leg: C.SD, boot: C.LE, belt: C.GO, pads: C.ST, arms: 'two', goldTrim: 1, hem: C.GO });
-    under(M, C.HA); turban(M, C.WH, C.P, 1, 1); beard(M, C.HA);
-    M.on(0).ball(0, 1.26, -.06, .64, .22, .52, C.WH, { seg: 9, ring: 4 }).box(0, .58, .44, .36, .68, .06, C.P).box(0, .28, .45, .38, .10, .065, C.GO);
-    diamond(M, 0, 1.02, .43, .24, .24, C.GO, .06);
-    cape(M, B, C.P, 1.30, 1.12, 1);
-    sword(M, B, 2.02, .27, 1);
-  });
+  /* ---------- commanders: long capes with a golden border, gilded edges, one shape each — recognizable at once ---------- */
+  /* rows of small golden plates over chest and belly */
+  const scales = (M, col, dark, y0 = 1.7, y1 = 1.27) => mid(M, () => M.body(() => { const n = M.hi ? 7 : 4, bx = [.254, .292, .334, .336, .28], bz = [.197, .228, .25, .23, .18], W = y => { const t = clamp((y - 1.265) / .1262, 0, 3.99), i = Math.floor(t), f = t - i; return [bx[i] + (bx[i + 1] - bx[i]) * f, bz[i] + (bz[i + 1] - bz[i]) * f]; }; for (let k = 0; k < n; k++) { const y = y0 - (y0 - y1) * k / (n - 1), h = (y0 - y1) / (n - 1) * 1.25, a = W(y), b = W(y - h); form(M, [[y, a[0] + .008, a[1] + .012], [y - h * .8, b[0] + .026, b[1] + .034], [y - h * .84, b[0] + .006, b[1] + .014]], i => i > 1 ? dark : col, { seg: 14, hard: 1, warp: (p, q, i) => i > .5 ? [p[0], p[1] - Math.abs(Math.sin(q * (M.hi ? 10 : 7) + k * 1.5708)) * h * .22, p[2]] : p, sh: (i, u) => i < .5 ? -.6 : M.hi ? Math.abs(Math.sin(u * TAU * 10 + k * 1.5708)) * .5 - .1 : .1 }); } }));
 
-  mk('ren', 'slash', M => {
-    const B = person(M, { plate: C.ST, trim: C.GO, sl: C.SD, gl: C.ST, leg: C.SD, boot: C.SD, belt: C.GO, pads: C.ST, goldTrim: 1, hem: C.GO, sdy: .16 });
-    under(M, C.HA);
-    M.on(5, [0, 1.24, 0])
-     .ball(0, 1.86, -.03, .61, .60, .59, C.ST, { seg: 10, ring: 5, a1: .52 })
-     .tube([0, 1.84, -.03], [0, 2.04, -.03], .68, .65, C.P, { seg: 12 })
-     .tube([0, 1.98, -.03], [0, 2.06, -.03], .665, .655, C.GO, { seg: 12, open: 1 })
-     .box(0, 2.16, -.03, .10, .40, .92, C.GO, { tz: .45 })
-     .tube([0, 2.40, -.03], [0, 2.82, -.03], .11, .01, C.GO, { seg: 6 });
-    neckGuard(M, C.ST, 1.44, 1.82, .61);
-    beard(M, C.HA);
-    M.on(0);
-    for (const s of [-1, 1]) M.ball(.58 * s, 1.20, 0, .38, .32, .38, C.ST, { seg: 8, ring: 4 }).tube([.60 * s, .96, 0], [.56 * s, 1.06, 0], .36, .34, C.GO, { seg: 8, open: 1 });
-    cape(M, B, C.PD, 1.24, 1.02, 1);
-    M.on(4, [.4, 1.1, 0])
-     .sheet(5, 2, (u, v) => [.46 + (u - .5) * 1.24, .02 + v * 1.64, .62 - (u - .5) ** 2 * 1.0], C.P, .12, C.WO)
-     .box(.14, .82, .62, .12, 1.54, .07, C.GO).box(.78, .82, .62, .12, 1.54, .07, C.GO)
-     .box(.46, 1.66, .54, 1.28, .13, .20, C.GO).box(.46, .04, .54, 1.28, .13, .20, C.GO);
-    diamond(M, .46, .95, .72, .50, .50, C.WH, .06);
-    M.ball(.46, .95, .76, .19, .19, .12, C.GO, { seg: 8, ring: 4 });
-    M.on(3, [-.4, 1.1, 0]).put([-.6, .8, .34], [.5, 0, .1], () => {
-      M.tube([0, -.42, 0], [0, 1.32, 0], .07, .07, C.LE, { seg: 6 })
-       .box(0, 1.44, 0, .44, .52, .88, C.SD)
-       .box(0, 1.44, .46, .52, .60, .10, C.GO)
-       .box(0, 1.44, -.46, .52, .60, .10, C.GO)
-       .tube([0, 1.68, 0], [0, 1.94, 0], .10, .02, C.GO, { seg: 5 });
-    });
-  });
+  mk('leon', 'over', M => { const B = person(M, { plate: C.GL, trim: C.GO, sl: C.GL, gl: C.LE, leg: C.SD, boot: C.LE, belt: C.LE, pads: C.ST, arms: 'two', goldTrim: 1, hem: C.GO }); scales(M, C.GL, C.GO); turban(M, C.WH, C.P, 1, 1); beard(M, C.HA); loin(M, C.P, C.GO, .24, .42, .245); robe(M, C.P, C.GO, .4, .96);
+    M.body(() => { form(M, [[1.12, .262, .2], [1.1, .276, .216], [1.05, .28, .22], [1.03, .268, .208]], C.P, { seg: 12, fold: (y, a) => .03 * Math.sin(a * 3 + y * 60) }); }); cape(M, B, C.P, 1.12, 1.08, 1); sword(M, B, 2.02, .25, 1); });
 
-  mk('kaze', 'lance', M => {
-    horse(M, { saddle: C.PD, sock: 1 }); caparison(M, C.P);
-    rider(M, { plate: C.GL, trim: C.GO, sl: C.GL, gl: C.SD, leg: C.SD, pads: C.GO, belt: C.GO, arms: 'pole', goldTrim: 1, hem: C.GO }, B => {
-      M.on(17, [0, 1.24, 0]); under(M, C.HA); turban(M, C.CL, C.P, 1, 1); beard(M, C.HA);
-      cape(M, B, C.P, 1.28, 1.06, 1);
-      M.on(15, [-.62, .86, .3])
-       .tube([-.62, -.45, .3], [-.62, 3.05, .3], .075, .06, C.GO, { seg: 6 })
-       .tube([-.62, 3.00, .3], [-.62, 4.18, .3], .18, .01, C.ST, { seg: 4, fl: .45 })
-       .tube([-.62, 2.86, .3], [-.62, 3.06, .3], .22, .11, C.P, { seg: 6 })
-       .sheet(4, 1, (u, v) => [-.62 - u * 1.05, 2.82 - v * .46 * (1 - u * .8), .3 - u * .28], (u, v) => v > .8 ? C.GO : C.P, .05);
-    });
-  });
+  mk('ren', 'slash', M => { const B = person(M, { plate: C.ST, trim: C.GO, sl: C.ST, gl: C.ST, wrap: C.ST, leg: C.ST, boot: C.SD, belt: C.LE, pads: C.ST, goldTrim: 1, hem: C.GO, sdy: .16 });
+    M.head(() => { form(M, hat([[2.7, .01], [2.64, .03], [2.52, .078], [2.42, .15], [2.32, .204], [2.22, .23], [2.17, .234]]), C.ST, { seg: 14, lo: [0, 2, 4, 6], fold: (y, a) => y < 2.5 && y > 2.2 ? .025 * Math.cos(a * 7) : 0, deep: 14 }); form(M, hat([[2.255, .232], [2.245, .25], [2.16, .254], [2.15, .236]]), C.GO, { seg: 12, hard: 1, lo: [1, 2] }); form(M, hat([[2.232, .2525], [2.18, .2555]]), C.P, { seg: 12 }); M.ball(0, 2.7, -.008, .035, .045, .035, C.GO, { seg: 7, ring: 4 }); curtain(M, C.ML, { hem: C.GO }); }); beard(M, C.HA); loin(M, C.P, C.GO, .22, .5, .24);
+    M.body(() => { for (const s of [-1, 1]) M.put([.36 * s, 1.79, 0], [0, 0, -.42 * s], () => form(M, [[.16, .02, .025], [.145, .09, .11], [.09, .165, .19], [.01, .195, .225], [-.03, .2, .23], [-.035, .17, .2]], i => i > 4 ? C.IN : i > 3 ? C.GO : C.ST, { seg: 10 })); }); cape(M, B, C.PD, 1.08, 1.0, 1); tower(M, B, .46, 0, 1.72, .62, 1.24, { trim: C.GO, em: C.WH });
+    M.on(3, [-.4, 1.1, 0]).put([-.6, .8, .34], [.5, 0, .1], () => { cord(M, [[0, -.44, 0], [0, 0, 0], [0, .7, 0], [0, 1.36, 0]], [.05, .044, .042, .05], C.LE, { seg: 7 }); M.ball(0, -.46, 0, .066, .066, .066, C.GO, { seg: 7, ring: 4 }); for (const y of [-.2, .2, .8]) M.tube([0, y, 0], [0, y + .05, 0], .058, .058, C.GO, { seg: 7, open: 1 }); M.box(0, 1.44, 0, .32, .36, .5, C.SD); for (const s of [-1, 1]) { form(M, [[.24, .17, .19, 0, 1.44], [.3, .2, .225, 0, 1.44], [.42, .205, .23, 0, 1.44], [.45, .18, .2, 0, 1.44]].map(q => [q[0] * s, ...q.slice(1)]), i => i > 1 && i < 2 ? C.GO : C.ST, { ax: 'z', seg: 8, cap: 1, hard: 1 }); } M.tube([0, 1.6, 0], [0, 1.84, 0], .06, .008, C.GO, { seg: 6 }); }); });
 
-  mk('haru', 'bow', M => {
-    const B = person(M, { plate: C.LE, trim: C.GO, arms: 'aim', sl: C.CL, gl: C.LE, leg: C.PD, belt: C.GO, pads: C.LE, goldTrim: 1, hem: C.GO });
-    under(M, C.TR); beard(M, C.TR);
-    M.on(5, [0, 1.24, 0])
-     .tube([0, 2.02, -.03], [0, 2.11, -.04], 1.00, .90, C.P, { seg: 12, fl: .9 })
-     .tube([0, 2.01, -.03], [0, 2.06, -.04], 1.02, .99, C.GO, { seg: 12, fl: .9, open: 1 })
-     .ball(0, 2.10, -.04, .56, .42, .54, C.P, { seg: 10, ring: 4, a1: .52 })
-     .tube([0, 2.10, -.04], [0, 2.23, -.04], .58, .565, C.GO, { seg: 12 })
-     .tube([.42, 2.20, -.10], [.98, 2.94, -.78], .16, .03, C.WH, { seg: 5, fl: .35 })
-     .tube([.98, 2.94, -.78], [1.10, 2.66, -1.32], .045, .01, C.GO, { seg: 4 });
-    cape(M, B, C.P, 1.28, 1.08, 1); quiver(M, B); bow(M, B, C.GO, 1.25);
-  });
+  mk('kaze', 'lance', M => { horse(M, { saddle: C.PD, sock: 1 }); caparison(M, C.P);
+    rider(M, { plate: C.GL, trim: C.GO, sl: C.GL, gl: C.SD, leg: C.SD, pads: C.GO, belt: C.LE, arms: 'pole', goldTrim: 1, hem: C.GO }, B => { scales(M, C.GL, C.GO); turban(M, C.CL, C.P, 1, 1); beard(M, C.HA); cape(M, B, C.P, .98, 1.0, 1);
+      M.on(15, [-.62, .86, .3]).tube([-.62, -.5, .3], [-.62, 3.05, .3], .046, .042, C.TR, { seg: 7 }).tube([-.62, -.66, .3], [-.62, -.44, .3], .008, .06, C.GO, { seg: 6 }); for (const y of [.2, .6, 1.2, 2.0, 2.9]) M.tube([-.62, y, .3], [-.62, y + .07, .3], .056, .056, C.GO, { seg: 7, open: 1 });
+      M.put([-.62, 3.0, .3], [0, .25, 0], () => { M.tube([0, 0, 0], [0, .16, 0], .06, .05, C.GO, { seg: 7 }); blade(M, .12, 1.12, .26, { one: 1, bend: .3, tip: .34, taper: -.25, th: .024 }); }); M.on(19, [-.62, 2.86, .3]); drape(M, 5, [0, .8, 1], (u, v) => [-.62 - u * 1.05, 2.86 - v * .46 * (1 - u * .8), .3 - u * .28], (u, v) => v > .8 ? C.GO : C.P, { th: .02 }); }); });
+
+  mk('haru', 'bow', M => { const B = person(M, { plate: C.LE, trim: C.GO, arms: 'aim', sl: C.CL, gl: C.LE, leg: C.CK, belt: C.LE, pads: C.LE, goldTrim: 1, hem: C.GO }); under(M, C.TR); beard(M, C.TR);
+    M.head(() => { form(M, hat([[2.5, .02], [2.49, .09], [2.42, .16], [2.32, .205], [2.26, .222], [2.235, .3], [2.24, .44], [2.232, .455], [2.21, .43], [2.21, .3], [2.22, .2]]), (i) => i > 8 ? C.PD : i > 6 ? C.GO : C.P, { seg: 14, lo: [0, 2, 4, 6, 7, 10], warp: (p, a, i) => i > 4.5 && i < 9.5 ? [p[0], p[1] + Math.cos(a * 2) * -.035 + .02, p[2]] : p, sh: i => i > 8 ? -.7 : 0 }); form(M, hat([[2.325, .206], [2.27, .232], [2.25, .236]]), C.GO, { seg: 12 }); cord(M, [[.19, 2.3, -.04], [.3, 2.48, -.14], [.4, 2.6, -.32], [.44, 2.58, -.52]], [.014, .045, .055, .004], C.WH, { seg: 5, fl: .3, side: [0, .4, 1] }); cord(M, [[.19, 2.29, -.06], [.28, 2.4, -.2], [.34, 2.42, -.36]], [.012, .035, .004], C.PL, { seg: 5, fl: .3, side: [0, .4, 1] }); }); cape(M, B, C.P, 1.1, 1.02, 1); quiver(M, B); bow(M, B, C.BR, 1.2); });
 
   /* ---------- things that fly & stakes ---------- */
   const fly = (id, fn) => mk(id, 100, fn);
   fly('pebble', M => { M.ball(0, 0, 0, .12, .12, .12, C.SD, { seg: 5, ring: 3 }); });
   mk('stake', 100, M => { for (let i = 0; i < 6; i++) { const x = -2.9 + i * 1.16; M.tube([x, 0, -.5], [x, 1.5, .62], .13, .11, C.WO, { seg: 6 }).tube([x, 1.5, .62], [x, 1.88, .92], .11, .01, C.SW, { seg: 6 }); } M.tube([-3.2, .5, -.16], [3.2, .5, -.16], .09, .09, C.TR, { seg: 5 }); });
-  fly('arrow', M => { M.tube([0, 0, -.75], [0, 0, .7], .04, .04, C.WO, { seg: 4 }).tube([0, 0, .66], [0, 0, 1.0], .1, .01, C.ST, { seg: 4 }); for (const a of [0, 2.094, 4.189]) M.box(Math.sin(a) * .06, Math.cos(a) * .06, -.68, .03, .12, .24, C.WH, { rot: [0, 0, -a] }); }); // three feathers: four would look like a cross
+  fly('arrow', M => { M.tube([0, 0, -.75], [0, 0, .7], .04, .04, C.WO, { seg: 4 }).tube([0, 0, .66], [0, 0, 1.0], .1, .01, C.ST, { seg: 4 }); const ik = M.ink; M.ink = ik * .4; for (const a of [0, 2.094, 4.189]) M.box(Math.sin(a) * .062, Math.cos(a) * .062, -.56, .012, .095, .3, C.WH, { rot: [0, 0, -a], tx: .5, tz: .62 }); M.ink = ik; }); // three feathers: four would look like a cross
   fly('bolt', M => { M.tube([0, 0, -.5], [0, 0, .45], .055, .055, C.WO, { seg: 4 }).tube([0, 0, .42], [0, 0, .8], .12, .01, C.SD, { seg: 4 }).box(0, 0, -.42, .22, .04, .22, C.P); });
   fly('jav', M => { M.tube([0, 0, -1.1], [0, 0, .85], .05, .05, C.WO, { seg: 5 }).tube([0, 0, .82], [0, 0, 1.4], .1, .01, C.ST, { seg: 5 }).box(0, 0, -.1, .13, .13, .3, C.P); });
   fly('ball', M => { M.ball(0, 0, 0, .13, .13, .17, C.IN, { seg: 6, ring: 4 }); M.ink = 0; M.tube([0, 0, -1.7], [0, 0, -.12], .01, .08, C.GO, { seg: 5 }); });
@@ -939,81 +639,35 @@ function buildModels(R) {
   fly('rkt', M => { M.tube([0, 0, -.85], [0, 0, .8], .04, .04, C.SW, { seg: 4 }).tube([0, 0, .78], [0, 0, 1.12], .1, .01, C.ST, { seg: 4 }).tube([0, 0, .05], [0, 0, .6], .1, .1, C.P, { seg: 6 }); M.ink = 0; M.tube([0, 0, .05], [0, 0, -.95], .12, .01, C.FI, { seg: 6 }).tube([0, 0, .04], [0, 0, -.5], .07, .01, C.GO, { seg: 5 }); });
   fly('stone', M => { M.ball(0, 0, 0, .82, .72, .76, C.RO, { seg: 6, ring: 4 }); });
 
-  /* ---------- scenery (trees <= 900 verts, faceted rocks, tents with ropes, poles & folds) ---------- */
+  /* ---------- scenery ---------- */
+  /* a heap of leaves: a ball with bumps, dark below and bright on top */
+  const leaves = (M, x, y, z, rx, ry, rz, col, s, k = 0) => form(M, [[1, .02], [.84, .56], [.42, .92], [-.05, 1], [-.48, .84], [-.8, .52], [-.94, .02]].map(r => [y + r[0] * ry, r[1] * rx, r[1] * rz, x, z]), col, { seg: 9, lo: [0, 1, 3, 5, 6], min: 6, fold: (q, a) => .11 * Math.sin(a * 3 + q * 3.1 + s) + .08 * Math.sin(a * 7 - q * 5 + s * 2.3) * (M.low ? 0 : 1), deep: 3, sh: i => .55 - i * .24 + k });
   mk('tree', 'slash', M => {
-    /* gnarled trunk, flared roots, 2 branches, and 4 rich layered tiers of leaves */
-    M.on(25)
-     .tube([0, 0, 0], [0, 2.4, 0], .46, .26, C.TR, { seg: 7 })
-     .tube([0, 1.6, 0], [.95, 2.6, .45], .22, .12, C.TR, { seg: 5 })
-     .tube([0, 1.7, 0], [-.95, 2.7, -.25], .22, .12, C.TR, { seg: 5 });
-    for (let i = 0; i < 3; i++) { const a = i * 2.094 + .3; M.tube([Math.cos(a) * .25, .45, Math.sin(a) * .25], [Math.cos(a) * .78, -.05, Math.sin(a) * .78], .20, .08, C.TR, { seg: 5 }); }
-    M.on(26, [0, 1.6, 0])
-     .ball(0, 2.65, 0, 2.15, 1.15, 2.05, C.G2, { seg: 9, ring: 5 })      // layer 1: deep shaded lower boughs
-     .ball(1.18, 3.15, .62, 1.35, 1.05, 1.25, C.G2, { seg: 8, ring: 5 }) // layer 2a: side canopy
-     .ball(-1.22, 3.25, -.32, 1.38, 1.05, 1.28, C.G1, { seg: 8, ring: 5 })// layer 2b: side canopy
-     .ball(-.12, 3.92, .38, 1.62, 1.22, 1.54, C.G1, { seg: 9, ring: 5 }) // layer 3: main sunlit mid-crown
-     .ball(.22, 4.98, -.12, 1.18, .92, 1.12, C.G1, { seg: 8, ring: 4 }); // layer 4: bright top crown
+    M.on(25); cord(M, [[0, -.1, 0], [.05, .5, .03], [-.06, 1.3, -.04], [.02, 2.3, 0]], [.5, .3, .25, .2], C.TR, { seg: 7, keep: 1 }); mid(M, () => { cord(M, [[-.03, 1.4, 0], [.5, 1.95, .25], [1.0, 2.6, .5]], [.17, .13, .08], C.TR, { seg: 5 }); cord(M, [[-.03, 1.5, 0], [-.5, 2.1, -.12], [-1.05, 2.8, -.28]], [.17, .13, .08], C.TR, { seg: 5 }); }); for (let i = 0; i < 3; i++) { const a = i * 2.094 + .3; cord(M, [[Math.cos(a) * .22, .42, Math.sin(a) * .22], [Math.cos(a) * .5, .1, Math.sin(a) * .5], [Math.cos(a) * .92, -.08, Math.sin(a) * .92]], [.17, .13, .04], C.TR, { seg: 5 }); }
+    M.on(26, [0, 1.6, 0]); leaves(M, .1, 2.75, .05, 1.95, .95, 1.85, C.G2, 1, -.35); leaves(M, 1.3, 3.25, .55, 1.15, .9, 1.1, C.G2, 2.2, .05); leaves(M, -1.25, 3.4, -.35, 1.2, .95, 1.15, C.G1, 3.7, -.05); leaves(M, -.1, 4.1, .4, 1.5, 1.1, 1.42, C.G1, 5.1, .1); if (!M.low) leaves(M, .35, 3.3, -1.1, 1.1, .85, 1.0, C.G2, 7.4, 0); leaves(M, .3, 5.05, -.1, 1.0, .8, .96, C.G1, 6.2, .35);
   });
 
-  mk('pine', 'slash', M => {
-    /* 4 crisp layered pine bough tiers with root flare */
-    M.on(25).tube([0, 0, 0], [0, 1.7, 0], .36, .24, C.TR, { seg: 6 });
-    for (let i = 0; i < 3; i++) { const a = i * 2.094; M.tube([Math.cos(a) * .20, .35, Math.sin(a) * .20], [Math.cos(a) * .60, -.04, Math.sin(a) * .60], .14, .06, C.TR, { seg: 4 }); }
-    M.on(26, [0, 1.0, 0]);
-    const tiers = [[.95, 1.85, 1.75, C.G2], [2.05, 1.52, 1.70, C.G2], [3.15, 1.18, 1.65, C.G1], [4.20, .82, 1.65, C.G1]];
-    for (const [y, r, h, col] of tiers) M.tube([0, y, 0], [0, y + h, 0], r, .04, col, { seg: 8 });
+  mk('pine', 'slash', M => { // boughs in layers that hang down at their tips
+    M.on(25); M.tube([0, -.05, 0], [0, 1.6, 0], .32, .22, C.TR, { seg: 6, open: 1 }); mid(M, () => { for (let i = 0; i < 3; i++) { const a = i * 2.094; cord(M, [[Math.cos(a) * .18, .32, Math.sin(a) * .18], [Math.cos(a) * .4, .08, Math.sin(a) * .4], [Math.cos(a) * .7, -.06, Math.sin(a) * .7]], [.13, .1, .03], C.TR, { seg: 4 }); } });
+    M.on(26, [0, 1.0, 0]); [[1.0, 1.78, 1.5, C.G2], [1.95, 1.45, 1.45, C.G2], [2.85, 1.12, 1.4, C.G1], [3.75, .78, 1.3, C.G1], [4.6, .44, 1.2, C.G1]].forEach(([y, r, h, col], k) => { if (M.low && k === 1) return; form(M, [[y + h, .03], [y + h * .55, r * .38], [y + h * .2, r * .76], [y, r], [y - .02, r * .8], [y + .2, .1]], (i) => i > 3.4 ? C.G2 : col, { seg: 10, lo: [0, 2, 3, 5], min: 7, fold: (q, a) => q < y + h * .5 ? .13 * Math.cos(a * (M.low ? 3.5 : 5) + k * 1.3) * (1 - (q - y) / h) : 0, deep: 3, warp: (p, a, i) => i > 2.4 && i < 4 ? [p[0], p[1] - .10 * (1 + Math.cos(a * (M.low ? 3.5 : 5) + k * 1.3)), p[2]] : p, sh: i => i > 3.4 ? -.8 : i > 2 ? .35 : -.15 }); });
   });
 
-  mk('bush', 'slash', M => {
-    M.on(26)
-     .ball(0, .55, 0, 1.12, .72, 1.02, C.G2, { seg: 8, ring: 5 })
-     .ball(.82, .45, .24, .70, .54, .65, C.G2, { seg: 6, ring: 4 })
-     .ball(-.78, .44, -.16, .68, .52, .64, C.G1, { seg: 6, ring: 4 })
-     .ball(.08, .92, .05, .74, .56, .68, C.G1, { seg: 7, ring: 4 });
+  mk('bush', 'slash', M => { M.on(26); leaves(M, 0, .52, 0, 1.05, .62, .95, C.G2, 1.3, -.1); leaves(M, .8, .4, .25, .66, .46, .6, C.G2, 2.9, 0); leaves(M, -.75, .42, -.12, .66, .48, .62, C.G1, 4.4, 0); if (!M.low) leaves(M, .05, .86, .05, .68, .46, .62, C.G1, 6.1, .3); });
+
+  mk('rock', 'slash', M => { // blocks with clear edges and a lighter top
+    const blk = (x, y, z, a, b, c, col, rot, s) => M.put([x, y, z], rot, () => { const P = [[-1, -1], [-.2, -1.18], [.85, -.8], [1.1, .15], [.55, 1.0], [-.5, 1.08], [-1.12, .3]], n = P.length, R = [[-1, 1.05], [.35, 1], [1, .58]], at = (i, k) => [P[i % n][0] * a * R[k][1] * (1 + .08 * Math.sin(i * 5 + k * 3 + s)), R[k][0] * b * (1 + .1 * Math.sin(i * 3 + s)), P[i % n][1] * c * R[k][1]]; for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) { const q = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], m = V3.norm(V3.cross(V3.sub(q[1], q[0]), V3.sub(q[3], q[0]))), o = V3.dot(m, [q[0][0] + q[1][0], .2, q[0][2] + q[1][2]]) < 0 ? V3.mul(m, -1) : m; tint(M, k ? .25 : -.25, () => M.quad(...q.map(p => M.vert(p, o, V3.norm(p), col)))); } const T = P.map((p, i) => M.vert(at(i, 2), [0, 1, 0], V3.norm(at(i, 2)), col)); for (let i = 1; i < n - 1; i++) M.tri(T[0], T[i], T[i + 1]); });
+    M.on(25); tint(M, .1, () => { blk(0, .38, 0, .92, .56, .74, C.RO, [.1, .4, -.1], 1); blk(.9, .2, .36, .5, .36, .44, C.RO, [-.14, 1.1, .16], 2); if (!M.low) blk(-.78, .16, -.3, .42, .3, .38, C.SD, [.2, -.7, -.1], 3); });
   });
 
-  mk('rock', 'slash', M => {
-    /* sharp angular faceted rock outcrops */
-    M.on(25)
-     .ball(0, .42, 0, 1.08, .78, .88, C.RO, { seg: 5, ring: 3, rot: [.18, .4, -.12] })
-     .ball(.86, .26, .34, .62, .52, .54, C.RO, { seg: 5, ring: 3, rot: [-.22, 1.1, .2] })
-     .ball(-.68, .22, -.28, .54, .44, .50, C.SD, { seg: 5, ring: 3, rot: [.25, -.7, -.15] })
-     .box(.22, .68, -.16, .64, .58, .56, C.RO, { tx: .45, tz: .55, rot: [.12, .6, -.22] });
+  mk('tent', 'slash', M => { // a pavilion: roof of coloured panels that hangs a little, a border with points, walls in folds, ropes
+    M.on(25); form(M, [[3.7, .07], [3.0, .5], [2.35, 1.12], [1.78, 1.85], [1.42, 2.5], [1.36, 2.56]], (i, u) => Math.floor(u * 10) & 1 ? C.PD : C.P, { seg: 10, min: 10, lo: [0, 1, 3, 5], fold: M.low ? null : (y, a) => -.035 * Math.abs(Math.cos(a * 5)) * Math.min(1, (3.7 - y)), deep: 4 });
+    form(M, [[1.38, 2.56], [1.30, 2.62], [1.12, 2.64], [1.115, 2.55]], i => i < 1 ? C.GO : i > 2 ? C.PD : C.CL, { seg: 20, min: 10, lo: [0, 1, 2], warp: (p, a, i) => i > 1.5 ? [p[0], p[1] - .14 * Math.abs(Math.sin(a * 5)), p[2]] : p });
+    form(M, [[1.36, 2.12], [.9, 2.16], [.4, 2.22], [0, 2.32]], (i, u) => u > .955 || u < .045 ? C.IN : C.CL, { seg: 20, min: 10, lo: [0, 3], fold: M.low ? null : (y, a) => .022 * Math.cos(a * 10) * (1.5 - y), deep: 16 }); M.box(0, .66, 2.12, .82, 1.32, .16, C.IN); for (const s of [-1, 1]) cord(M, [[.12 * s, 1.34, 2.3], [.34 * s, .8, 2.32], [.62 * s, .42, 2.34], [.6 * s, .02, 2.38]], [.14, .15, .09, .13], C.P, { seg: 5, fl: .4, side: [1, 0, 0] });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .52, sx = Math.sin(a), cz = Math.cos(a); M.tube([sx * 2.5, 0, cz * 2.5], [sx * 2.5, 1.42, cz * 2.5], .055, .05, C.WO, { seg: 4, open: 1 }); thin(M, .4, () => M.tube([sx * 2.54, 1.34, cz * 2.54], [sx * 3.35, .08, cz * 3.35], .022, .022, C.SW, { seg: 3, open: 1 })); M.tube([sx * 3.35, 0, cz * 3.35], [sx * 3.45, .28, cz * 3.45], .05, .02, C.TR, { seg: 4 }); }
+    M.tube([0, 3.55, 0], [0, 4.78, 0], .055, .045, C.WO, { seg: 5 }).ball(0, 3.72, 0, .11, .09, .11, C.GO, { seg: 6, ring: 4 }).ball(0, 4.84, 0, .1, .15, .1, C.GO, { seg: 6, ring: 4 }); M.on(19, [0, 4.72, 0]); drape(M, 4, [0, .82, 1], (u, v) => [u * 1.65, 4.72 - v * .82 * (1 - u * .85) - u * .26, 0], (u, v) => v > .8 ? C.GO : C.P, { th: .02 });
   });
 
-  mk('tent', 'slash', M => {
-    /* military pavilion: vertical cloth wall folds, ribbed pitched roof, entrance flaps, poles, and guy-ropes with stakes */
-    M.on(25)
-     .tube([0, 0, 0], [0, 1.36, 0], 2.34, 2.12, C.CL, { seg: 10 })
-     .tube([0, 1.30, 0], [0, 3.65, 0], 2.58, .12, C.P, { seg: 10 })
-     .tube([0, 1.16, 0], [0, 1.38, 0], 2.62, 2.54, C.GO, { seg: 10, open: 1 })
-     .box(0, .68, 2.08, .96, 1.36, .28, C.IN);
-    /* parted entrance flaps */
-    for (const s of [-1, 1]) M.box(.62 * s, .72, 2.20, .34, 1.32, .10, C.P, { tx: .55, rot: [0, -.28 * s, -.16 * s] });
-    /* cloth roof ribs & wall folds + outer support poles + guy-ropes tied to ground pegs */
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * 6.283 + .52, sx = Math.sin(a), cz = Math.cos(a);
-      M.tube([sx * 2.52, 1.30, cz * 2.52], [sx * .14, 3.60, cz * .14], .075, .04, C.PD, { seg: 4, open: 1 });
-      M.tube([sx * 2.34, 0, cz * 2.34], [sx * 2.20, 1.32, cz * 2.20], .06, .055, C.WO, { seg: 4, open: 1 });
-      const q = M.ink; M.ink = .4;
-      M.tube([sx * 2.54, 1.26, cz * 2.54], [sx * 3.35, .08, cz * 3.35], .028, .028, C.SW, { seg: 4, open: 1 });
-      M.ink = q;
-      M.tube([sx * 3.35, 0, cz * 3.35], [sx * 3.45, .28, cz * 3.45], .055, .02, C.TR, { seg: 4 });
-    }
-    M.tube([0, 3.55, 0], [0, 4.78, 0], .065, .055, C.WO, { seg: 5 }).ball(0, 4.84, 0, .14, .18, .14, C.GO, { seg: 6, ring: 4 });
-    M.on(19, [0, 4.72, 0]).sheet(5, 1, (u, v) => [u * 1.65, 4.72 - v * .82 * (1 - u * .85) - u * .26, 0], C.P, .05);
-  });
-
-  mk('pole', 'slash', M => {
-    M.on(25)
-     .tube([0, 0, 0], [0, 6.70, 0], .12, .08, C.WO, { seg: 6 })
-     .tube([0, 0, 0], [0, .55, 0], .18, .14, C.SD, { seg: 6 })
-     .tube([0, 6.42, 0], [2.75, 6.42, 0], .05, .04, C.GO, { seg: 5 })
-     .ball(0, 6.82, 0, .22, .26, .22, C.GO, { seg: 7, ring: 4 });
-    M.on(19, [0, 6.40, 0])
-     .sheet(7, 3, (u, v) => [u * 2.70, 6.40 - v * 1.75, 0], (u, v) => v > .84 || v < .10 ? C.GO : C.P, .05)
-     .sheet(3, 2, (u, v) => [.75 + u * 1.15, 6.10 - v * 1.15, 0], C.CL, .09);
-  });
+  mk('pole', 'slash', M => { M.on(25).tube([0, 0, 0], [0, 6.7, 0], .1, .07, C.WO, { seg: 6, open: 1 }).tube([0, 0, 0], [0, .5, 0], .17, .12, C.SD, { seg: 6 }).tube([0, 6.42, 0], [2.78, 6.42, 0], .04, .035, C.GO, { seg: 5 }).ball(0, 6.86, 0, .15, .24, .15, C.GO, { seg: 7, ring: 4 }); for (const y of [2.1, 4.2]) M.tube([0, y, 0], [0, y + .09, 0], .12, .12, C.GO, { seg: 6, open: 1 }); flag(M, 0, 6.4, 0, 2.7, 1.78); });
 
   mk('tuft', 'slash', M => {
     M.on(26);
@@ -1036,4 +690,5 @@ function buildModels(R) {
   });
 
   mk('hillfar', 'slash', M => { M.on(25).ball(0, 0, 0, 34, 15, 20, C.G2, { seg: 14, ring: 6, a1: .52 }); });
+  fieldModels(mk); // walls, bridges and camp fires: fields.js
 }
