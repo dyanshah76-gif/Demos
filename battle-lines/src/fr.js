@@ -689,7 +689,7 @@ const FR = {
   "A rocket cart waits until enough men stand close together, then fires everything at once. Hold the line in front of it and let them crowd. Against a thin line or heavy armour it is wasted.": "Un chariot à fusées attend que beaucoup d’hommes soient serrés, puis tire tout d’un coup. Tiens la ligne devant lui et laisse-les s’entasser. Contre une ligne mince ou des armures lourdes, c’est gâché.",
   "Thin line in front": "Ligne mince devant",
   "They pile up": "Ils s’entassent",
-  "A war game about where you put your troops.": "Tout dépend de la place de tes troupes.",
+  "Same army. Better plan.": "Même armée. Meilleur plan.",
   "Two players": "Deux joueurs",
   "Battlefield. Arrow keys move the square, Enter places or selects, Delete sends a squad home.": "Champ de bataille. Les flèches déplacent la case, Entrée place ou choisit, Suppr renvoie une troupe.",
   "Sound": "Son",
@@ -980,8 +980,8 @@ const tr = s => mouse(LNG === 'fr' && Object.prototype.hasOwnProperty.call(FR, s
 const TX = (s, ...v) => { let i = 0; return tr(s.join('{}')).replace(/\{\}/g, () => v[i++]); };
 const setLang = (() => {
   const all = []; const add = (o, ...k) => { for (const n of k) if (typeof o[n] === 'string') all.push([o, n, o[n]]); };
-  for (const k in U) add(U[k], 'name', 'short', 'line', 'place', 'goodT', 'badT', 'title', 'passive');
-  for (const k in SKILL) add(SKILL[k], 'name', 'shout', 'desc'); for (const k in ORDERS) add(ORDERS[k], 'name', 'tip');
+  for (const k in U) add(U[k], 'name', 'short', 'line', 'place', 'goodT', 'badT', 'title', 'passive', 'hist');
+  for (const k in SKILL) add(SKILL[k], 'name', 'shout', 'desc'); for (const k in ORDERS) add(ORDERS[k], 'name', 'tip'); for (const k in SHAPES) add(SHAPES[k], 'name', 'tip');
   for (const l of LEVELS) add(l, 'name', 'lesson', 'fact', 'hint', 'rt', 'rx', 'tw'); add(TEASE, ...Object.keys(TEASE));
   return g => {
     LNG = g === 'fr' ? 'fr' : 'en'; document.documentElement.lang = LNG; for (const [o, k, en] of all) o[k] = tr(en);

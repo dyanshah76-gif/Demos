@@ -6,7 +6,7 @@
     <button class="sq" id="lng"></button>
     <button class="sq" id="snd1" data-la aria-label="Sound"></button>
     <h1><span>Battle</span> <span>Lines</span></h1>
-    <p data-l>A war game about where you put your troops.</p>
+    <p data-l>Same army. Better plan.</p>
     <button id="upd" hidden data-l>New version ready. Tap to load it</button>
     <div class="mb">
       <button class="btn big y" data-go="next"><b data-l>Campaign</b><small id="nextName"></small></button>
@@ -24,6 +24,7 @@
       <div id="gold" aria-live="polite"></div>
       <button class="sq" id="snd2" data-la aria-label="Sound" hidden></button>
     </header>
+    <button class="sq" id="eye" hidden></button><b id="eyn" role="status" hidden></b>
     <div id="bar" hidden><div class="pw b"><i></i></div><time>0:00</time><div class="pw r"><i></i></div></div>
     <div id="tw" hidden></div>
     <button id="tip"></button>
@@ -43,6 +44,8 @@
       <button class="sq" id="pau" data-la aria-label="Pause"></button>
     </footer>
   </section>
+
+  <div id="vol" hidden><button class="sq" id="vom"></button><input id="vor" type="range" min="0" max="10" step="1"><b id="von"></b></div>
 
   <section id="film" hidden>
     <b id="ftx" class="out"></b>

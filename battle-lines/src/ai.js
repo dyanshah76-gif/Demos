@@ -24,7 +24,11 @@ const PLANS = [
   { need: 'v', rows: ['.svsvs.', '..a.a..', 'p..1..p'], ord: { p: 'hold' }, more: 'sahv' },
   { need: 'n', rows: ['.n.n.n.', 'p.hhh.p', '.aa2aa.'], ord: { p: 'hold', h: 'hold' }, more: 'sax' },
   { need: 'z', rows: ['pzhhhzp', '..a.a..', '.a.1.a.'], ord: { p: 'hold', h: 'hold' }, more: 'xas' },
-  { need: 'y', rows: ['.skkks.', '..aya..', 'p..2..p'], ord: { p: 'hold' }, more: 'shax' }
+  { need: 'y', rows: ['.skkks.', '..aya..', 'p..2..p'], ord: { p: 'hold' }, more: 'shax' },
+  { need: 'H', rows: ['.sshss.', 'H.aaa.H', '...1...'], ord: { s: 'hold', h: 'hold' }, more: 'sahb' },
+  { need: 'M', rows: ['.sshss.', 'M.aaa.M', 'p..3..p'], ord: { M: 'flank', p: 'hold' }, more: 'sahp' },
+  { need: 'G', rows: ['.ss.ss.', 'p.aGa.p', '...2...'], ord: { p: 'hold', s: 'hold' }, more: 'sahb' },
+  { need: 'C', rows: ['.hhhhh.', '.aaaa..', 'p.C1..p'], ord: { h: 'hold', p: 'hold' }, more: 'ahsa' }
 ];
 /* bred in about twenty thousand test battles. Nobody told them to put archers behind the line: they all did */
 const CHAMPS = {
@@ -57,7 +61,7 @@ const CHAMPS = {
   ]
 };
 /* a troop that the player does not have yet is replaced by the closest one that he has */
-const LIKE = { levy: 'sword', spear: 'sword', shield: 'sword', axe: 'sword', crossbow: 'archer', scout: 'spear', banner: 'sword', lancer: 'scout', knight: 'axe', catapult: 'crossbow', harcher: 'archer', elephant: 'knight', javelin: 'sword', pike: 'spear', camel: 'scout', gunner: 'crossbow', wagon: 'shield', fire: 'archer', surgeon: 'banner', rocket: 'catapult', sling: 'archer', hook: 'axe', mantlet: 'shield', staker: 'spear', water: 'banner' };
+const LIKE = { levy: 'sword', spear: 'sword', shield: 'sword', axe: 'sword', crossbow: 'archer', scout: 'spear', banner: 'sword', lancer: 'scout', knight: 'axe', catapult: 'crossbow', harcher: 'archer', elephant: 'knight', javelin: 'sword', pike: 'spear', camel: 'scout', gunner: 'crossbow', wagon: 'shield', fire: 'archer', surgeon: 'banner', rocket: 'catapult', sling: 'archer', hook: 'axe', mantlet: 'shield', staker: 'spear', water: 'banner', ambush: 'axe', mounted: 'scout', ballista: 'catapult', supply: 'banner' };
 const like = (t, can) => { while (!can.includes(t)) t = LIKE[t]; return t; };
 const tame = (a, can, cmds) => ({ squads: a.squads.map(q => Object.assign({}, q, { t: !U[q.t].cmd ? like(q.t, can) : cmds.includes(q.t) ? q.t : 'leon' })) });
 /* f: one of the new battlefields (FIELDS in fields.js). Whoever has the wall pays for it, and whoever has to break it brings axes and stones */
@@ -73,4 +77,9 @@ const foeArmy = (gold, level, r, can = SHOP, cmds = CMDS, f) => {
   for (let i = 0; i < 24 && !full; i++) { const t = more[i % more.length]; if (price([{ t }]) > g || t === 'banner' && out.some(q => q.t === t)) { if (g < 80) break; continue; } const f = free(t); if (f) { out.push({ t, o: undefined, ...f }); take([{ t }]); } }
   if (level === 0) for (let i = 0; i < 3; i++) { const a = pickOf(out.filter(q => !U[q.t].cmd)), b = pickOf(out.filter(q => !U[q.t].cmd)); if (a && b) { [a.r, b.r] = [b.r, a.r];[a.c, b.c] = [b.c, a.c]; a.o = b.o = undefined; } } // a beginner mixes things up
   return { squads: out.map(q => ({ t: q.t, c: flip ? 6 - q.c : q.c, r: q.r, o: wall === 2 && !U[q.t].cmd ? q.r ? 'guard' : 'hold' : q.o })) };
+};
+/* quick battle: a better opponent sometimes puts his middle in deep ranks, or draws his wings out wide. Never both everywhere, and never the same twice */
+const ranksOf = (A, level, r) => {
+  if (!level || r() > (level > 1 ? .6 : .35)) return A; const F1 = A.squads.filter(q => shapes(q.t) && q.r === 0), mid = F1.filter(q => Math.abs(q.c - 3) < 2), out = F1.filter(q => Math.abs(q.c - 3) > 1); if (F1.length < 3) return A;
+  if (r() < .6) { for (const q of mid) q.f = 'd'; if (level > 1 && r() < .4) for (const q of out) q.f = 'w'; } else for (const q of out) q.f = 'w'; return A;
 };

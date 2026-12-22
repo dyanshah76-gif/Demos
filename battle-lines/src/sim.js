@@ -25,12 +25,13 @@ const inSpot = (list, x, z) => { for (const o of list || []) { const dx = (x - o
 
 /* an order has two parts: when (nothing = now, t = when the player taps, m = when the lines meet) and what, with a side for going around.
    "reserve" is the old name of "tadvance" and stays in every save. */
-const readOrder = o => { if (o === 'reserve') return { w: 't', o: 'advance', way: '' }; const m = /^([tm]?)(advance|hold|flank|lead|guard)([lr]?)$/.exec(o || ''); return m ? { w: m[1], o: m[2], way: m[3] } : { w: '', o: 'advance', way: '' }; };
+const readOrder = o => { if (o === 'reserve') return { w: 't', o: 'advance', way: '' }; const m = /^([tm]?)(advance|hold|flank|lead|guard|bait)([lr]?)$/.exec(o || ''); return m ? { w: m[1], o: m[2], way: m[3] } : { w: '', o: 'advance', way: '' }; };
 const HC = 4, HW = 18, HH = 28;
 const WYRM = ['x', 'z', 'h', 'yaw', 'pitch', 'roll', 'ph', 'wa', 'fold', 'legs', 'neck'];
 
 class Battle {
-  constructor({ armies, land = {}, seed = 1, auto = [false, true], feint, mod = {}, brain }) {
+  constructor({ armies, land = {}, seed = 1, auto = [false, true], feint, mod = {}, brain, wit }) {
+    this.wit = wit || 0; // the computer knows the newest orders too
     this.R = rng(seed); this.t = 0; this.tick = 0; this.sq = []; this.men = []; this.pr = []; this.ev = []; this.rains = []; this.q = []; this.fires = []; this.salvos = []; this.stakes = []; this.drgs = []; this.flames = []; this.cuts = [];
     this.land = land; this.over = null; this.blood = 0; this.mod = mod; this.hw = land.pass || F.hw; this.wind = mod.wind ? mod.wind[0][1] : 0; this.gust = 0;
     this.later = (mod.later || []).map(g => Object.assign({}, g, { cost: g.squads.reduce((n, q) => n + (U[q.t].cost || 180), 0) })).sort((a, b) => a.t - b.t);
@@ -46,7 +47,7 @@ class Battle {
     this.start = [this.power(0), this.power(1)];
   }
 
-  add(sd, { t, c, r, o, i: uid, w }, spot) { // w: the second at which they are ready. spot: [x, z, yaw] for squads that do not start on a square
+  add(sd, { t, c, r, o, i: uid, w, f }, spot) { // w: the second at which they are ready. spot: [x, z, yaw] for squads that do not start on a square
     const u = U[t], [x, z] = spot || cellXZ(sd, c, r), yaw = spot ? spot[2] : sd ? 0 : Math.PI; if (u.drg) { this.egg(sd, c, r, u); return; }
     const s = {
       id: this.sq.length, nr: this.sq.filter(q => q.side === sd).length, side: sd, t, u, c, r, o: o || u.order || 'advance', o0: o || u.order || 'advance', state: 'ok',
@@ -60,7 +61,7 @@ class Battle {
       let a, b;
       if (sl) [a, b] = sl[i];
       else {
-        const [nc, sx, sz] = u.form, rows = Math.ceil(n / nc), row = i / nc | 0, inRow = Math.min(nc, n - row * nc);
+        const [nc, sx, sz] = formOf(u, f), rows = Math.ceil(n / nc), row = i / nc | 0, inRow = Math.min(nc, n - row * nc);
         a = (i % nc - (inRow - 1) / 2) * sx; b = ((rows - 1) / 2 - row) * sz;
       }
       const mu = i && u.mate ? U[u.mate] : u, fx = dSin(yaw), fz = dCos(yaw);
@@ -74,6 +75,7 @@ class Battle {
     }
     if (u.fort) { this.forts = this.forts || []; for (const m of s.men) { m.hx = m.x; m.hz = m.z; m.hy = m.yaw; this.forts.push(m); } }
     { const q = readOrder(s.o); s.way = q.way; s.next = q.o; s.meet = q.w === 'm'; s.o = q.w ? 'reserve' : q.o; s.flee = 0; s.via = null; s.viaT = 0; }
+    s.f = f && shapes(t) ? f : ''; s.pull = 0; s.pullAt = 0; s.mark = null; s.hid = u.hide ? 1 : 0; if (s.o === 'bait') { s.o = s.next = 'hold'; s.bait = 1; }
     s.lead = s.men[0]; s.spd = 1 + (this.R() - .5) * .04; s.off = this.R() * 8 | 0;
     this.sq.push(s);
     this.side[sd].cost += u.cost; if (this.mod.rain && u.range && (u.sk === 'arrow' || u.sk === 'bolt')) s.range *= F.rain[0];
@@ -160,11 +162,12 @@ class Battle {
     x /= n; z /= n; s.vx += ((x - s.cx) / dt - s.vx) * .1; s.vz += ((z - s.cz) / dt - s.vz) * .1; s.cx = x; s.cz = z; s.eng = e / n;
     if (s.wall > 0) s.wall -= dt; if (s.gal > 0) s.gal -= dt; if (s.mess > 0) s.mess -= dt;
     if (s.flee > 0) { s.flee -= dt; if (s.flee <= 0) this.turned(s); }
+    if (s.pull > 0) { s.pull -= dt; if (s.pull <= 0 || hyp(s.pto[0] - x, s.pto[1] - z) < .8) this.stood(s); }
     s.buffC -= dt; if (s.jump > 0) s.jump -= dt; if (s.u.heal && s.state !== 'rout') this.mend(s, dt);
   }
 
   /* ---------- what a squad decides, about 4 times a second ---------- */
-  foes(s) { return this.sq.filter(e => e.side !== s.side && e.n > 0 && e.state !== 'rout'); }
+  foes(s) { return this.sq.filter(e => e.side !== s.side && e.n > 0 && e.state !== 'rout' && !e.hid); }
   pals(s) { return this.sq.filter(e => e.side === s.side && e !== s && e.n > 0 && e.state !== 'rout'); }
   between(s, e, list, w, skip) { // a squad of `list` standing between s and e
     const dx = e.cx - s.cx, dz = e.cz - s.cz, d = hyp(dx, dz) || 1;
@@ -172,6 +175,7 @@ class Battle {
     return null;
   }
   pick(s, foes) {
+    if (s.mark) return s.mark;
     let best = null, bq = 1e9;
     for (const e of foes) {
       const dx = e.cx - s.cx, dz = e.cz - s.cz, d = hyp(dx, dz); let q = d + Math.abs(dx) * .4;
@@ -192,13 +196,14 @@ class Battle {
 
   think(s) {
     if (s.state === 'rout') { this.thinkRout(s); return; } if (s.u.cargo) { s.tgt = null; s.shoot = false; s.goal = { x: this.mod.road.to[0], z: this.mod.road.to[1] }; s.stuck = null; return; }
-    const foes = this.foes(s), pals = this.pals(s), u = s.u;
+    const foes = this.foes(s), pals = this.pals(s); let u = s.u;
+    if (s.mark && (!s.mark.n || s.mark.state !== 'ok')) s.mark = null;
     let near = null, nd = 1e9; for (const e of foes) { const d = hyp(e.cx - s.cx, e.cz - s.cz) + (this.walls && this.parted(s.cx, s.cz, e.cx, e.cz) ? 12 : 0); if (d < nd) { nd = d; near = e; } }
     s.near = near; s.nd = nd; s.stuck = this.queue(s, pals);
     // presence of a commander or a banner
     s.inAura = false;
     for (const f of this.sq) if (f.side === s.side && f.n && f.u.aura && f.state !== 'rout' && !f.lead.dead && hyp(f.cx - s.cx, f.cz - s.cz) < f.u.aura) { s.inAura = true; break; }
-    if (s.eng < .05 && nd > 9 && s.cour < s.cour0) s.cour = Math.min(s.cour0 * (.35 + .65 * s.n / s.n0), s.cour + (s.inAura ? 1 : .4));
+    if (s.eng < .05 && (nd > 9 || s.rest > this.t) && s.cour < s.cour0) s.cour = Math.min(s.cour0 * (.35 + .65 * s.n / s.n0), s.cour + (s.inAura ? 1 : .4));
     // long fights wear everyone out
     s.wet = false; for (const f of this.sq) if (f.u.water && f.side === s.side && f.n && f.state !== 'rout' && hyp(f.cx - s.cx, f.cz - s.cz) < f.u.water) { s.wet = f !== s; break; }
     if (s.wet && s.cour < s.cour0) { s.cour = Math.min(s.cour0, s.cour + 2.2); } if (s.wet) for (const m of s.men) if (!m.dead && !m.out && m.hp < m.hp0) m.hp = Math.min(m.hp0, m.hp + F.drink);
@@ -216,6 +221,12 @@ class Battle {
     }
     if (s.blockT > 0) s.blockT--;
     if (s.flee > 0) { s.goal = { x: s.ax, z: s.fleeZ }; s.fall = true; s.shoot = false; s.tgt = null; s.stuck = null; return; }
+    if (s.pull > 0) { s.goal = { x: s.pto[0], z: s.pto[1] }; s.fall = true; s.shoot = false; s.stuck = null; return; }
+    if (s.bait) { s.bait = s.eng > .22 ? s.bait + 1 : Math.max(1, s.bait - 1); if (s.o !== 'hold') s.bait = 0; else if (s.bait > 7 && this.canPull(s)) { s.bait = 0; this.pull(s, { bait: 1 }); return; } }
+    if (s.hid && this.lurk(s, foes)) { s.goal = null; s.shoot = false; s.tgt = null; return; }
+    if (s.leap > this.t && (s.eng > .1 || nd < 4.5)) this.fright(s, foes);
+    if (u.dis && (s.o === 'flank' ? s.eng > .3 : nd < 9.5)) { this.getoff(s); u = s.u; }
+    if (u.supply) this.supply(s);
     let o = s.o;
     if (o === 'reserve') {
       if (nd < 8) { this.release(s, 'advance'); o = s.o; } else if (this.t > 55 || !pals.some(p => p.o !== 'reserve') || s.meet && pals.some(p => p.eng > .25 && !p.u.soft)) { this.release(s); o = s.o; }
@@ -228,7 +239,7 @@ class Battle {
     if (this.walls && !s.out && (o === 'hold' || o === 'guard' || o === 'advance') && s.eng < .15 && !u.soft && !u.cmd && !u.siege && !u.roll && !u.range && s.t !== 'banner') { const g = this.watch(s); if (g) { s.shoot = false; s.tgt = near; s.goal = nd < 7.5 ? { x: near.cx, z: near.cz } : g.x === undefined ? null : g; if (s.goal && hyp(s.goal.x - s.cx, s.goal.z - s.cz) < .8) s.goal = null; return; } }
     if (u.salvo) { s.shoot = s.ammo > 0 && this.aimCrowd(s, foes); s.goal = !s.shoot && o !== 'hold' && s.ammo > 0 && nd > s.range - 6 ? { x: s.cx, z: near.cz } : null; return; }
     if (u.roll) { s.shoot = false; s.tgt = null; s.goal = o === 'hold' || nd < 5 ? null : { x: s.cx, z: near.cz }; return; }
-    if (u.siege) { s.goal = null; s.shoot = this.aimStone(s, foes, pals); if (!s.shoot && o !== 'hold' && nd > s.range - 4) s.goal = { x: s.cx, z: near.cz }; return; }
+    if (u.siege) { s.goal = null; s.shoot = u.pierce ? this.aimLine(s, foes, pals) : this.aimStone(s, foes, pals); if (!s.shoot && o !== 'hold' && nd > s.range - 4) s.goal = { x: s.cx, z: near.cz }; return; }
     if (o === 'flank') {
       if (!s.wp) {
         const right = s.way ? (s.way === 'r' ? 1 : -1) * (s.side ? -1 : 1) : s.cx > 1 ? 1 : s.cx < -1 ? -1 : foes.reduce((a, e) => a + Math.sign(e.cx), 0) > 0 ? -1 : 1, x = right * (this.hw - 3.5);
@@ -256,6 +267,7 @@ class Battle {
         if (hide && (hide.cz - s.cz) * s.fwd < 4.5) { s.fall = true; s.goal = { x: hide.cx * .7 + s.cx * .3, z: hide.cz - s.fwd * 6 }; return; }
       }
       if (u.cmd && o === 'lead') { s.goal = this.behind(s, pals, 9); return; }
+      if (s.mark && !s.shoot && o !== 'hold') { s.goal = { x: s.mark.cx, z: s.mark.cz }; return; }
       s.goal = s.shoot || o === 'hold' ? null : { x: s.cx * .8 + near.cx * .2, z: near.cz };
       return;
     }
@@ -275,21 +287,55 @@ class Battle {
       s.tgt = near; s.goal = null; s.idle = nd > 13 && !(this.cart && !s.side) && pals.some(p => p.eng > .25 && p.o !== 'flank' && !p.flanked) ? (s.idle || 0) + 1 : 0; if (s.idle > 15) { s.o = 'advance'; this.emit('go', { s }); } return;
     }
     s.tgt = this.pick(s, foes); if (s.tgt) s.goal = { x: s.tgt.cx, z: s.tgt.cz };
-    if (u.horse && s.tgt && s.eng < .15 && this.route(s, foes, pals)) return;
+    if (u.horse && s.tgt && s.eng < .15 && this.route(s, s.mark ? [s.mark] : foes, pals)) return;
     if (this.forts && s.goal && !u.beast) this.detour(s);
   }
   /* a squad in a fight that it is losing */
   losing(p) { return p.n > 0 && p.eng > .25 && !p.flanked && !p.u.fort && (p.n < p.n0 * .75 || p.men.reduce((a, m) => a + (m.dead || m.out ? 0 : m.hp), 0) < p.n0 * p.men[0].hp0 * .7 || p.cour < p.cour0 * .55); }
   /* Hold does not mean: watch how the squad next to you is cut down. Go and help it, unless somebody is coming for you */
   needed(s, foes, pals) {
-    if (this.cart && !s.side && s.az > 22) return false; // the men in the last lines stay with the caravan
+    if (s.rest > this.t || s.hid) return false; if (this.cart && !s.side && s.az > 22) return false; // the men in the last lines stay with the caravan
     const p = s.eng < .08 && !s.u.siege && !s.u.cmd && s.t !== 'banner' ? pals.find(q => hyp(q.cx - s.cx, q.cz - s.cz) < 13.5 && this.losing(q)) : null;
     const free = p && !foes.some(e => e.eng < .2 && e.flee <= 0 && !e.u.siege && !(e.u.range && e.ammo > 0) && (e.tgt === s || !e.tgt) && hyp(e.cx - s.cx, e.cz - s.cz) < (e.u.horse ? 26 : 12)); s.care = free ? (s.care || 0) + 1 : 0; return s.care > 3;
   }
   /* a new order in the middle of the battle */
   order(s, o) {
-    if (this.over || s.state !== 'ok' || !s.n || s.flee > 0 || s.u.fort) return false; const q = readOrder(o); s.o = q.o; s.out = q.o !== 'hold'; s.way = q.way; s.next = q.o; s.meet = false; s.wp = s.via = s.tgt = null; s.viaT = 0; s.flanked = false; s.flankT = -12; s.idle = s.care = 0; s.held = false; s.goal = null;
+    if (this.over || s.state !== 'ok' || !s.n || s.flee > 0 || s.u.fort) return false; const q = readOrder(o); s.mark = null; s.bait = 0; if (s.pull > 0) { s.pull = 0; s.fall = false; s.pullAt = this.t + F.pull[4]; } s.o = q.o; s.out = q.o !== 'hold'; s.way = q.way; s.next = q.o; s.meet = false; s.wp = s.via = s.tgt = null; s.viaT = 0; s.flanked = false; s.flankT = -12; s.idle = s.care = 0; s.held = false; s.goal = null;
     if (q.o === 'hold') { s.ax = s.cx; s.az = s.cz; } for (const m of s.men) m.foe = q.o === 'hold' ? m.foe : null; this.emit('go', { s }); return true;
+  }
+  /* ---------- one squad for itself: attack that one, step back, change places ---------- */
+  attack(s, e) {
+    if (!e || e.side === s.side || !e.n || e.state !== 'ok' || e.hid || s.u.fort || s.u.roll || s.u.supply || s.u.heal || s.u.water || !this.order(s, 'advance')) return false;
+    s.mark = e; s.tgt = e; this.emit('aim', { s, e, side: s.side }); return true;
+  }
+  solid(s) { return !!s.u.foot && !s.u.soft && !s.u.siege && !s.u.fort && !s.u.roll; }
+  /* which way is back? Away from the men in front of them, and straight back to their own side when that is nearly the same */
+  aback(s) { const x = -dSin(s.yaw), z = -dCos(s.yaw); return s.u.horse || s.u.soft ? [0, -s.fwd] : z * -s.fwd > .5 ? [0, -s.fwd] : [x, z]; }
+  canPull(s) {
+    if (this.over || s.state !== 'ok' || !s.n || s.flee > 0 || s.pull > 0 || s.pullAt > this.t || s.w || s.hid || s.cour < 12 || s.o === 'reserve' || s.u.fort || s.u.cargo || s.u.siege || s.u.roll || s.u.beast) return false;
+    const [x, z] = this.aback(s); return !this.sq.some(e => { if (e.side === s.side || !e.n || e.state === 'rout' || e.hid) return false; const a = e.cx - s.cx, b = e.cz - s.cz, k = a * x + b * z; return k > 1.5 && k < 9 && Math.abs(a * z - b * x) < 5; }); // somebody stands behind them: no way out
+  }
+  /* they step back with their face to the enemy, and whoever fought them comes after them. It costs heart, and whoever walks backwards hits badly */
+  pull(s, o = {}) {
+    if (!this.canPull(s)) return false; const [x, z] = this.aback(s), P = F.pull, d = o.to ? 0 : this.solid(s) ? P[0] : P[1], v = s.u.speed * (this.solid(s) ? P[2] : 1), from = [s.cx, s.cz];
+    s.pto = o.to || [clamp(s.cx + x * d, 3 - this.hw, this.hw - 3), clamp(s.cz + z * d, -41, 41)]; const D = hyp(s.pto[0] - s.cx, s.pto[1] - s.cz); if (D < 2) return false;
+    s.pull = D / v + 1.4; s.pk = this.solid(s) ? P[2] : 1; s.o = 'hold'; s.wp = s.via = s.mark = null; s.viaT = 0; s.flanked = s.held = false; s.bait = s.idle = 0; s.tgt = null; s.ax = s.cx; s.az = s.cz; s.goal = null; s.st.pulled = (s.st.pulled || 0) + 1;
+    const after = []; if (!o.to) { for (const e of this.sq) if (e.side !== s.side && e.n && e.state === 'ok' && (e.tgt === s || e.eng > .15) && e.o === 'advance' && !e.u.range && !e.u.siege && !e.u.cmd && hyp(e.cx - s.cx, e.cz - s.cz) < 9) { e.aid = { e: s, t: this.t + s.pull }; after.push(e); } this.emit('pull', { s, side: s.side, x: from[0], z: from[1], to: s.pto, bait: o.bait ? 1 : 0, after }); this.scare(s, P[3]); }
+    return true;
+  }
+  stood(s) {
+    s.pull = 0; s.fall = false; s.o = 'hold'; s.ax = s.cx; s.az = s.cz; s.goal = null; s.pullAt = this.t + F.pull[4]; s.care = -8; if (!this.solid(s) && s.near) s.yaw = dAtan(s.near.cx - s.cx, s.near.cz - s.cz); this.emit('pulled', { s, side: s.side });
+  }
+  /* a fresh squad close behind them that could take over */
+  mate(s) {
+    if (!this.solid(s) || s.u.cmd || s.t === 'banner' || s.nd > 11) return null; const [x, z] = this.aback(s); let b = null, bq = 14;
+    for (const p of this.sq) { if (p.side !== s.side || p === s || !p.n || p.state !== 'ok' || !this.solid(p) || p.u.cmd || p.t === 'banner' || p.pull > 0 || p.flee > 0 || p.eng > .12 || p.o === 'flank') continue; const a = p.cx - s.cx, c = p.cz - s.cz, k = a * x + c * z, w = Math.abs(a * z - c * x), q = k + w; if (k < 1.5 || k > 13 || w > 5.5 || p.cour / p.cour0 < s.cour / s.cour0 + .08 && p.n / p.n0 <= s.n / s.n0) continue; if (q < bq) { bq = q; b = p; } }
+    return b;
+  }
+  canSwap(s) { return this.canPull(s) && !!this.mate(s); }
+  swap(s) {
+    const p = this.canPull(s) && this.mate(s); if (!p) return false; const e = s.tgt && s.tgt.n ? s.tgt : s.near, [x, z] = this.aback(s), k = Math.max(3.5, (p.cx - s.cx) * x + (p.cz - s.cz) * z); if (!this.pull(s, { to: [clamp(s.cx + x * k, 3 - this.hw, this.hw - 3), clamp(s.cz + z * k, -41, 41)] })) return false;
+    s.rest = this.t + 16; const m = p.o === 'hold' && s.o0 === 'hold'; p.o = 'advance'; p.bait = 0; p.wp = null; p.held = m; p.care = 0; p.hid = 0; p.out = s.out || p.out; if (e) { p.tgt = e; p.aid = { e, t: this.t + 7 }; } p.rush = this.t + 3; s.st.swapped = (s.st.swapped || 0) + 1; this.emit('swap', { s, p, side: s.side }); return true;
   }
   /* a river between me and where I want to go: look for the shallow place, unless it is too far away */
   wade(s) {
@@ -345,7 +391,7 @@ class Battle {
     if (!s.goal || s.o === 'flank' || s.fall || s.u.kite) return null;
     const dx = s.goal.x - s.cx, dz = s.goal.z - s.cz, d = hyp(dx, dz); if (d < 4) return null;
     if (this.walls) { s.long = s.stuck ? (s.long || 0) + 1 : Math.max(0, (s.long || 0) - .5); if (s.long > 14) { s.long = 24; if (!(s.pass > this.t)) s.pass = this.t + 3; } if (s.pass > this.t) { s.long = 0; return null; } } // everybody wants through the same door: whoever has waited for too long squeezes past
-    for (const p of pals) { if (p.u.fort || this.walls && (p.u.siege || p.shoot || p.o === 'hold')) continue; const ax = p.cx - s.cx, az = p.cz - s.cz, al = (ax * dx + az * dz) / d; if (al > 1.2 && al < (s.u.horse ? 7.5 : s.u.pike ? 3.7 : 6) && al < d && Math.abs(ax * dz - az * dx) / d < 3.6 && (p.vx * dx + p.vz * dz) / d < s.u.speed * .9) return p; }
+    for (const p of pals) { if (p.pull > 0 || p.u.fort || this.walls && (p.u.siege || p.shoot || p.o === 'hold')) continue; const ax = p.cx - s.cx, az = p.cz - s.cz, al = (ax * dx + az * dz) / d; if (al > 1.2 && al < (s.u.horse ? 7.5 : s.u.pike ? 3.7 : 6) && al < d && Math.abs(ax * dz - az * dx) / d < 3.6 && (p.vx * dx + p.vz * dz) / d < s.u.speed * .9) return p; }
     return null;
   }
   /* a point behind the friendly line, near my own column */
@@ -359,7 +405,7 @@ class Battle {
   aim(s, foes, pals) {
     let best = null, bq = 1e9, blind = false; const R = s.range + this.h(s.cx, s.cz) * 1.6 + (this.walls ? this.rampart(s) : 0), wd = this.wind && F.wind[s.u.sk] || 0;
     for (const e of foes) {
-      const d = hyp(e.cx - s.cx, e.cz - s.cz); if (d > (wd ? R * (1 + wd * this.tail(s.cz, e.cz, d)) : R)) continue;
+      const d = hyp(e.cx - s.cx, e.cz - s.cz); if (d > (wd ? R * (1 + wd * this.tail(s.cz, e.cz, d)) : R) || s.mark && e !== s.mark && d > 9) continue;
       let q = d + (e.eng > .2 ? 7 : 0); if (this.land.night && d > F.dark[0] && !this.lit(e.cx, e.cz)) continue; if (this.walls && this.parapet(e.cx, e.cz, s.cx, s.cz, e.side)) q += 7;
       if (s.u.sk === 'arrow') q += (e.u.arm === 'heavy' ? 12 : 0) + (e.t === 'shield' ? 9 : 0) - (e.u.arm === 'none' ? 4 : 0); else q -= e.u.arm === 'heavy' ? 6 : 0;
       if (s.u.sk === 'jav' && e.t === 'shield') q -= 5; if (s.u.sk === 'pot' && e.u.beast) q -= 6; if (e.u.fort) q += s.u.sk === 'pot' ? -5 : 9; if (e.u.heal) q += 7;
@@ -379,7 +425,7 @@ class Battle {
     let best = null, bq = -1e9;
     for (const e of foes) {
       const d = hyp(e.cx - s.cx, e.cz - s.cz); if (d > s.range || d < s.u.minr || this.land.night && d > F.dark[0] && !this.lit(e.cx, e.cz)) continue;
-      let q = 0; this.around(e.cx, e.cz, 4.4, m => { q += m.side === s.side ? -2.2 : m.u.beast ? 4 : m.u.horse ? 1.7 : m.u.fort ? 4 : 1; });
+      let q = s.mark === e ? 99 : 0; this.around(e.cx, e.cz, 4.4, m => { q += m.side === s.side ? -2.2 : m.u.beast ? 4 : m.u.horse ? 1.7 : m.u.fort ? 4 : 1; });
       q -= hyp(e.vx, e.vz) * .7; if (e === s.tgt) q += 1.5;
       if (q > bq) { bq = q; best = e; }
     }
@@ -397,7 +443,7 @@ class Battle {
       if (Math.abs(s.cx) > this.hw - 8 && ax * s.cx > 0) { ax *= .1; az = (Math.abs(s.cz) > 30 ? -Math.sign(s.cz) : az < 0 ? -1 : 1); }
       if (Math.abs(s.cz) > 34 && az * s.cz > 0) { az *= .1; ax = (Math.abs(s.cx) > this.hw - 12 ? -Math.sign(s.cx) : ax < 0 ? -1 : 1); }
       s.fall = true; s.goal = { x: clamp(s.cx + ax * 10, 3 - this.hw, this.hw - 3), z: clamp(s.cz + az * 10, -39, 39) };
-    } else if (!s.shoot && s.o !== 'hold') { const t = s.near; s.goal = { x: t.cx, z: t.cz }; }
+    } else if (!s.shoot && s.o !== 'hold') { const t = s.mark || s.near; s.goal = { x: t.cx, z: t.cz }; }
     else s.goal = null;
   }
   thinkRout(s) {
@@ -430,17 +476,17 @@ class Battle {
       const dx = s.goal.x - s.ax, dz = s.goal.z - s.az, d = hyp(dx, dz);
       const lag = hyp(s.ax - s.cx, s.az - s.cz);
       if (s.eng > .22 && !s.fall && s.o !== 'flank') { s.ax += (s.cx - s.ax) * Math.min(1, dt * 3); s.az += (s.cz - s.az) * Math.min(1, dt * 3); }
-      else if (d > .3 && !s.stuck && (lag < 3.4 || s.fall)) { const v = Math.min(u.speed * s.spd * (s.gal > 0 ? 1.4 : 1) * (s.fear ? .7 : 1) * (s.flee > 0 ? 1.6 : 1) * this.drag(s.cx, s.cz, u) * this.pace(s), d / dt); s.ax += dx / d * v * dt; s.az += dz / d * v * dt; }
+      else if (d > .3 && !s.stuck && (lag < 3.4 || s.fall)) { const v = Math.min(u.speed * s.spd * (s.gal > 0 ? 1.4 : 1) * (s.fear ? .7 : 1) * (s.flee > 0 ? 1.6 : 1) * (s.pull > 0 ? s.pk : 1) * (s.rush > this.t ? 1.35 : 1) * this.drag(s.cx, s.cz, u) * this.pace(s), d / dt); s.ax += dx / d * v * dt; s.az += dz / d * v * dt; }
       if (d > 1.5) want = dAtan(dx, dz);
       if (s.fall && !u.horse) want = s.yaw;
     } else if (s.tgt && s.tgt.n && s.nd < 16 || s.shoot && s.tgt) want = dAtan(s.tgt.cx - s.cx, s.tgt.cz - s.cz);
-    const t = wrapA(want - s.yaw), k = (u.horse ? 2.6 : u.pike ? (s.eng > .15 ? .1 : .4) : 1.6) * dt; s.yaw = wrapA(s.yaw + clamp(t, -k, k));
+    const t = wrapA(want - s.yaw), k = (u.horse ? 2.6 : u.pike ? (s.eng > .15 ? .1 : .4) : 1.6) * (s.f === 'd' ? F.deep[1] : 1) * dt; s.yaw = wrapA(s.yaw + clamp(t, -k, k));
     s.ax = clamp(s.ax, 1.5 - this.hw, this.hw - 1.5); s.az = clamp(s.az, -44, 44);
   }
   /* foot soldiers of one line wait for the slowest squad beside them, until the enemy is near */
   pace(s) {
     if (this.flames.length) { const x = s.cx + dSin(s.yaw) * 3, z = s.cz + dCos(s.yaw) * 3; for (const f of this.flames) if (!f.w && hyp(f.x - x, f.z - z) < f.r + 3.4) return 0; }
-    if (!s.u.foot || s.nd < 11 || s.o !== 'advance' || s.u.soft || s.gate && Math.abs(s.cz - s.gate.w.z) < 13) return 1;
+    if (!s.u.foot || s.nd < 11 || s.o !== 'advance' || s.u.soft || s.rush > this.t || s.gate && Math.abs(s.cz - s.gate.w.z) < 13) return 1;
     for (const p of this.sq) if (p.side === s.side && p !== s && p.n && p.r === s.r && p.state === 'ok' && p.o === 'advance' && p.u.foot && !p.u.soft && p.eng < .1 && Math.abs(p.c - s.c) <= 2 && (s.cz - p.cz) * s.fwd > 1.6) return .3;
     return 1;
   }
@@ -552,7 +598,7 @@ class Battle {
      1: stands still when he has more bows, keeps something back for the place where it is needed, puts spears between riders and his shooters or takes the shooters away.
      2: also goes around a strong middle, lets his riders wait until the lines are locked, and takes a losing squad out once */
   general(sd) {
-    const G = this.side[sd], M = this.sq.filter(s => s.side === sd && s.n && s.state === 'ok' && !s.u.cargo && !s.u.fort && s.flee <= 0), E = this.sq.filter(e => e.side !== sd && e.n && e.state !== 'rout'); if (!M.length || !E.length || this.t < 1) return;
+    const G = this.side[sd], M = this.sq.filter(s => s.side === sd && s.n && s.state === 'ok' && !s.u.cargo && !s.u.fort && s.flee <= 0), E = this.sq.filter(e => e.side !== sd && e.n && e.state !== 'rout' && !e.hid); if (!M.length || !E.length || this.t < 1) return;
     const D = (a, b) => hyp(a.cx - b.cx, a.cz - b.cz), solid = s => !s.u.soft && !s.u.cmd && !s.u.siege && !s.u.roll && s.t !== 'banner', tell = (s, w) => this.emit('mind', { s, w, side: sd }), S = M.filter(solid), F = E.filter(solid), shut = this.walls && this.walls.some(w => w.k !== 'water' && !w.O.length);
     if (!G.saw) { // the first look at the other army
       G.saw = 1; const go = S.filter(s => s.o === 'advance' && !s.w), all = F.reduce((n, e) => n + e.u.cost, 0) || 1, mid = F.reduce((n, e) => n + (Math.abs(e.cx) < 8 ? e.u.cost : 0), 0); let left = go.length;
@@ -580,6 +626,7 @@ class Battle {
       if (!e && G.lockT && this.t - G.lockT > 9) e = F.concat(E).find(f => f.eng > .1) || E[0]; if (!e) continue;
       s.o = 'advance'; s.aid = { e, t: this.t + 8 }; tell(s, w); break; // one after the other
     }
+    if (this.wit && !shut && this.wits(G, sd, S, tell)) return;
     // out of a fight that is lost, once, as long as somebody can take over
     if (G.brain > 1 && !shut && (G.pulls || 0) < 2) for (const s of S) if (!s.pulled && s.u.foot && s.eng > .25 && s.cour > 6 && s.cour < s.cour0 * .4 && this.losing(s) && S.some(p => p !== s && p.cour > p.cour0 * .6 && D(p, s) < 12)) { s.pulled = 1; G.pulls = (G.pulls || 0) + 1; s.flee = 2.6; s.fleeZ = clamp(s.cz - s.fwd * 7, -41, 41); s.tgt = null; for (const m of s.men) m.foe = null; tell(s, 'back'); break; }
   }
@@ -599,7 +646,7 @@ class Battle {
     let b = null, bq = rad; const fx = dSin(m.yaw), fz = dCos(m.yaw);
     const x = m.x, z = m.z, S = this.gs, G = this.gm, r2 = rad * rad, side = m.side, x0 = clamp((x - rad + 36) / HC | 0, 0, HW - 1), x1 = clamp((x + rad + 36) / HC | 0, 0, HW - 1), z0 = clamp((z - rad + 56) / HC | 0, 0, HH - 1), z1 = clamp((z + rad + 56) / HC | 0, 0, HH - 1);
     for (let j = z0; j <= z1; j++) for (let k = S[x0 + j * HW], w = S[x1 + 1 + j * HW]; k < w; k++) {
-      const e = G[k]; if (e.side === side || e.dead) continue; const dx = e.x - x, dz = e.z - z, d2 = dx * dx + dz * dz; if (!(d2 < r2)) continue; const d = Math.sqrt(d2) || .01; let q = d - e.u.r * .6;
+      const e = G[k]; if (e.side === side || e.dead || e.s.hid) continue; const dx = e.x - x, dz = e.z - z, d2 = dx * dx + dz * dz; if (!(d2 < r2)) continue; const d = Math.sqrt(d2) || .01; let q = d - e.u.r * .6;
       if (e === m.foe) q -= .5; if (e.s.state === 'rout') q += 2;
       if (this.walls && this.parted(x, z, e.x, e.z)) continue; const c = (dx * fx + dz * fz) / d; if (cone && c < .35 && d > 2.4) continue; if (c < 0) q += 1;
       if (q < bq) { bq = q; b = e; }
@@ -615,7 +662,7 @@ class Battle {
     if (m.kx || m.kz) { m.nx += m.kx * dt; m.nz += m.kz * dt; m.kx *= .87; m.kz *= .87; if (Math.abs(m.kx) + Math.abs(m.kz) < .2) m.kx = m.kz = 0; }
     if (m.stun > 0) { m.stun -= dt; m.vx *= .8; m.vz *= .8; m.mv = 0; m.run = 0; return; }
     const dr = this.drag(m.x, m.z, u);
-    let gx = m.x, gz = m.z, sp = u.speed * s.spd * dr * (s.gal > 0 ? 1.4 : 1) * (s.fear ? .7 : 1) * (s.flee > 0 ? 1.6 : 1) * (s.mess > 0 ? .55 : 1), face = null, go = false;
+    let gx = m.x, gz = m.z, sp = u.speed * s.spd * dr * (s.gal > 0 ? 1.4 : 1) * (s.fear ? .7 : 1) * (s.flee > 0 ? 1.6 : 1) * (s.pull > 0 ? s.pk : 1) * (s.rush > this.t ? 1.35 : 1) * (s.mess > 0 ? .55 : 1), face = null, go = false;
 
     if (s.state === 'rout') {
       if (s.mad > 0) { // panicking elephant
@@ -627,7 +674,7 @@ class Battle {
     } else {
       const shooter = u.range && s.ammo > 0, hold = s.o === 'hold' || s.o === 'reserve' || s.o === 'guard', transit = s.o === 'flank' || s.o === 'lead' || s.via;
       let rad = shooter ? 2.4 : hold ? u.reach + 3.1 : transit ? (u.horse ? 3.4 : 3.8) : u.beast ? 6 : 5.2;
-      if (s.fall) rad = u.horse ? 0 : 1.9; else if (u.pike) rad = Math.max(rad, u.reach + 1.1); if (u.fort || u.roll || u.cargo || s.flee > 0) rad = 0; else if (s.w) rad = u.reach + .7;
+      if (s.fall) rad = u.horse ? 0 : 1.9; else if (u.pike) rad = Math.max(rad, u.reach + 1.1); if (u.fort || u.roll || u.cargo || s.flee > 0 || s.hid || s.rest > this.t && s.pull > 0) rad = 0; else if (s.pull > 0) rad = this.solid(s) ? u.reach + .8 : 0; else if (s.w) rad = u.reach + .7;
       if ((this.tick + m.id) % 4 === 0 || m.foe && (m.foe.dead || m.foe.out)) m.foe = rad ? this.seek(m, rad, u.horse && s.eng < .5) : null;
       let e = m.foe; if (e && (e.dead || e.out || e.side === m.side)) e = m.foe = null;
       const fx = dSin(s.yaw), fz = dCos(s.yaw), sx = s.ax + fz * m.a + fx * m.b, sz = s.az - fx * m.a + fz * m.b;
@@ -646,6 +693,7 @@ class Battle {
         if (m.cd <= 0 && (u.kite || m.mv < 1.2) && (u.kite || !s.fall) && !(s.flee > 0)) this.fire(m, s);
         gx = sx; gz = sz; go = hyp(gx - m.x, gz - m.z) > .5;
       } else { gx = sx; gz = sz; const d = hyp(gx - m.x, gz - m.z); go = d > .15; if (go) sp = Math.min(sp * 1.3, d * 3.2); if (d < .9) face = s.yaw; }
+      if (s.pull > 0 && this.solid(s)) { gx = sx; gz = sz; const d = hyp(gx - m.x, gz - m.z); go = d > .15; sp = Math.min(u.speed * s.spd * dr * (s.pk + .12), d * 3.2); face = e ? dAtan(e.x - m.x, e.z - m.z) : s.yaw; } // backwards, the face to the enemy
       if (s.ram && !e && !u.siege) { // break the gate down
         const { w, p } = s.ram, k = m.z > w.z ? 1 : -1; gx = clamp(m.x, p.x - p.w + .5, p.x + p.w - .5); gz = w.z + k * (w.th + Math.min(1, u.r) * .55 + .1); const d = hyp(gx - m.x, gz - m.z); go = d > .2; sp = u.speed; face = dAtan(gx - m.x, w.z - m.z);
         if (d < (u.beast ? 1.6 : 2.4) && m.cd <= 0) { m.cd = u.every * (.88 + this.R() * .24); m.atk = .5; this.batter(w, p, u.dmg * ARM[u.kind].wood * (u.beast ? 6 : u.breaks ? 1.2 : u.horse ? .5 : 1), m); }
@@ -675,7 +723,7 @@ class Battle {
       for (let j = z0; j <= z1; j++) for (let k = S[x0 + j * HW], w = S[x1 + 1 + j * HW]; k < w; k++) {
         const e = G[k]; if (e.id <= m.id || e.dead) continue; const dx = e.x - x, dz = e.z - z, d2 = dx * dx + dz * dz; if (!(d2 < r2)) continue; const min = m.u.r + e.u.r, d = Math.sqrt(d2); if (d >= min) continue;
         const same = e.side === m.side, run = m.s.state === 'rout' || e.s.state === 'rout' || m.s.fall || e.s.fall;
-        const f = (min - d) * (same ? (run ? .1 : .32) : run ? .3 : .85), ma = m.u.mass * (m.plough > 0 ? 4 : 1), mb = e.u.mass * (e.plough > 0 ? 4 : 1), t = mb / (ma + mb);
+        const f = (min - d) * (same ? (run ? .1 : .32) : run ? .3 : .85), ma = m.u.mass * (m.plough > 0 ? 4 : 1) * (m.s.f === 'd' ? F.deep[2] : 1), mb = e.u.mass * (e.plough > 0 ? 4 : 1) * (e.s.f === 'd' ? F.deep[2] : 1), t = mb / (ma + mb);
         const ux = d > .01 ? dx / d : .7, uz = d > .01 ? dz / d : .7; m.x -= ux * f * t; m.z -= uz * f * t; e.x += ux * f * (1 - t); e.z += uz * f * (1 - t);
       }
     }
@@ -722,6 +770,8 @@ class Battle {
     if (d.pin && !shot && !area) v *= 1.3; // a shield with a javelin in it only gets in the way
     if (u.soft && !u.siege && !shot && !area) v *= 2; // a bow is no use in a hand fight
     if (s.state === 'rout') v *= 1.2; else if (s.flee > 0) v *= .5; // they run on purpose, with their shields on their backs
+    if (s.f && !shot && !area) v *= s.f === 'd' ? pos ? F.deep[4] : F.deep[3] : pos ? F.wide[3] : F.wide[2]; // in deep ranks the next man closes the gap
+    if (a && a.s.pull > 0 && !shot && !area) v *= F.pull[5]; if (a && a.s.sprung > this.t && !shot && !area) v *= F.spring[1]; // walking backwards nobody hits well. Out of hiding every blow sits
     let blk = shot ? u.block[1] : area || kind === 'spike' ? 0 : u.block[0];
     if (u.dodge && shot) blk = kind === 'rkt' || kind === 'ball' ? .3 : .66; else if (pos === 1) blk *= .45; else if (pos === 2) blk = 0; if (o.charge) blk *= .5; if (a && a.u.breaks) blk *= .35; if (kind === 'bolt') blk *= .82; else if (kind === 'ball') blk *= .12; if (d.stun > 0 || d.pin || s.w) blk = 0; else if (deep) blk *= .5;
     if (a && a.u.hook && !shot && !o.wild) { if (u.horse) { if (this.R() < .3) d.stun = Math.max(d.stun, .6); d.run = 0; } else if (u.foot && u.block[0] > .15 && !d.pin && this.R() < a.u.hook) { d.pin = 1; s.pins = (s.pins || 0) + 1; a.s.st.hooked = (a.s.st.hooked || 0) + 1; blk = 0; this.emit('pin', { x: d.x, z: d.z, s }); } }
@@ -742,6 +792,7 @@ class Battle {
     if (!stop && kind !== 'fire') this.emit('hit', { x: d.x, z: d.z, y: (u.horse ? 2 : u.beast ? 2.6 : 1.3) * u.size, kind, big: v > 60, pos, side: d.side });
     let fear = v / (s.n0 * (s.u.mate ? U[s.u.mate].hp : s.u.hp)) * 100;
     if (!shot && !area && !o.charge) { fear *= pos === 2 ? 2 : pos === 1 ? 1.3 : 1; if (pos === 2 && s.state !== 'rout') { st.flanks++; if (st.flanks === 5) this.emit('flanked', { s }); } }
+    if (s.f) fear *= s.f === 'd' ? F.deep[0] : pos && !shot ? F.wide[1] : F.wide[0]; // deep ranks hold longer, a thin line breaks, most of all from the side
     if (kind === 'stone') fear *= 1.4; else if (kind === 'ball') fear *= 1.35; else if (kind === 'rkt' || kind === 'fire') fear *= 1.5;
     if (d.hp <= 0) this.kill(d, a, kind);
     this.scare(s, fear);
@@ -770,12 +821,12 @@ class Battle {
   /* ---------- arrows, bolts, stones ---------- */
   fire(m, s) {
     const u = m.u, tg = s.tgt; let e = null; if (u.salvo) { m.cd = u.load; m.atk = .5; s.ammo--; this.salvos.push({ a: m, side: m.side, x: tg.cx + tg.vx * 1.1, z: tg.cz + tg.vz * 1.1, t: 0, n: 0 }); this.emit('salvo', { x: m.x, z: m.z, s }); this.startle(tg.cx, tg.cz, m.side, 13, 5); return; } for (let i = 0; i < 4 && !e; i++) { const q = tg.men[this.R() * tg.men.length | 0]; if (!q.dead && !q.out) e = q; } if (!e) return;
-    m.cd = u.load * (.9 + this.R() * .2) * (s.thr ? 1.6 : 1); m.atk = .5; s.ammo -= 1 / s.n0;
+    m.cd = u.load * (.9 + this.R() * .2) * (s.thr ? 1.6 : 1) * (s.fed > this.t ? F.fed[1] : 1); m.atk = .5; s.ammo -= 1 / s.n0;
     const d = hyp(e.x - m.x, e.z - m.z), T = d / u.pv, wd = this.wind && F.wind[u.sk] ? 1 + F.wind[u.sk] * .8 * this.tail(m.z, e.z, d) : 1, g = () => (this.R() + this.R() + this.R() - 1.5) * 1.15, sc = u.acc * (.45 + d * .045) * (s.thr ? 1.7 : 1);
-    let x1 = e.x + e.vx * T * .85 + g() * sc, z1 = e.z + e.vz * T * .85 + g() * sc; const y0 = this.h(m.x, m.z) + (u.horse ? 2.6 : u.fort ? 2.3 : u.siege ? 4 : 1.5 * u.size);
+    let x1 = e.x + e.vx * T * .85 + g() * sc, z1 = e.z + e.vz * T * .85 + g() * sc; const y0 = this.h(m.x, m.z) + (u.horse ? 2.6 : u.fort ? 2.3 : u.pierce ? 1.5 : u.siege ? 4 : 1.5 * u.size);
     if (u.sk === 'pot') { x1 += (e.x - m.x) / d * 1.1; z1 += (e.z - m.z) / d * 1.1; } // a little behind their first rank, to spare your own men
     if (u.bang) { m.cd = u.load * (.985 + this.R() * .04); this.startle(tg.cx, tg.cz, m.side, 10, .18); }
-    this.pr.push({ k: u.sk, side: m.side, a: m, x0: m.x, z0: m.z, y0, x1, z1, y1: this.h(x1, z1) + (u.siege && !u.fort || u.sk === 'pot' ? .2 : .9), t: 0, T, arc: d * u.arc, dmg: u.shot * wd * (this.mod.rain && (u.sk === 'arrow' || u.sk === 'bolt') ? F.rain[1] : 1), sp: u.splash || 0 });
+    this.pr.push({ k: u.sk, side: m.side, a: m, x0: m.x, z0: m.z, y0, x1, z1, y1: this.h(x1, z1) + (u.siege && !u.fort && !u.pierce || u.sk === 'pot' ? .2 : .9), t: 0, T, arc: d * u.arc, dmg: u.shot * wd * (this.mod.rain && (u.sk === 'arrow' || u.sk === 'bolt') ? F.rain[1] : 1), sp: u.splash || 0 });
     this.emit('shoot', { x: m.x, z: m.z, y: y0, kind: u.sk, yaw: m.yaw });
   }
   fly(dt) {
@@ -786,6 +837,7 @@ class Battle {
         if (this.walls) for (const w of this.walls) if (w.side === 1 - p.side && Math.abs(p.z1 - w.z) < p.sp) for (const q of w.P) if (!q.open && Math.abs(p.x1 - q.x) < q.w + .6) this.batter(w, q, p.dmg * F.wall[3], p.a);
         this.emit('boom', { x: p.x1, z: p.z1, n }); continue;
       }
+      if (p.k === 'dart') { this.skewer(p); continue; }
       if (p.k === 'pot') {
         if (this.walls) for (const w of this.walls) if (w.side === 1 - p.side && Math.abs(p.z1 - w.z) < 2.6) for (const q of w.P) if (q.gate && !q.open && Math.abs(p.x1 - q.x) < q.w + 1) this.batter(w, q, F.wall[4], p.a);
         this.around(p.x1, p.z1, 1.8, e => { const v = this.hit(p.a, e, p.dmg, 'fire', { fx: p.x1, fz: p.z1, wild: 1 }); p.a.s.st[e.side === p.side ? 'own' : 'burnt'] += v; });
@@ -795,6 +847,41 @@ class Battle {
       if (p.k === 'rkt') this.emit('pop', { x: p.x1, z: p.z1 });
       if (b) { const v = this.hit(p.a, b, p.dmg, p.k, { fx: p.x0, fz: p.z0 }); if (p.k === 'rkt') p.a.s.st.rkt += v; } else if (p.k === 'ball' || p.k === 'rkt') continue; else this.emit('stick', { x: p.x1, z: p.z1, dx: p.x1 - p.x0, dz: p.z1 - p.z0, id: p.k });
     }
+  }
+
+  /* ---------- four crafts that nobody else has ---------- */
+  /* hidden men: nobody sees them until they jump up. true: still waiting. They wait for a back that is turned to them, or for somebody who nearly steps on them */
+  lurk(s, foes) {
+    let go = s.o !== 'hold' && s.o !== 'reserve' && s.o !== 'guard', at = null, bd = F.spring[0]; for (const e of foes) { const d = hyp(e.cx - s.cx, e.cz - s.cz); if (d < 4.8 || d < bd && !e.u.cmd && (e.eng > .2 || e.shoot || d < 10 && dSin(e.yaw) * (s.cx - e.cx) + dCos(e.yaw) * (s.cz - e.cz) < d * .15)) { bd = d; at = e; } }
+    if (!at && !go) { s.wait = 0; return true; } if (!go && bd > 4.8 && (s.wait = (s.wait || 0) + 1) < 5) return true; // one breath longer, until they are busy
+    s.hid = 0; s.o = 'advance'; s.leap = this.t + 8; s.rush = this.t + 5; if (at) s.aid = { e: at, t: this.t + 7 }; this.emit('spring', { s, side: s.side, x: s.cx, z: s.cz }); return false;
+  }
+  /* the moment they arrive: nobody had counted on them */
+  fright(s, foes) { s.leap = 0; s.sprung = this.t + F.spring[3]; let n = 0; for (const e of foes) if (hyp(e.cx - s.cx, e.cz - s.cz) < 7) { n++; e.mess = Math.max(e.mess, F.spring[4]); this.scare(e, F.spring[2]); } s.st.sprung = n; this.emit('fright', { s, side: s.side, x: s.cx, z: s.cz, n }); }
+  /* riders who get off their horses and go on as foot soldiers */
+  getoff(s) {
+    const D = U[s.u.dis], k = s.u.dmg / U[s.t].dmg, h = s.u.hp / U[s.t].hp, [nc, sx, sz] = D.form, n = s.men.length, rows = Math.ceil(n / nc); if (this.side[s.side].cmd && this.side[s.side].cmd.t === 'kaze') s.spd /= 1.15; s.chg = 0; s.u = Object.assign({}, D, { cost: s.u.cost, dmg: D.dmg * k, hp: D.hp * h });
+    s.men.forEach((m, i) => { const row = i / nc | 0, ir = Math.min(nc, n - row * nc); m.u = s.u; m.hp *= s.u.hp / m.hp0; m.hp0 = s.u.hp; m.a = (i % nc - (ir - 1) / 2) * sx; m.b = ((rows - 1) / 2 - row) * sz; m.run = 0; m.vx *= .2; m.vz *= .2; if (!m.dead) m.stun = Math.max(m.stun, .5); });
+    if (s.o === 'flank') { s.o = 'advance'; s.wp = null; } s.fear = 0; s.via = null; s.viaT = 0; s.gal = 0; s.ax = s.cx; s.az = s.cz; this.emit('getoff', { s, side: s.side, x: s.cx, z: s.cz });
+  }
+  /* pack horses full of arrows: whoever shoots near them does not run out, and loads faster */
+  supply(s) { for (const f of this.sq) if (f.side === s.side && f.n && f.state === 'ok' && f.u.range && hyp(f.cx - s.cx, f.cz - s.cz) < s.u.supply) { f.fed = this.t + .6; const a = Math.min(f.u.ammo - f.ammo, f.u.ammo * F.fed[0]); if (a > 0 && f.u.sk !== 'jav') { f.ammo += a; s.st.fed = (s.st.fed || 0) + a * f.n; } } }
+  /* the great bolt looks for the longest row of men, one behind the other */
+  file(x0, z0, x1, z1, side) { const dx = x1 - x0, dz = z1 - z0, l = hyp(dx, dz) || 1, L = []; for (const m of this.men) { if (m.dead || m.out || m.side === side || m.s.hid) continue; const a = m.x - x0, b = m.z - z0, k = (a * dx + b * dz) / l; if (k > l - 2.2 && k < l + F.dart[0] && Math.abs(a * dz - b * dx) / l < m.u.r + F.dart[1]) L.push([k, m]); } return L.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id); }
+  aimLine(s, foes, pals) {
+    if (s.ammo <= 0) return false; let best = null, bq = 0; for (const e of foes) {
+      const d = hyp(e.cx - s.cx, e.cz - s.cz); if (d > s.range || d < 3 || this.land.night && d > F.dark[0] && !this.lit(e.cx, e.cz) || this.walls && this.parted(s.cx, s.cz, e.cx, e.cz) || this.between(s, e, pals.filter(p => !p.hid), 2.3, 1)) continue;
+      let q = 0; for (const [, m] of this.file(s.cx, s.cz, e.cx, e.cz, s.side)) q += m.u.beast ? 5 : m.u.horse ? 1.6 : m.u.arm === 'heavy' ? 1.5 : 1; if (e === s.mark) q += 50; if (e === s.tgt) q += .6; q -= d * .02; if (q > bq) { bq = q; best = e; }
+    } if (best) s.tgt = best; return !!best;
+  }
+  skewer(p) {
+    let v = p.dmg, n = 0; const dx = p.x1 - p.x0, dz = p.z1 - p.z0, l = hyp(dx, dz) || 1; let end = l; for (const [k, m] of this.file(p.x0, p.z0, p.x1, p.z1, p.side)) { if (v < 25) break; const w = this.hit(p.a, m, v, 'bolt', { fx: p.x0, fz: p.z0, knock: 7, dart: 1 }); n++; end = k; v = m.u.beast || m.u.siege ? 0 : v * F.dart[2] - (w ? 0 : 20); }
+    p.a.s.st.skewer = Math.max(p.a.s.st.skewer || 0, n); this.emit('skewer', { x0: p.x1, z0: p.z1, x: p.x0 + dx / l * (end + 1.5), z: p.z0 + dz / l * (end + 1.5), n, side: p.side });
+  }
+  /* quick battle only: the computer uses the orders for one squad, once or twice. First the change of places, and only when nobody can take over, a step back */
+  wits(G, sd, S, tell) {
+    if ((G.tricks || 0) >= G.brain || this.t < 6) return false; for (const s of S) { if (s.eng < .25 || s.st.pulled || !(s.cour < s.cour0 * .5 || s.n < s.n0 * .6)) continue; if (this.swap(s) || G.brain > 1 && S.some(p => p !== s && p.o === 'hold' && hyp(p.cx - s.cx, p.cz - s.cz) < 13) && this.pull(s)) { G.tricks = (G.tricks || 0) + 1; tell(s, 'back'); return true; } }
+    return false;
   }
 
   /* ---------- noise, fire, rockets and bandages ---------- */

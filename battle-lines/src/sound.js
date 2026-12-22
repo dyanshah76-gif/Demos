@@ -38,12 +38,15 @@ const snd = {
     if (!x) { const A = window.AudioContext || window.webkitAudioContext; x = new A(); } this.x = x; this.v = []; this.q = {}; this.bed = {}; this.sl = false;
     const gain = v => { const g = x.createGain(); g.gain.value = v; return g; }, filt = (t, f) => { const q = x.createBiquadFilter(); q.type = t; q.frequency.value = f; return q; };
     this.fx = gain(1); this.beds = gain(1); this.slow = filt('lowpass', 19000); this.slow.Q.value = .4; this.top = gain(MIX.top);
-    const hp = filt('highpass', 95), e = filt('peaking', 2300), c = x.createDynamicsCompressor(), m = gain(MIX.make), l = x.createDynamicsCompressor(); e.Q.value = .6; e.gain.value = 2.5; // a phone's small speaker has no depth: leave that out, and use the room for what it can play
+    const hp = filt('highpass', 95), e = filt('peaking', 2300), c = x.createDynamicsCompressor(), m = gain(MIX.make), l = x.createDynamicsCompressor(); e.Q.value = .6; e.gain.value = 1; // a phone's small speaker has no depth: leave that out, and use the room for what it can play
     c.threshold.value = -20; c.knee.value = 14; c.ratio.value = 3; c.attack.value = .008; c.release.value = .2; l.threshold.value = -4; l.knee.value = 0; l.ratio.value = 20; l.attack.value = .001; l.release.value = .08;
-    this.end = l; this.fx.connect(this.slow); this.beds.connect(this.slow); this.slow.connect(this.top); let a = this.top; for (const b of [hp, e, c, m, l, x.destination]) { a.connect(b); a = b; }
+    this.end = l; this.fx.connect(this.slow); this.beds.connect(this.slow); this.slow.connect(this.top); let a = this.top; for (const b of [hp, e, c, m, l, this.lvl = gain(this.level()), x.destination]) { a.connect(b); a = b; }
   },
   /* older iPhones: a silent clip that plays in a loop does the same as "I am a player" */
   loud() { if (this.el || !/iP(hone|ad|od)/.test(navigator.userAgent)) return; const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0)); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44); const a = this.el = document.createElement('audio'); a.loop = true; a.setAttribute('playsinline', ''); a.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); const p = a.play(); if (p && p.catch) p.catch(() => { this.el = null; }); },
+  /* the player's own loudness, 1 to 10. A video of the film is recorded before it, always at full */
+  vol: 5, level() { return Math.pow(this.vol / 10, 1.5); },
+  setVol(v) { this.vol = v; if (this.x && this.lvl) this.lvl.gain.setTargetAtTime(this.level(), this.x.currentTime, .03); },
   /* the sound of the field for a video of the film */
   tap() { if (!this.ready() || !this.x.createMediaStreamDestination) return []; if (!this.out || this.out.context !== this.x) { this.out = this.x.createMediaStreamDestination(); this.end.connect(this.out); } return this.out.stream.getAudioTracks(); },
   /* sound off, or the game is out of sight: silence, and another app may play again */
@@ -92,7 +95,8 @@ const snd = {
         case 'gate': if (e.w === 'hit') q('wood', 'crack', .8); else { h('crack', e.w === 'open' ? .7 : 1.4); if (e.w === 'down') h('quake', 1, .9, .1); } break;
         case 'breach': h('quake', 1.4); h('crack', 1.1); this.heat = Math.min(1, this.heat + .3); break;
         case 'mind': q('calls', 'order'); break;
-        case 'help': case 'go': case 'turned': case 'rally': case 'patience': q('calls', 'order'); break;
+        case 'help': case 'go': case 'turned': case 'rally': case 'patience': case 'pull': case 'swap': case 'aim': case 'pulled': q('calls', 'order'); break;
+        case 'spring': case 'fright': h('order', 1.15); q('steps2', 'throw'); break; case 'getoff': q('calls', 'order'); h('throw', .8, .8); break; case 'skewer': if (e.n) h('crack', .7, 1.2); break;
         case 'feint': h('order', 1.1); h('order', 1, .95, .36); break;
         case 'mad': h('trumpet', 1.4); break;
         case 'stink': q('horse', 'neigh'); break;

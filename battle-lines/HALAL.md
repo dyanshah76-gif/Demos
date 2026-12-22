@@ -50,3 +50,5 @@ So nobody should write "100% halal" on this game.
 - Red has no religion, no people and no country in the story, and some of its men are decent. Nobody foresees who will win, nobody speaks for a real person.
 - What the story shows: wounded enemies are cared for, a promise is kept, nobody attacks men who sleep, no living tree is cut, bread is shared with those who lost.
 - The history notes stay apart from the story. They are true, with their source.
+- Told again in more words (22 December 2026, second round). Varek calculates and believes that he knows what people will do, and he is wrong: nobody in the story knows the future. The
+  choices are between two decent answers. The man with the book has no face, like everybody else. Women are not shown, the texts say "the families". The prisoners are treated well and come home.

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 const here = f => new URL(f, import.meta.url), r = f => fs.readFileSync(here('src/' + f), 'utf8').trim();
 const [kind = 'web', out = 'index.html'] = process.argv.slice(2), WEB = kind === 'web', SITE = 'https://dyanshah76-gif.github.io/Demos/battle-lines/';
-const about = 'A war game about where you put your troops. Protect your archers, win battles, and find out who joins your army next. In English and French.';
+const about = 'A strategy war game: same army, better plan. Protect your archers, win battles, and find out who joins your army next. In English and French.';
 const claude = `<meta name="claude:search" content="Battle Lines is a strategy war game, blue against red, played in the browser. You place squads on a grid: swordsmen, spearmen, shields, knights, archers, crossbows, riders, elephants, catapults. Then the armies fight in real time with cartoon 3D soldiers without faces. No music, no magic. English and French. It has a campaign of fifty-one battles with notes from Islamic history, quick battles against the computer, two players on one phone, and a troop book. Other names: formation battle game, medieval auto battler, like Art of Conquest.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -50,7 +50,7 @@ ${r('body.html')}
 `;
 // French texts of new parts live in their own files (fr-story.js, fr-war.js ...), new parts of the game too (story.js, war.js). They are only there when the file exists
 const has = f => fs.existsSync(here('src/' + f)), FRS = fs.readdirSync(here('src')).filter(f => /^fr-.*\.js$/.test(f)).sort();
-const js = ['data.js', 'sim.js', 'levels.js', 'save.js', 'ai.js', 'gl.js', 'models.js', 'scene.js', 'fields.js', 'art.js', 'sound.js', 'fr.js', ...FRS, 'net.js', 'film.js', ...['story.js', 'war.js', 'update.js'].filter(has), 'ui.js'];
+const js = ['data.js', 'sim.js', 'levels.js', 'save.js', 'ai.js', 'gl.js', 'models.js', 'scene.js', 'fields.js', 'art.js', 'sound.js', 'fr.js', ...FRS, 'net.js', 'film.js', 'moments.js', ...['story.js', 'war.js', 'update.js'].filter(has), 'ui.js'];
 // Two phones can only play online when they follow exactly the same rules: this is the fingerprint of the rules.
 const VER = crypto.createHash('sha256').update(['data.js', 'sim.js', 'levels.js'].map(r).join('\n') + '|online 1').digest('hex').slice(0, 10);
 // The recordings come last: the game is already on the screen while they arrive.

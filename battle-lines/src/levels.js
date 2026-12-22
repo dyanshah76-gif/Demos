@@ -6,7 +6,7 @@
    wake: the second at which red squads are ready. ban: troops that stay at home. own: your army is given, there is no gold.
    cols: the columns you can use. plans: several red armies. With hide nobody knows which one it is, without it Red looks at
    your army first and then takes the plan that hurts most. mirror: Red has the army you used in the battle before. */
-const LET = { l: 'levy', s: 'sword', p: 'spear', h: 'shield', x: 'axe', k: 'knight', a: 'archer', c: 'crossbow', t: 'catapult', r: 'scout', L: 'lancer', q: 'harcher', e: 'elephant', b: 'banner', j: 'javelin', i: 'pike', m: 'camel', g: 'gunner', w: 'wagon', f: 'fire', u: 'surgeon', o: 'rocket', d: 'sling', v: 'hook', n: 'mantlet', z: 'staker', y: 'water', 1: 'leon', 2: 'ren', 3: 'kaze', 4: 'haru' };
+const LET = { l: 'levy', s: 'sword', p: 'spear', h: 'shield', x: 'axe', k: 'knight', a: 'archer', c: 'crossbow', t: 'catapult', r: 'scout', L: 'lancer', q: 'harcher', e: 'elephant', b: 'banner', j: 'javelin', i: 'pike', m: 'camel', g: 'gunner', w: 'wagon', f: 'fire', u: 'surgeon', o: 'rocket', d: 'sling', v: 'hook', n: 'mantlet', z: 'staker', y: 'water', H: 'ambush', M: 'mounted', G: 'ballista', C: 'supply', 1: 'leon', 2: 'ren', 3: 'kaze', 4: 'haru' };
 const readArmy = (rows, ord = {}, wake) => { const squads = []; rows.forEach((row, r) => [...row].forEach((ch, c) => { if (!LET[ch]) return; const q = { t: LET[ch], c, r, o: ord[c + ',' + r] || ord[ch] }; if (wake) q.w = wake[c + ',' + r] || wake[ch] || 0; squads.push(q); })); return { squads }; };
 const armyCost = a => billOf(a.squads);
 

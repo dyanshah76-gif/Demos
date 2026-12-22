@@ -9,6 +9,10 @@ const F = { cols: 7, rows: 4, cw: 6, cd: 5, gap: 13, hw: 30, hl: 46, mix: .4, ir
   wake: 2.5, ford: 15, drink: .22,
   wall: [1700, 2300, .6, 3.2, 220], /* strength of a gate and of a piece of wall, how strong wood is, what a stone does to it, what a fire pot does to a gate */
   dark: [11, 9], /* at night: how far shooters see, and how far a camp fire shines */
+  pull: [9, 14, .62, 7, 12, .55], /* one squad steps back: how far, how far for riders and shooters, how fast, what it costs in courage, seconds until the next time, how well they hit meanwhile */
+  wide: [1.15, 1.6, 1, 1.15], deep: [.76, .45, 1.4, .83, 1.2], /* a thin line: fear from the front and from the side. Deep ranks: fear, how fast they turn, how hard they push. The last numbers: blows from the front (and from the side) */
+  spring: [24, 1.5, 12, 3.5, 2.5], /* hidden men: how near, strength of the first blows, fright, how long, disorder */
+  fed: [.014, .85], dart: [9, .32, .86], /* arrows from the pack horses, loading time. The great bolt: how deep, how wide, what is left after each man */
   same: 3, more: .25 }; /* the first three squads of a kind cost the normal price, every further one a quarter more than the one before */
 
 /* damage kind -> armour class */
@@ -228,6 +232,41 @@ const U = {
     good: [], bad: ['scout', 'archer'], goodT: 'Heat, thirst and long fights'
   },
 
+  /* four crafts outside the campaign (EXTRA): quick battle, two players and the map know them from the start */
+  ambush: {
+    name: 'Hidden men', short: 'Hidden', cost: 120, men: 8, form: [3, 1.8, 1.6], hp: 90, arm: 'light', dmg: 21, kind: 'cut', every: 1.1,
+    reach: 1.35, speed: 3.3, block: [.12, .15], cour: 72, mass: 1.1, r: .58, foot: 1, act: 'slash', hide: 1,
+    line: 'They lie in the grass, and the enemy does not see them. When somebody turns his back to them, they jump up.',
+    place: 'On a wing or a little behind, with the order to hold. The enemy walks past them, and then it is too late.',
+    good: ['archer', 'pike', 'crossbow'], bad: ['knight', 'lancer', 'catapult'],
+    hist: 'At the river Trebia, in 218 BC, Hannibal hid his brother Mago with two thousand men in the overgrown bed of a stream. They came out behind the Roman army when the fight had begun. So writes Polybius (book 3, chapter 71 and after).'
+  },
+  mounted: {
+    name: 'Riding guards', short: 'Mounted', cost: 155, men: 6, form: [3, 1.95, 2.7], hp: 185, arm: 'medium', dmg: 27, kind: 'cut', every: 1.15,
+    reach: 1.5, speed: 6.2, block: [.3, .4], cour: 84, mass: 2.2, r: .95, horse: 1, act: 'slash', dis: 'landed',
+    line: 'They ride to the place where they are needed, get off their horses and fight on foot. After that they walk.',
+    place: 'On a wing, with the order to go around, or in reserve. Strong foot soldiers who are there in seconds.',
+    good: ['archer', 'spear', 'sword'], bad: ['knight', 'axe', 'crossbow'],
+    hist: 'At Cannae, in 216 BC, Hannibal\'s riders by the river did not turn and charge again as riders do. They got off their horses and fought on foot, man against man. So writes Polybius (book 3, chapter 115).'
+  },
+  ballista: {
+    name: 'Great crossbow', short: 'Great bolt', cost: 180, men: 1, form: [1, 1, 1], hp: 360, arm: 'wood', dmg: 4, kind: 'cut', every: 2,
+    reach: 1, speed: .9, block: [0, 0], cour: 999, mass: 8, r: 1.6, act: 'siege', soft: 1, siege: 1, pierce: 1,
+    range: 40, shot: 205, sk: 'dart', pv: 62, arc: .012, acc: .22, load: 5.4, ammo: 12,
+    line: 'Its bolt goes through one man, and through the man behind him, and through the next one.',
+    place: 'Where no friend stands in front of it. Best against deep ranks, or from the side along a whole line.',
+    good: ['pike', 'elephant', 'knight'], bad: ['scout', 'sling', 'catapult'], goodT: 'Men who stand one behind the other',
+    hist: 'When Rome was under siege, in 537, a bolt from an engine on a tower hit a man in armour and nailed him to a tree. So writes Procopius (Wars, book 5, chapter 23).'
+  },
+  supply: {
+    name: 'Pack horses', short: 'Arrows', cost: 90, men: 2, slots: [[-1.6, 0], [1.6, 0]], hp: 240, arm: 'light', dmg: 0, kind: 'cut', every: 9, many: 'horses',
+    reach: .2, speed: 2.8, block: [0, 0], cour: 70, mass: 4, r: 1, foot: 0, act: 'lance', soft: 1, supply: 11, order: 'lead',
+    line: 'Two horses with baskets full of arrows and bolts. Whoever shoots near them never runs out, and loads faster.',
+    place: 'In the middle of your shooters, behind men who hold.',
+    good: [], bad: ['scout', 'lancer', 'catapult'], goodT: 'Long battles with many shooters',
+    hist: 'At Carrhae, in 53 BC, the Romans waited for the Parthian riders to run out of arrows. Then they saw the pack animals that carried new ones. So writes Plutarch in his Life of Crassus (chapter 25).'
+  },
+
   /* commanders: one per army, free */
   leon: {
     name: 'Layth', title: 'The Voice', cmd: 1, cost: 0, men: 5, slots: [[0, 0], [-1.9, 1], [1.9, 1], [-1.5, -1.5], [1.5, -1.5]], hp: 900, arm: 'heavy', dmg: 42, kind: 'cut', every: .95,
@@ -259,6 +298,9 @@ const U = {
     name: 'Caravan', short: 'Caravan', hidden: 1, cargo: 1, soft: 1, cost: 0, men: 4, slots: [[0, 4.2], [0, 1.4], [0, -1.4], [0, -4.2]], hp: 520, arm: 'none', dmg: 0, kind: 'cut', every: 9, reach: .2, speed: 1.15, block: [0, 0], cour: 999, mass: 5, r: 1, foot: 0, act: 'lance',
     line: 'Four loaded camels on a long road. They cannot fight.', place: '', good: [], bad: []
   },
+  landed: { // the riding guards after they got off
+    name: 'Riding guards', short: 'Mounted', hidden: 1, men: 6, form: [3, 1.8, 1.6], hp: 185, arm: 'medium', dmg: 27, kind: 'cut', every: 1.15, reach: 1.5, speed: 2.7, block: [.3, .4], cour: 84, mass: 1.5, r: .62, foot: 1, act: 'slash', vs: { spear: 1.3 }, good: ['archer', 'spear', 'sword'], bad: ['knight', 'axe', 'crossbow']
+  },
   rider: {
     name: 'Rider', hidden: 1, hp: 150, arm: 'medium', dmg: 22, kind: 'cut', every: 1.1, reach: 1.5, speed: 6.6, block: [.2, .25], mass: 2.4, r: .95, horse: 1, act: 'slash', charge: 40
   },
@@ -279,6 +321,7 @@ const priceOf = (t, n) => Math.round(U[t].cost * (1 + F.more * Math.max(0, n - F
 const billOf = list => { const k = {}; let s = 0; for (const q of list) if (!U[q.t].cmd && !U[q.t].hidden) { s += priceOf(q.t, k[q.t] = k[q.t] === undefined ? 0 : k[q.t] + 1); } return s; };
 
 const SHOP = ['levy', 'sword', 'javelin', 'spear', 'pike', 'shield', 'axe', 'knight', 'archer', 'crossbow', 'gunner', 'fire', 'catapult', 'rocket', 'wagon', 'scout', 'camel', 'lancer', 'harcher', 'elephant', 'banner', 'surgeon', 'sling', 'hook', 'mantlet', 'staker', 'water'];
+const EXTRA = ['ambush', 'mounted', 'ballista', 'supply']; // not in the campaign, and not counted there
 const CMDS = ['leon', 'ren', 'kaze', 'haru'];
 
 const SKILL = {
@@ -295,9 +338,16 @@ const ORDERS = {
   reserve: { name: 'Reserve', tip: 'Wait for your signal. During the battle, tap the squad to send it in.' },
   flankl:  { name: 'Around left', tip: 'Swing wide around the left edge and attack from behind.' },
   flankr:  { name: 'Around right', tip: 'Swing wide around the right edge and attack from behind.' },
+  bait:    { name: 'Give way', tip: 'Stand and hold. A moment after the fight begins they step back, and the enemy walks in between your other squads. A bait.' },
   lead:    { name: 'Stay close', tip: 'Walk just behind your front line and fight only who comes near.' }
 };
-U.leon.order = U.ren.order = U.kaze.order = U.haru.order = U.banner.order = U.surgeon.order = U.water.order = 'lead'; U.wagon.order = U.staker.order = 'hold';
+U.leon.order = U.ren.order = U.kaze.order = U.haru.order = U.banner.order = U.surgeon.order = U.water.order = U.supply.order = 'lead'; U.wagon.order = U.staker.order = U.ambush.order = 'hold';
 
-const ordersFor = t => U[t].fort ? ['hold'] : U[t].cmd || U[t].order === 'lead' ? ['lead', 'advance', 'hold'] : U[t].siege ? ['advance', 'hold'] : ['advance', 'hold', 'flank', 'reserve', 'flankl', 'flankr', 'tflank', 'tflankl', 'tflankr', 'madvance', 'mflank', 'mflankl', 'mflankr'];
+/* wide or deep: only for foot soldiers who fight hand to hand */
+const shapes = t => !!(U[t].form && U[t].foot && !U[t].soft && !U[t].siege && !U[t].cmd && U[t].men > 5 && !U[t].hide);
+const formOf = (u, f) => { const F0 = u.form; if (!f || !F0) return F0; const n = u.men; return f === 'w' ? [n > 6 ? Math.ceil(n / 2) : 4, F0[1] * .84, F0[2]] : [n > 9 ? 3 : 2, F0[1], F0[2] * (n > 8 ? .84 : 1)]; };
+const SHAPES = { '': { name: 'Square' }, w: { name: 'Wide', tip: 'A wide line: more of them strike at once. But it breaks sooner, most of all from the side.' }, d: { name: 'Deep', tip: 'Deep ranks: they hold longer and push. But fewer strike at once, they turn slowly, and a big stone hits more of them.' } };
+/* order and shape of a squad as one sign, for codes and saves */
+const SIGN = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', signOf = (L, q) => SIGN[Math.max(0, L.indexOf(q.o)) + 20 * Math.max(0, ['', 'w', 'd'].indexOf(q.f || ''))], signRead = (L, ch) => { const v = SIGN.indexOf(ch), f = ['', 'w', 'd'][v / 20 | 0]; return f ? { o: L[v % 20], f } : { o: L[v % 20] }; };
+const ordersFor = t => U[t].fort ? ['hold'] : U[t].cmd || U[t].order === 'lead' ? ['lead', 'advance', 'hold'] : U[t].siege ? ['advance', 'hold'] : ['advance', 'hold', 'flank', 'reserve', 'flankl', 'flankr', 'tflank', 'tflankl', 'tflankr', 'madvance', 'mflank', 'mflankl', 'mflankr'].concat(shapes(t) ? ['bait'] : []);
 const LX = s => s; // marks an English text for the translator (see tools/keys.mjs). It is shown with tr(text)
