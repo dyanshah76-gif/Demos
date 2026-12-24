@@ -4474,8 +4474,8 @@ const STILL = !!K.STILL, RIDE = { rider: ['horse', ['tack']], general: ['horse',
 let P = null; // { H, at, geo: { name: [near, middle, far] } }
 const HATS = { cone: 'cone', dome: 'cone', crest: 'tall', cap: 'cone', kettle: 'kettle', galea: 'galea', plate: 'kettle' }, SOFT = { hood: 'hood', fur: 'fur', peak: 'fur', wrap: 'wrap', brim: 'wrap', cap0: 'wrap', cap: 'cone', crest: 'tall' }, SIGN = { ring: 1, bars: 2, lozenge: 3, dots: 4, wave: 5, peak: 6 }, METAL = { SD: 0, ST: 0, GL: 2, LE: 1 };
 const ELITE = {
-  legion:     { p: ['mail', 'galea', 'tower', 'sword'], c: ['#7d1914', '#360c0a'], t: 5, s: 2 }, goldbow: { p: ['scale', 'cone', 'quiver', 'bow'], h: 'bo_', c: ['#1f3a5c', '#c4bfb2'], t: 3 }, blackcoat: { p: ['tunic', 'hood', 'cloak', 'sword'], c: ['#1b1a20', '#2d2c33'], t: 4 },
-  whitecoat:  { p: ['quilt', 'hood', 'furcol', 'cloak', 'spear'], h: 'pi_', c: ['#b9b3a6', '#c4bfb2'], t: 5 }, hammer: { p: ['knight', 'cloak', 'great'], h: 'tw_', c: ['#30100e', '#17161b'], t: 1 }, greyfur: { p: ['quilt', 'fur', 'furcol', 'cloak', 'great'], h: 'tw_', c: ['#6b665f', '#6a5236'], t: 1 },
+  legion:     { p: ['mail', 'limbs', 'collar', 'galea', 'tower', 'sword'], c: ['#54110e', '#2a0b09'], t: 1, s: 2 }, goldbow: { p: ['scale', 'cone', 'quiver', 'bow'], h: 'bo_', c: ['#1f3a5c', '#c4bfb2'], t: 3 }, blackcoat: { p: ['tunic', 'limbs', 'hood', 'cloak', 'sword'], c: ['#131216', '#1d1c21'], t: 4 },
+  whitecoat:  { p: ['lamel', 'limbs', 'hood', 'furcol', 'cloak', 'spear'], h: 'pi_', c: ['#8d8a84', '#a7a49c'], t: 5 }, hammer: { p: ['knight', 'cloak', 'great'], h: 'tw_', c: ['#30100e', '#17161b'], t: 1 }, greyfur: { p: ['mail', 'limbs', 'hood', 'wolf', 'furcol', 'great'], h: 'tw_', c: ['#2b2a2b', '#3a3632'], t: 1 },
   dawnguard:  { p: ['scale', 'tall', 'cloak', 'great'], h: 'tw_', c: ['#4d3260', '#b3ad9f'], t: 3 },
   lone:       { p: ['knight', 'cloak', 'long'], h: 'tw_', c: ['#0b0909', '#0f0b0b'], t: 3, f: 1 }
 };
