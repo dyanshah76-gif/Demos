@@ -1,0 +1,23 @@
+{
+  "name": "operation-glitch",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "node --test tests/regles.test.js",
+    "publier": "vite build && node outils/publier.mjs"
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible-mono": "6.0.0",
+    "@fontsource/atkinson-hyperlegible-next": "6.0.0",
+    "@fontsource/unbounded": "6.0.1",
+    "three": "0.188.0",
+    "ts-fsrs": "6.0.1",
+    "zzfx": "1.4.0"
+  },
+  "devDependencies": {
+    "an-array-of-french-words": "2.0.0",
+    "playwright-core": "1.66.1",
+    "vite": "8.4.6"
+  }
+}

@@ -1,0 +1,6 @@
+const V="og2-f732583656e1",F=["./","CREDITS.md","assets/atkinson-hyperlegible-mono-latin-700-normal-EtQRs53E.woff2","assets/atkinson-hyperlegible-next-latin-400-normal-HfCMGMWj.woff2","assets/atkinson-hyperlegible-next-latin-700-normal-Dh7N7pbe.woff2","assets/fsrs-3-21-Y8fOn.js","assets/fsrs-4-CjCi56Xb.js","assets/fsrs-4dot5-DTYfyBza.js","assets/fsrs-5-CnXph5J9.js","assets/fsrs-6-CvBG0k4g.js","assets/fsrs-7-CNOMSYNM.js","assets/index-B-9VB2W-.css","assets/index-CsvUJXtI.js","assets/mains3d-BLvGlWDX.js","assets/unbounded-latin-600-normal-omcsBqdY.woff2","index.html","mains/droite.glb","mains/gauche.glb"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('og2-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
+if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('./',{ignoreSearch:true,ignoreVary:true})));
+else e.respondWith(caches.match(e.request,{ignoreSearch:true,ignoreVary:true}).then(r=>r||fetch(e.request)))});
