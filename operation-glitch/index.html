@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Opération Glitch</title>
+<meta name="claude:search" content="Jeu d'aventure en français pour apprendre le PC de zéro : souris, pavé tactile, clavier AZERTY, raccourcis, fichiers, réflexes de gamer et bases du BTS SIO. On choisit une mission sur une carte en forme de clavier géant, on gagne des étoiles et on bat le virus Glitch. Typing game, aim trainer, learn to type.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{--nuit:#0e3440;--nuit2:#13424f;--fond:#0a2730;--creme:#f6eeda;--ombre:#c4b48c;--encre:#102c35;--corail:#ff6f52;--soleil:#ffd057;--ciel:#8fdcea;--doux:#b9d3d6;
+--titre:'Chakra Petch','Trebuchet MS',sans-serif;--texte:'Atkinson Hyperlegible',Verdana,sans-serif;--mono:'JetBrains Mono',Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--nuit);color:var(--creme);color-scheme:dark;font:17px/1.5 var(--texte);overflow-x:clip}
+h1,h2,h3{font-family:var(--titre);line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid var(--ciel);outline-offset:3px}
+[hidden]{display:none!important}
+.btn{background:var(--corail);color:#2a0d06;font:700 18px var(--titre);padding:12px 24px;border-radius:10px;box-shadow:0 5px 0 #b63f27;min-height:46px}
+.btn:hover{filter:brightness(1.07)}.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b63f27}
+.btn.b2{background:#2b6272;color:var(--creme);box-shadow:0 5px 0 #0a2730}
+.rang{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+
+/* accueil */
+#hero{position:relative;min-height:min(560px,82vh);overflow:hidden;display:flex;align-items:flex-start}
+#hero>svg{position:absolute;inset:0;width:100%;height:100%}
+#hero .txt{position:relative;padding:clamp(24px,5vw,56px) max(5vw,16px);max-width:660px}
+#hero h1{font-size:clamp(38px,7vw,60px)}
+#hero p{margin:14px 0 20px;max-width:30em;font-size:18px}
+#barre{background:var(--fond);padding:14px max(5vw,16px);display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center}
+#barre b{font:700 22px var(--titre);color:var(--soleil)}
+#barre .xp{flex:1 1 180px;height:12px;border-radius:6px;background:#1b4a58;overflow:hidden}
+#barre .xp i{display:block;height:100%;background:var(--soleil)}
+.lien{background:none;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0 4px}
+.zone{padding:clamp(26px,4vw,48px) max(5vw,16px)}
+.zone:nth-child(even){background:var(--nuit2)}
+.zone>div{max-width:1240px;margin:auto}
+.zone h2{font-size:clamp(26px,4vw,36px)}
+.zone p{color:var(--doux);margin:6px 0 22px;max-width:62ch}
+.touches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px}
+.cap{background:var(--creme);color:var(--encre);border-radius:12px;box-shadow:0 9px 0 var(--ombre);padding:14px 14px 12px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:136px;transition:transform .1s,box-shadow .1s}
+.cap:hover:not(:disabled){transform:translateY(3px);box-shadow:0 6px 0 var(--ombre)}
+.cap:active:not(:disabled){transform:translateY(8px);box-shadow:0 1px 0 var(--ombre)}
+.cap kbd{font:700 25px var(--mono);white-space:nowrap}
+.cap span{line-height:1.25;flex:1}
+.cap em{font-style:normal;letter-spacing:2px;color:#927f4e}
+.cap.ok{background:var(--soleil);box-shadow:0 9px 0 #bf8c1a}.cap.ok em{color:#6b4700}
+.cap:disabled{background:#2a5a68;color:#a9c6cb;box-shadow:0 9px 0 #123a45;cursor:not-allowed}.cap:disabled em{color:#a9c6cb;letter-spacing:0;font-size:14px}
+.cap.boss:not(:disabled){background:var(--corail);box-shadow:0 9px 0 #b63f27;color:#2a0d06}.cap.boss em{color:inherit}
+.petit{display:none;background:var(--soleil);color:var(--encre);padding:12px 16px}
+@media(pointer:coarse) and (max-width:700px){.petit{display:block}}
+
+/* jeu */
+#jeu{position:fixed;inset:0;background:var(--fond);display:flex;flex-direction:column;z-index:5}
+#hud{display:flex;gap:4px 18px;align-items:center;padding:8px 16px;background:var(--nuit)}
+#hud h2{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hud>:not(h2){flex:none}@media(max-width:560px){#hud{flex-wrap:wrap}}
+#coeurs{color:var(--corail);font-size:22px;letter-spacing:3px;white-space:nowrap}
+#score{font:700 20px var(--mono);color:var(--soleil);margin-left:auto}
+#hud button{background:#2b6272;border-radius:8px;padding:0 14px;min-height:40px}
+#but{padding:8px 16px;font-size:18px;background:var(--creme);color:var(--encre);font-weight:700}
+#scene{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;overflow:auto}
+#dire{min-height:44px;padding:9px 16px;background:var(--nuit);color:var(--ciel)}
+.toile{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+canvas.plein{width:100cqw!important;height:100cqh;aspect-ratio:auto!important}
+canvas{width:min(100cqw,177.77cqh);aspect-ratio:16/9;display:block;background:#0f3b48;touch-action:none}
+#voile{position:absolute;inset:0;background:#061a21e0;display:grid;place-items:center;padding:16px;overflow:auto;z-index:20}
+.carte{background:var(--creme);color:var(--encre);border-radius:18px;padding:26px;width:min(620px,100%);display:grid;gap:14px}
+.carte h3{font-size:30px}
+.carte ul{margin:0;padding-left:22px;display:grid;gap:6px}
+.carte .tete{display:flex;gap:16px;align-items:center}
+.carte .tete svg{width:92px;height:92px;padding:9px;flex:none;background:#2b6272;border-radius:20px}
+.etoiles{font-size:46px;line-height:1;color:#d59a12;letter-spacing:6px}
+.carte kbd,.cle{font:700 15px var(--mono);background:var(--encre);color:var(--creme);padding:2px 8px;border-radius:5px;white-space:nowrap}
+dialog{border:0;padding:0;background:none;width:min(760px,calc(100vw - 32px));max-height:88vh;color:var(--encre)}
+dialog::backdrop{background:#061a21d9}
+dialog .carte{width:100%}
+dialog input{width:100%;border:2px solid var(--encre);background:#fff;padding:10px;border-radius:8px;font:16px var(--mono);color:var(--encre)}
+.memo{border-top:2px solid #dccfa9;padding-top:12px}
+
+/* clavier */
+.clav{padding:8px;background:#0c2f3a;display:grid;gap:4px;justify-content:center;grid-template-columns:min(100%,820px);user-select:none}
+.clav div{display:flex;gap:4px}
+.clav span{flex:var(--w,1) 1 0;height:clamp(28px,4.6vh,42px);background:#e9dfc6;color:var(--encre);border-radius:6px;display:flex;align-items:center;justify-content:center;gap:4px;font:700 14px var(--mono);border-bottom:4px solid var(--f,#9a8f6d);overflow:hidden;white-space:nowrap}
+.clav small{font-size:13px;opacity:.72}
+.clav .on{background:var(--soleil);transform:scale(1.1);z-index:1;outline:3px solid var(--corail)}
+.clav .tap{background:var(--ciel)}
+@media(max-width:900px){.clav span{font-size:13px;gap:2px}.clav{padding:6px}.clav div,.clav{gap:3px}}
+@media(max-width:560px){.clav small{display:none}}
+@media(max-height:560px){.clav span{height:24px}}
+
+/* scènes dom */
+.libre{flex:1;position:relative;min-height:320px;user-select:none;overflow:hidden}
+.centre{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:18px 16px;width:min(980px,100%);margin:auto}
+.gros{font:700 clamp(30px,6vw,54px)/1.1 var(--mono);text-align:center}
+.info{text-align:center;font-size:19px;max-width:44em;margin:0 auto}
+.jauge{height:12px;background:#1b4a58;border-radius:6px;overflow:hidden}.jauge i{display:block;height:100%;background:var(--corail)}
+.obj{position:absolute;display:grid;place-items:center;text-align:center;background:var(--creme);color:var(--encre);border-radius:12px;font-weight:700;touch-action:none;cursor:pointer;padding:6px;box-shadow:0 6px 0 var(--ombre);line-height:1.15}
+.obj.rond{border-radius:50%;background:var(--corail);box-shadow:none}
+.menu{position:absolute;background:#fff;color:var(--encre);border-radius:8px;padding:5px;z-index:9;display:grid;min-width:190px;box-shadow:0 8px 0 #0005}
+.menu button{background:none;text-align:left;padding:10px 12px;border-radius:5px}.menu button:hover{background:var(--ciel)}
+.fiche{background:var(--creme);color:var(--encre);border-radius:14px;padding:20px 24px;margin:auto;width:min(620px,100%);box-shadow:0 8px 0 var(--ombre);font-size:20px;text-align:center;touch-action:none;cursor:grab;position:relative;z-index:3;user-select:none}
+.fiche.mail{text-align:left;font-size:17px}.fiche.mail b{overflow-wrap:anywhere}
+.bacs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.bacs button{background:#2b6272;border-radius:12px;padding:12px;min-height:84px;line-height:1.25;border:3px dashed #5f98a6}
+.bacs button:hover{background:#357689}.bacs b{display:block;font:700 18px var(--titre)}.bacs small{font-size:14px;color:#d5e8ea}
+.bacs .bon{background:var(--soleil);color:var(--encre)}.bacs .bon small{color:inherit}
+.rep{background:var(--nuit2);border-radius:12px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.rep p{flex:1 1 260px}
+.fen{background:#fbf8ef;color:var(--encre);border-radius:12px;overflow:hidden;width:min(860px,100%);margin:auto;position:relative}
+.fen header{background:#d9e6e6;padding:8px 12px;display:flex;gap:12px;align-items:center;font-weight:700}
+.fen header button{background:#fff;border-radius:6px;padding:6px 12px}
+.fics{display:flex;flex-wrap:wrap;gap:10px;padding:16px;min-height:270px;align-content:flex-start}
+.fic{width:116px;padding:8px;text-align:center;border-radius:8px;font-size:15px;line-height:1.2;overflow-wrap:anywhere;touch-action:none;cursor:default;user-select:none}
+.fic svg{width:52px;height:44px;display:block;margin:0 auto 4px;pointer-events:none}
+.fic:hover{background:#e4eeee}.fic.sel{background:#bfe6ee}
+.fic input{width:100%;font-size:16px;padding:2px;border:2px solid var(--encre);background:#fff}
+.champ{background:#fff;color:var(--encre);border:3px solid #5f98a6;border-radius:10px;padding:12px;font:700 20px var(--mono);width:100%}
+.src{font:700 24px var(--mono);user-select:text;background:var(--creme);color:var(--encre);padding:10px 16px;border-radius:8px;display:inline-block;cursor:text}
+.bits{display:flex;gap:8px;justify-content:center}
+.bits button{flex:0 1 88px;background:#2b6272;border-radius:10px;padding:10px 2px;font:700 30px var(--mono)}
+.bits small{display:block;font-size:15px;color:#d5e8ea}.bits .on{background:var(--soleil);color:var(--encre)}.bits .on small{color:inherit}
+.term{background:#071c23;border-radius:12px;padding:16px;font:500 16px/1.5 var(--mono);height:min(46vh,400px);overflow:auto;cursor:text}
+.term pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.term label{display:flex;gap:8px;color:var(--soleil)}.term input{flex:1;background:none;border:0;outline:0;color:var(--creme);font:inherit}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;align-items:start}
+textarea{width:100%;min-height:190px;background:#071c23;border:2px solid #2b6272;border-radius:10px;padding:12px;font:500 17px/1.5 var(--mono);color:var(--creme);tab-size:4}
+.grille{display:grid;gap:4px}
+.grille i{aspect-ratio:1;border-radius:6px;background:#2b6272;display:grid;place-items:center}.grille .mur{background:#0c2f3a}.grille .fin{background:var(--soleil)}
+.grille svg{width:78%;transition:transform .2s}
+.def{overflow-x:auto}table{border-collapse:collapse;width:100%;font:500 15px var(--mono)}td,th{padding:7px 10px;text-align:left;border-bottom:1px solid #2b6272}th{color:var(--soleil)}
+.boss svg{height:min(26vh,210px);display:block;margin:auto}
+.touche{animation:tr .25s}@keyframes tr{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="accueil">
+<p class="petit">Ce jeu a besoin d'un vrai clavier : ouvre-le sur ton ordinateur.</p>
+<section id="hero">
+<svg viewBox="0 0 1200 560" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<defs><linearGradient id="ci" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e3a4a"/><stop offset=".62" stop-color="#2f6f7c"/><stop offset="1" stop-color="#f39a72"/></linearGradient></defs>
+<rect width="1200" height="560" fill="url(#ci)"/>
+<circle cx="840" cy="400" r="150" fill="#ffd057"/>
+<g fill="#266270"><path d="M0 420h70v-60h60v90h50v-120h80v100h60v-50h70v80h90v-110h60v90h80v-60h70v70h60v-100h80v110h70v-70h90v50h60v-90h80v110h60v120H0z"/></g>
+<g id="ville"></g>
+<g id="heroG" transform="translate(905 30) scale(2.3)"></g>
+<g id="heroP" transform="translate(700 262) scale(1.45)"></g>
+</svg>
+<div class="txt"><h1>Opération Glitch</h1><p>Un virus a pris ton PC. Pour le reprendre, apprends à t'en servir : souris, clavier, réflexes de gamer et bases du BTS SIO.</p><button class="btn" id="go">Commencer</button></div>
+</section>
+<section id="barre"><span>Grade : <b id="grade"></b></span><div class="xp"><i id="xpb"></i></div><span id="xpt"></span><span id="mpm"></span>
+<button class="lien" id="bCarnet">Mon carnet</button><button class="lien" id="bFaible">Entraînement clavier</button><button class="lien" id="bReg">Réglages</button></section>
+<div id="zones"></div>
+</main>
+
+<section id="jeu" hidden>
+<div id="hud"><button id="retour">← Carte</button><h2 id="titre"></h2><span id="coeurs"></span><span id="score"></span><button id="bPause">Pause</button></div>
+<div id="but" aria-live="polite"></div>
+<div id="scene"></div>
+<div id="dire" aria-live="polite"></div>
+<div id="voile" hidden></div>
+</section>
+<dialog id="dlg"></dialog>
+
+<script>
+{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const alea=(a,b)=>a+Math.random()*(b-a), choix=a=>a[Math.floor(Math.random()*a.length)];
+const melange=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const borne=(v,a,b)=>Math.max(a,Math.min(b,v)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const el=(html,parent)=>{const t=document.createElement('template');t.innerHTML=html.trim();const e=t.content.firstElementChild;if(parent)parent.append(e);return e};
+
+/* ---------- sauvegarde ---------- */
+const CLE='operation-glitch-1', VIDE={etoiles:{},xp:0,pertes:{},mpm:0,touches:{},son:true};
+let S={...VIDE,etoiles:{},pertes:{},touches:{}};
+const charge=o=>{if(o&&typeof o==='object'&&o.etoiles)S={...VIDE,...o,xp:+o.xp||0,mpm:+o.mpm||0}};
+try{charge(JSON.parse(localStorage.getItem(CLE)))}catch{}
+const sauve=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch{}};
+
+/* ---------- son ---------- */
+// Seulement de petits bruits secs (clavier, choc) : aucune note, aucune musique.
+let ac;
+function bruit(d,coupe,vol){if(!S.son)return;try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume();const n=Math.ceil(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),k=b.getChannelData(0);for(let i=0;i<n;i++)k[i]=(Math.random()*2-1)*(1-i/n)**3;const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;q.type='lowpass';q.frequency.value=coupe;g.gain.value=vol;s.connect(q).connect(g).connect(ac.destination);s.start()}catch{}}
+const bip={ok:()=>bruit(.05,5000,.12),non:()=>bruit(.14,500,.3),tir:()=>bruit(.04,3000,.1),boum:()=>bruit(.16,1100,.22),clic:()=>bruit(.02,4000,.1),souffle:()=>bruit(.12,1800,.1),fin:()=>bruit(.2,1500,.15)};
+/* ---------- personnages ---------- */
+const PIXEL='<g><path d="M50 14V4" stroke="#102c35" stroke-width="4"/><circle cx="50" cy="5" r="5" fill="#ff6f52"/><rect x="16" y="14" width="68" height="50" rx="16" fill="#f6eeda"/><path d="M68 14a16 16 0 0 1 16 16v18a16 16 0 0 1-16 16H34q40-4 34-50z" fill="#d8c99f"/><rect x="25" y="24" width="50" height="29" rx="10" fill="#102c35"/><path d="M33 32l8 6.500-8 6.500M46 46h16" stroke="#8fdcea" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="28" y="68" width="44" height="32" rx="10" fill="#8fdcea"/><path d="M60 68h2a10 10 0 0 1 10 10v12a10 10 0 0 1-10 10H46q18-6 14-32z" fill="#5db4c6"/><path d="M28 78q-14 2-14 14M72 78q14-4 16-18" stroke="#f6eeda" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M39 100v10M61 100v10" stroke="#f6eeda" stroke-width="9" stroke-linecap="round"/></g>';
+const GLITCH='<g><path d="M50 6l11 13 16-7 0 17 17 5-10 14 12 13-16 6 1 18-17-4-10 15-12-13-16 8-2-17-18-4 9-15L4 42l17-7-2-17 17 3z" fill="#ff6f52"/><path d="M50 6l11 13 16-7 0 17 17 5-10 14 12 13-16 6 1 18-17-4-10 15q26-40-4-90z" fill="#d24a30"/><path d="M50 28v26M50 68v1" stroke="#2a0d06" stroke-width="10" stroke-linecap="round"/></g>';
+const svgP=`<svg viewBox="0 0 100 116">${PIXEL}</svg>`, svgG=`<svg viewBox="0 0 100 100">${GLITCH}</svg>`;
+
+/* ---------- clavier AZERTY ---------- */
+const DOIGTS=['Auriculaire gauche','Annulaire gauche','Majeur gauche','Index gauche','Index droit','Majeur droit','Annulaire droit','Auriculaire droit','Pouce'];
+const COUL=['#e2557a','#e08a2e','#7a9b2e','#3a86c8','#7a5cc4','#7a9b2e','#e08a2e','#e2557a','#9a8f6d'];
+// code, normal, maj, altgr, doigt, largeur, nom
+const RG=[
+[['Escape','','','',0,1.6,'Échap'],['','','','',8,9,''],['Delete','','','',7,1.8,'Suppr']],
+[['Backquote','²','','',0],['Digit1','&','1','',0],['Digit2','é','2','~',1],['Digit3','"','3','#',2],['Digit4',"'",'4','{',3],['Digit5','(','5','[',3],['Digit6','-','6','|',4],['Digit7','è','7','`',4],['Digit8','_','8','\\',5],['Digit9','ç','9','^',6],['Digit0','à','0','@',7],['Minus',')','°',']',7],['Equal','=','+','}',7],['Backspace','','','',7,2,'⌫']],
+[['Tab','','','',0,1.5,'Tab'],['KeyQ','a','A','',0],['KeyW','z','Z','',1],['KeyE','e','E','€',2],['KeyR','r','R','',3],['KeyT','t','T','',3],['KeyY','y','Y','',4],['KeyU','u','U','',4],['KeyI','i','I','',5],['KeyO','o','O','',6],['KeyP','p','P','',7],['BracketLeft','^','¨','',7],['BracketRight','$','£','',7],['Enter','','','',7,1.7,'Entrée']],
+[['CapsLock','','','',0,1.9,'Verr.Maj'],['KeyA','q','Q','',0],['KeyS','s','S','',1],['KeyD','d','D','',2],['KeyF','f','F','',3],['KeyG','g','G','',3],['KeyH','h','H','',4],['KeyJ','j','J','',4],['KeyK','k','K','',5],['KeyL','l','L','',6],['Semicolon','m','M','',7],['Quote','ù','%','',7],['Backslash','*','µ','',7],['','','','',8,.7,'']],
+[['ShiftLeft','','','',0,1.4,'⇧ Maj'],['IntlBackslash','<','>','',0],['KeyZ','w','W','',0],['KeyX','x','X','',1],['KeyC','c','C','',2],['KeyV','v','V','',3],['KeyB','b','B','',3],['KeyN','n','N','',4],['KeyM',',','?','',4],['Comma',';','.','',5],['Period',':','/','',6],['Slash','!','§','',7],['ShiftRight','','','',7,2,'⇧ Maj']],
+[['ControlLeft','','','',0,1.4,'Ctrl'],['MetaLeft','','','',0,1.1,'Win'],['AltLeft','','','',8,1.1,'Alt'],['Space',' ','','',8,5,'Espace'],['AltRight','','','',8,1.3,'AltGr'],['ControlRight','','','',7,1.2,'Ctrl'],['ArrowLeft','','','',7,.8,'←'],['ArrowUp','','','',7,.8,'↑'],['ArrowDown','','','',7,.8,'↓'],['ArrowRight','','','',7,.8,'→']]];
+const CAR={};for(const r of RG)for(const k of r){if(k[1])CAR[k[1]]={k,m:''};if(k[2])CAR[k[2]]={k,m:'maj'};if(k[3]&&!CAR[k[3]])CAR[k[3]]={k,m:'gr'}}
+CAR['^']={k:RG[2][11],m:''};
+function clavier(c,court){
+ const d=el('<div class="clav" aria-hidden="true">'+RG.slice(court?1:0).map(r=>'<div>'+r.map(k=>k[0]?`<span data-c="${k[0]}" style="--w:${k[5]||1};--f:${COUL[k[4]]}">${k[6]?esc(k[6]):/[a-z]/.test(k[1])?k[1].toUpperCase()+(k[3]?`<small>${k[3]}</small>`:''):`${esc(k[1])}<small>${esc(k[2])}${k[3]?' '+esc(k[3]):''}</small>`}</span>`:`<span style="--w:${k[5]};visibility:hidden"></span>`).join('')+'</div>').join('')+'</div>',c.scene);
+ const t=code=>d.querySelector(`[data-c="${code}"]`);
+ c.on(window,'keydown',e=>t(e.code)?.classList.add('tap'));c.on(window,'keyup',e=>t(e.code)?.classList.remove('tap'));
+ let mem='';
+ return{codes(...a){const s=a.join();if(s===mem)return;mem=s;$$('.on',d).forEach(x=>x.classList.remove('on'));a.forEach(x=>t(x)?.classList.add('on'))},
+ car(ch){const i=CAR[ch];if(!i)return this.codes();const gauche=i.k[4]<4;this.codes(i.k[0],...(i.m==='maj'?[gauche?'ShiftRight':'ShiftLeft']:i.m==='gr'?['AltRight']:[]));
+  return (i.m==='maj'?'Garde Maj enfoncée, puis ':i.m==='gr'?'Garde AltGr enfoncée, puis ':'')+(i.m?DOIGTS[i.k[4]].toLowerCase():DOIGTS[i.k[4]])+(ch===' '?' sur Espace':` sur la touche ${/[a-z]/.test(i.k[1])?i.k[1].toUpperCase():i.k[1]}`)}}
+}
+
+/* ---------- moteur de mission ---------- */
+let C=null;
+function creer(m){
+ const ab=new AbortController();let raf,avant=0,timers=[],boucles=[];
+ const c={m,scene:$('#scene'),pause:true,fini:false,aide:Math.min(4,S.pertes[m.id]||0),vies:5,max:5,score:0,souris:{x:480,y:270,bas:false},err:0,
+ get lent(){return 1-c.aide*.13},
+ on(t,e,f,o={}){t.addEventListener(e,ev=>{if(!c.fini&&!c.pause)f(ev)},{signal:ab.signal,...o})},
+ loop(f){boucles.push(f)},
+ later(f,ms){const t={f,r:ms/1000};timers.push(t);return t},
+ hud(){$('#coeurs').textContent=c.max?'♥'.repeat(Math.max(0,c.vies))+'♡'.repeat(Math.max(0,c.max-c.vies)):'';$('#coeurs').setAttribute('aria-label',c.vies+' vies');$('#score').textContent=c.score+' pts'},
+ points(n){c.score+=Math.round(n);c.hud()},
+ vie(n=-1){if(c.max)c.vies+=n;c.hud();if(n<0){bip.non();const s=c.scene;s.classList.remove('touche');void s.offsetWidth;s.classList.add('touche')}if(c.vies<=0&&!c.fini)c.perdre()},
+ but(t){$('#but').innerHTML=t},dire(t){$('#dire').textContent=t},
+ toile(){const w=el('<div class="toile"><canvas width="1920" height="1080"></canvas></div>',c.scene),cv=$('canvas',w),x=cv.getContext('2d');x.scale(2,2);
+  const pos=e=>{const r=cv.getBoundingClientRect();c.souris.x=(e.clientX-r.left)/r.width*960;c.souris.y=(e.clientY-r.top)/r.height*540};
+  c.on(window,'pointermove',pos);c.on(cv,'pointerdown',e=>{pos(e);if(e.button===0)c.souris.bas=true});c.on(window,'pointerup',()=>c.souris.bas=false);c.cv=cv;return x},
+ libre(){const w=el('<div class="toile"><canvas class="plein"></canvas></div>',c.scene),cv=$('canvas',w),x=cv.getContext('2d');c.taille=()=>{const W=Math.max(300,w.clientWidth),H=Math.max(120,w.clientHeight),d=Math.min(2,window.devicePixelRatio||1);if(c.W===W&&c.H===H&&c.D===d)return;c.W=W;c.H=H;c.D=d;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)};c.taille();return x},
+ arret(){c.fini=true;ab.abort();cancelAnimationFrame(raf)},
+ gagner(et,stats=[]){if(c.fini)return;c.arret();fin(c,true,borne(et,1,3),stats)},
+ perdre(){if(c.fini)return;c.arret();fin(c,false,0,[])},
+ parFautes(st){c.gagner(c.err<=1?3:c.err<=4?2:1,[...(st||[]),['Erreurs',c.err]])},
+ demarre(){c.pause=false;avant=performance.now();const tic=t=>{if(c.fini)return;raf=requestAnimationFrame(tic);const dt=Math.min(.05,(t-avant)/1000);avant=t;if(c.pause)return;
+   for(const q of [...timers]){q.r-=dt;if(q.r<=0){timers.splice(timers.indexOf(q),1);q.f();if(c.fini)return}}
+   for(const f of boucles){f(dt);if(c.fini)return}};raf=requestAnimationFrame(tic)}};
+ // pas de menu ni de défilement parasites
+ if(!m.natif)c.on($('#jeu'),'contextmenu',e=>e.preventDefault());
+ return c;
+}
+function voile(html,focus){const v=$('#voile');v.innerHTML=`<div class="carte">${html}</div>`;v.hidden=false;if(focus)setTimeout(()=>$(focus,v)?.focus(),focus==='#vGo'?50:700)}
+function lancer(id){
+ const m=id==='libre'?LIBRE():MISSIONS.find(x=>x.id===id);C?.arret();C=creer(m);const c=C;
+ $('#accueil').hidden=true;$('#jeu').hidden=false;$('#scene').innerHTML='';$('#titre').textContent=m.nom;c.but(m.but||'');c.dire('');
+ voile(`<div class="tete">${svgP}<h3>${m.nom}</h3></div><p>${m.intro}</p><ul>${m.regles.map(r=>`<li>${r}</li>`).join('')}</ul>${c.aide?'<p><b>Pixel a ralenti Glitch pour t\'aider sur cet essai.</b></p>':''}<div class="rang"><button class="btn" id="vGo">C'est parti</button></div>`,'#vGo');
+ $('#vGo').onclick=()=>{$('#voile').hidden=true;document.activeElement?.blur();c.max=m.vies===0||m.quiz?0:5;m.jouer(c);c.hud();c.demarre()};
+}
+function pause(){if(!C||C.fini||C.pause||!$('#voile').hidden)return;C.pause=true;C.souris.bas=false;
+ voile(`<h3>Pause</h3><p>Respire, détends tes épaules et tes poignets.</p><div class="rang"><button class="btn" id="vR">Reprendre</button><button class="btn b2" id="vRe">Recommencer</button><button class="btn b2" id="vC">Carte</button></div>`,'#vR');
+ $('#vR').onclick=reprendre;$('#vRe').onclick=()=>lancer(C.m.id);$('#vC').onclick=carte}
+function reprendre(){$('#voile').hidden=true;document.activeElement?.blur();C.pause=false;C.reprise?.()}
+function carte(){C?.arret();C=null;$('#jeu').hidden=true;$('#voile').hidden=true;$('#accueil').hidden=false;dessine()}
+function fin(c,ok,et,stats){
+ const m=c.m,libre=m.id==='libre';
+ if(ok){bip.fin();const av=S.etoiles[m.id]||0,gain=et*50+Math.min(100,Math.round(c.score/20));S.xp+=gain;if(!libre)S.etoiles[m.id]=Math.max(av,et);S.pertes[m.id]=0;sauve();
+  const suite=suivante(m.id);
+  voile(`<div class="tete">${svgP}<div><div class="etoiles" aria-label="${et} étoiles sur 3">${'★'.repeat(et)}${'☆'.repeat(3-et)}</div><h3>Mission réussie</h3></div></div><p><b>+${gain} XP</b>${stats.map(s=>` · ${s[0]} : <b>${s[1]}</b>`).join('')}</p>${m.memo?`<p><b>À retenir</b></p><ul>${m.memo.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}<div class="rang">${suite?'<button class="btn" id="vS">Mission suivante</button>':''}<button class="btn b2" id="vRe">Rejouer</button><button class="btn b2" id="vC">Carte</button></div>`,suite?'#vS':'#vC');
+  if(suite)$('#vS').onclick=()=>lancer(suite.id);
+ }else{bip.souffle();S.pertes[m.id]=(S.pertes[m.id]||0)+1;sauve();
+  voile(`<div class="tete">${svgG}<h3>Glitch gagne cette fois</h3></div><p>Perdre fait partie du jeu : personne ne réussit du premier coup. Au prochain essai, tout ira un peu moins vite.</p><div class="rang"><button class="btn" id="vRe">Réessayer</button><button class="btn b2" id="vC">Carte</button></div>`,'#vRe')}
+ $('#vRe').onclick=()=>lancer(m.id);$('#vC').onclick=carte;
+}
+
+/* ---------- dessin canvas ---------- */
+function rond(x,cx,cy,r,f){x.fillStyle=f;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
+function boite(x,a,b,w,h,r,f){x.fillStyle=f;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()}
+function virus(x,cx,cy,r,t,f='#ff6f52'){x.save();x.translate(cx,cy);x.rotate(Math.sin(t*2+cx)*.15);x.fillStyle=f;x.beginPath();for(let i=0;i<20;i++){const a=i/20*Math.PI*2,q=i%2?r*.8:r*(1.15+.06*Math.sin(t*6+i));x.lineTo(Math.cos(a)*q,Math.sin(a)*q)}x.fill();x.strokeStyle='#2a0d06';x.lineCap='round';x.lineWidth=Math.max(3,r*.22);x.beginPath();x.moveTo(0,-r*.45);x.lineTo(0,r*.1);x.moveTo(0,r*.45);x.lineTo(0,r*.47);x.stroke();x.restore()}
+function robot(x,p,ang,arme=true){x.save();x.translate(p.x,p.y);x.fillStyle='#0005';x.beginPath();x.ellipse(0,15,18,7,0,0,7);x.fill();if(arme){x.save();x.rotate(ang);boite(x,8,-5,24,10,3,'#ffd057');x.restore()}boite(x,-17,-19,34,34,11,'#f6eeda');boite(x,-12,-12,24,16,6,'#102c35');x.strokeStyle='#8fdcea';x.lineWidth=2.5;x.beginPath();x.moveTo(-8,-8);x.lineTo(-3,-4);x.lineTo(-8,0);x.moveTo(0,0);x.lineTo(7,0);x.stroke();x.restore()}
+function sol(x,f='#174b59',g='#1c5564'){x.fillStyle=f;x.fillRect(0,0,960,540);x.fillStyle=g;for(let i=0;i<16;i++)for(let j=0;j<9;j++)if((i+j)%2)x.fillRect(i*60,j*60,60,60)}
+function ecrit(x,t,a,b,s=22,f='#f6eeda',al='center',font='Chakra Petch'){x.font=`700 ${s}px "${font}",sans-serif`;x.textAlign=al;x.textBaseline='middle';x.fillStyle=f;x.fillText(t,a,b)}
+function viseur(x,s){x.strokeStyle='#ffd057';x.lineWidth=3;x.beginPath();x.arc(s.x,s.y,13,0,7);x.moveTo(s.x-21,s.y);x.lineTo(s.x-7,s.y);x.moveTo(s.x+7,s.y);x.lineTo(s.x+21,s.y);x.moveTo(s.x,s.y-21);x.lineTo(s.x,s.y-7);x.moveTo(s.x,s.y+7);x.lineTo(s.x,s.y+21);x.stroke()}
+function eclats(){const l=[];return{add(a,b,f='#ff6f52',n=12){for(let i=0;i<n;i++)l.push({x:a,y:b,vx:alea(-170,170),vy:alea(-170,170),v:.5,f})},dessine(x,dt){for(let i=l.length;i--;){const p=l[i];p.v-=dt;if(p.v<=0){l.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;x.fillStyle=p.f;x.fillRect(p.x-4,p.y-4,8*p.v*2,8*p.v*2)}}}}
+const TOUCHES=c=>{const t={};c.on(window,'keydown',e=>{if(/^(Key|Arrow|Space|Tab|Digit|Shift)/.test(e.code)&&!e.ctrlKey&&!e.metaKey)e.preventDefault();if(!e.repeat)t[e.code]=true});window.addEventListener('keyup',e=>{t[e.code]=false});window.addEventListener('blur',()=>{for(const k in t)t[k]=false});
+ t.dir=()=>{let dx=(t.KeyD||t.ArrowRight?1:0)-(t.KeyA||t.ArrowLeft?1:0),dy=(t.KeyS||t.ArrowDown?1:0)-(t.KeyW||t.ArrowUp?1:0);const n=Math.hypot(dx,dy)||1;return{dx:dx/n,dy:dy/n}};return t};
+function pousse(p,r,murs){for(const m of murs){const nx=borne(p.x,m.x,m.x+m.w),ny=borne(p.y,m.y,m.y+m.h),d=Math.hypot(p.x-nx,p.y-ny);if(d<r){if(d>0){p.x=nx+(p.x-nx)/d*r;p.y=ny+(p.y-ny)/d*r}else p.y=m.y-r}}p.x=borne(p.x,r,960-r);p.y=borne(p.y,r,540-r)}
+
+/* ---------- glisser-déposer ---------- */
+function glisse(c,e,depot){let d=null;
+ c.on(e,'pointerdown',v=>{if(v.button||v.target.closest('input'))return;d={x:v.clientX,y:v.clientY,m:false};e.setPointerCapture(v.pointerId)});
+ c.on(e,'pointermove',v=>{if(!d)return;const dx=v.clientX-d.x,dy=v.clientY-d.y;if(!d.m&&Math.hypot(dx,dy)<6)return;d.m=true;e.style.transform=`translate(${dx}px,${dy}px)`;e.style.zIndex=8;e.style.opacity=.85});
+ const lache=v=>{if(!d)return;const b=d.m;d=null;e.style.transform=e.style.zIndex=e.style.opacity='';if(!b||v.type==='pointercancel')return;e.style.pointerEvents='none';const s=document.elementFromPoint(v.clientX,v.clientY);e.style.pointerEvents='';depot(s,v)};
+ c.on(e,'pointerup',lache);c.on(e,'pointercancel',lache)}
+
+/* ========== JEUX ========== */
+/* 1. gestes de la souris */
+function gestes(c){
+ const z=el('<div class="libre"></div>',c.scene);let etape=-1;
+ const place=(w,h)=>{const r=z.getBoundingClientRect();return`left:${alea(12,Math.max(14,r.width-w-12))}px;top:${alea(12,Math.max(14,r.height-h-20))}px;width:${w}px;height:${h}px`};
+ const serie=(n,fait)=>{let i=0;const f=()=>{if(i++<n)fait(f);else suite()};f()};
+ const ok=()=>{bip.ok();c.points(20)};
+ const E=[
+ ['Déplace le pointeur sur chaque bulle (sans cliquer)','Pavé tactile : glisse un doigt. Souris : fais-la glisser, le poignet souple.',()=>serie(5,n=>{const b=el(`<div class="obj rond" style="${place(84,84)}">Ici</div>`,z);c.later(()=>c.on(b,'pointermove',()=>{if(b.isConnected){b.remove();ok();n()}}),350)})],
+ ['Clique sur chaque virus','Un clic : une pression courte à gauche. Sur un pavé, tape doucement avec un doigt.',()=>serie(6,n=>{const b=el(`<button class="obj rond" style="${place(84,84)}">Clic</button>`,z);c.on(b,'click',()=>{b.remove();ok();n()})})],
+ ['Double-clique sur les dossiers pour les ouvrir','Deux clics rapides, sans bouger entre les deux. C\'est comme ça qu\'on ouvre un dossier.',()=>serie(3,n=>{const b=el(`<div class="obj" style="${place(130,84)}">Dossier<br>secret</div>`,z);c.on(b,'dblclick',()=>{b.remove();ok();n()})})],
+ ['Fais un clic droit sur le fichier, puis choisis « Nettoyer »','Bouton droit de la souris, ou deux doigts en même temps sur le pavé. Le clic droit montre ce qu\'on peut faire.',()=>serie(3,n=>{const b=el(`<div class="obj" style="${place(130,84)}">fichier<br>infecté</div>`,z);c.on(b,'contextmenu',e=>{e.preventDefault();$('.menu',z)?.remove();const r=z.getBoundingClientRect();const mn=el(`<div class="menu" style="left:${borne(e.clientX-r.left,0,r.width-200)}px;top:${borne(e.clientY-r.top,0,r.height-150)}px"><button>Ouvrir</button><button data-n>Nettoyer</button><button>Copier</button></div>`,z);$$('button',mn).forEach(q=>c.on(q,'click',()=>{mn.remove();if('n'in q.dataset){b.remove();ok();n()}else c.dire('Presque : choisis « Nettoyer ».')}))})})],
+ ['Attrape chaque fichier et dépose-le dans la corbeille','Appuie, garde appuyé, déplace, relâche. Sur un pavé : tape deux fois et garde le doigt posé.',()=>{el('<div class="obj" data-corb style="right:14px;bottom:20px;width:170px;height:130px;background:#ffd057;box-shadow:0 6px 0 #bf8c1a">Corbeille</div>',z);let r=4;for(let i=0;i<4;i++){const b=el(`<div class="obj" style="left:${14+(i%2)*130}px;top:${16+(i>1?100:0)}px;width:112px;height:78px">virus_${i+1}</div>`,z);glisse(c,b,s=>{if(s?.closest('[data-corb]')){b.remove();ok();if(!--r)suite()}else c.dire('Relâche bien au-dessus de la corbeille.')})}}],
+ ['Descends tout en bas du rapport et valide','Molette de la souris, ou deux doigts qui glissent ensemble sur le pavé.',()=>{const d=el(`<div style="position:absolute;inset:14px;overflow:auto;background:#f6eeda;color:#102c35;border-radius:12px;padding:20px;display:grid;gap:80px" tabindex="0"><h3 style="font-size:26px">Rapport d'incident</h3>${['Glitch est entré par une pièce jointe piégée.','Il a bloqué les dossiers et mélangé les fichiers.','Pixel, le robot de secours, a survécu.','Pixel cherche une personne courageuse.','Cette personne ne sait pas encore tout faire. Ce n\'est pas grave.','Encore un petit effort…'].map(t=>`<p style="font-size:20px">${t}</p>`).join('')}<div><button class="btn">J'accepte la mission</button></div></div>`,z);c.on($('button',d),'click',()=>{ok();c.gagner(3,[['Gestes appris','6']])})}]];
+ function suite(){etape++;z.innerHTML='';const e=E[etape];c.but(`${etape+1}/6 · ${e[0]}`);c.dire(e[1]);e[2]()}
+ suite();
+}
+
+/* 2. touches et raccourcis */
+const T=(codes,nom,desc,sit,n=1)=>({codes,nom,desc,sit,n,test:e=>codes.includes(e.code)});
+const R=(l,desc,sit)=>({codes:['ControlLeft',CAR[l].k[0]],nom:'Ctrl + '+l.toUpperCase(),desc,sit,n:1,test:e=>(e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()===l,mod:true});
+const L_TOUCHES=[T(['Space'],'Espace','La plus longue touche. Elle sépare les mots, et fait sauter dans les jeux.','Saute !'),T(['Enter','NumpadEnter'],'Entrée','Valide une réponse ou passe à la ligne.','Valide !'),T(['Backspace'],'⌫ Retour arrière','Efface la lettre à gauche du curseur.','Efface à gauche !'),T(['Delete'],'Suppr','Efface à droite du curseur, ou supprime un fichier sélectionné.','Supprime le fichier !'),T(['Escape'],'Échap','Annule ou ferme. Dans un jeu, c\'est souvent le menu pause.','Annule, sors de là !'),T(['Tab'],'Tab','Passe à la case suivante d\'un formulaire. En jeu : tableau des scores.','Case suivante !'),T(['ShiftLeft','ShiftRight'],'Maj (Shift)','Garde-la enfoncée pour une majuscule ou pour les chiffres du haut.','Il me faut une majuscule !'),T(['CapsLock'],'Verr. Maj','Bloque les majuscules. Appuie deux fois : allumé, puis éteint. Pense à l\'éteindre pour les mots de passe !','Majuscules bloquées ! (allume, puis éteins)',2),T(['ControlLeft','ControlRight'],'Ctrl','Ne fait rien toute seule. Avec une autre touche, elle lance un raccourci.','La touche des raccourcis !'),T(['ArrowUp'],'Flèche haut','Déplace le curseur, la sélection ou le personnage.','Monte !'),T(['ArrowDown'],'Flèche bas','Déplace vers le bas.','Descends !')];
+const L_RACC=[R('c','Copier : garde une copie de ce qui est sélectionné.','Fais une copie de ce texte !'),R('v','Coller : pose la copie à l\'endroit du curseur.','Pose la copie ici !'),R('x','Couper : enlève le texte et le garde pour le coller ailleurs.','Déplace ce texte ailleurs !'),R('z','Annuler : revient en arrière. Le raccourci qui sauve la vie.','Oups, reviens en arrière !'),R('y','Rétablir : refait ce que tu viens d\'annuler.','En fait non, refais-le !'),R('s','Enregistrer : à faire tout le temps, surtout en cours.','Sauvegarde, vite !'),R('a','Tout sélectionner.','Sélectionne tout !'),R('f','Rechercher un mot dans la page ou le document.','Trouve un mot dans la page !'),R('p','Imprimer (ou enregistrer en PDF).','Imprime ce document !')];
+const combo=liste=>c=>{
+ const b=el('<div class="centre"><p class="gros"></p><p class="info"></p><div class="jauge"><i style="width:100%"></i></div></div>',c.scene),k=clavier(c),g=$('.gros',b),i=$('.info',b),j=$('.jauge i',b);
+ let file=[...liste],appris=true,cur,n,temps,tmax,tr=0,nb=0,libre=true;
+ const prochain=()=>{libre=true;if(!file.length){if(appris){appris=false;file=melange([...liste,...liste]).slice(0,14);c.but('Glitch attaque ! Trouve la bonne touche avant la fin de la jauge')}else return c.gagner(c.err<=1&&c.vies===5?3:c.err<=5?2:1,[['Réaction moyenne',(tr/Math.max(1,nb)).toFixed(1)+' s'],['Erreurs',c.err]])}
+  cur=file.shift();n=cur.n;tmax=temps=appris?1e9:7/c.lent;if(appris){c.but(`Découverte : appuie sur ${cur.nom}`);g.textContent=cur.nom;i.textContent=cur.desc;k.codes(...(cur.mod?cur.codes:cur.codes.slice(0,1)))}else{g.textContent=cur.sit;i.textContent='Quelle touche ?'.replace('touche',cur.mod?'combinaison':'touche');k.codes()}};
+ c.but('');c.dire(liste===L_RACC?'Garde Ctrl enfoncée avec l\'auriculaire, puis tape la lettre une seule fois.':'Regarde la touche allumée, puis trouve-la sur ton vrai clavier.');
+ c.on(window,'keydown',e=>{e.preventDefault();if(e.repeat||!libre)return;if(cur.mod&&['Control','Shift','Alt','Meta','CapsLock'].includes(e.key))return;
+  if(cur.test(e)){if(--n>0){i.textContent='Encore une fois pour l\'éteindre.';bip.clic();return}bip.ok();if(!appris){tr+=tmax-temps;nb++;c.points(30+temps*5)}else c.points(10);libre=false;g.textContent='Bien joué';k.codes();c.later(prochain,350)}
+  else if(!appris){c.err++;k.codes(...(cur.mod?cur.codes:cur.codes.slice(0,1)));i.textContent=`C'est ${cur.nom}. ${cur.desc}`;c.vie()}else{bip.non();c.dire('Pas celle-ci. Cherche la touche allumée sur le dessin.')}});
+ c.loop(dt=>{if(appris||!libre)return;temps-=dt;j.style.width=borne(temps/tmax*100,0,100)+'%';if(temps<=0){c.err++;c.vie();if(!c.fini){k.codes(...(cur.mod?cur.codes:cur.codes.slice(0,1)));i.textContent=`C'était ${cur.nom}. Appuie dessus pour continuer.`;tmax=temps=30}}});
+ prochain();
+};
+
+/* 3. frappe */
+const frappe=(pool,o={})=>c=>{
+ const x=c.libre(),k=clavier(c,true),fx=eclats();c.taille();
+ const total=o.n||24;let file=[];const prend=()=>{if(!file.length)file=o.ordre&&!prend.fait?[...pool]:melange(pool);prend.fait=1;return file.shift()};
+ let liste=[],faits=0,sortis=0,cible=null,att=0,t=0,bons=0,faux=0,actif=0,der=0,serie=0,tir=null;
+ let rythme=1.4; // secondes par touche : Glitch suit la vitesse du joueur
+ const ajoute=()=>{let m;for(let i=0;i<12;i++){m=prend();if(!liste.some(w=>w.m[0]===m[0]))break;m=null}if(!m)return;x.font='700 28px "JetBrains Mono",monospace';const l=Math.max(56,x.measureText(m).width+28);liste.push({m,i:0,p:Math.random(),x:0,y:-10,l});sortis++};
+ c.dire('Pose tes index sur F et J : tu sens les petites bosses ?');
+ const bas=()=>liste.reduce((a,b)=>!a||b.y>a.y?b:a,null);
+ c.on(window,'keydown',e=>{if(['Tab',' ',"'",'/','Backspace'].includes(e.key)||(e.altKey&&!e.getModifierState('AltGraph')))e.preventDefault();if(e.key.length!==1)return;if((e.ctrlKey||e.metaKey)&&!e.getModifierState('AltGraph')&&!e.altKey)return;e.preventDefault();if(e.repeat)return;
+  if(!cible){cible=liste.filter(w=>w.m[0]===e.key).sort((a,b)=>b.y-a.y)[0]||null}
+  const w=cible||bas();if(!w)return;const att2=w.m[w.i],s=S.touches[att2]??=[0,0];
+  const now=performance.now();const ecart=Math.min(3000,der?now-der:400);actif+=ecart;if(der)rythme+=(borne(ecart/1000,.12,3)-rythme)*.12;der=now;
+  if(cible&&e.key===att2){s[0]++;bons++;serie++;w.i++;bip.tir();tir={x:w.x,y:w.y,v:.1};if(w.i>=w.m.length){fx.add(w.x,w.y);liste.splice(liste.indexOf(w),1);cible=null;faits++;c.points(10*w.m.length+Math.min(serie,50));bip.boum();c.but(`${faits}/${total} virus · série de ${serie}`)}}
+  else{s[1]++;faux++;serie=0;c.err++;bip.non();if(e.getModifierState('CapsLock'))c.alerte='Verr. Maj est allumée : appuie dessus pour l\'éteindre.'}
+ });
+ c.loop(dt=>{t+=dt;att-=dt;c.taille();
+  if(sortis<total&&(att<=0||!liste.length)&&liste.length<(o.max||3)){ajoute();const l=liste.at(-1)?.m.length||1;att=borne(l*rythme*1.15,1,45)/c.lent}
+  const chute=(o.v||24)*c.lent*borne(.9/rythme,.6,1.5)*(c.H-56)/480;const W=c.W,H=c.H;
+  for(const w of [...liste]){w.x=w.l/2+34+w.p*Math.max(0,W-w.l-68);w.y+=chute*dt;if(w.y>H-62){liste.splice(liste.indexOf(w),1);if(cible===w)cible=null;faits++;serie=0;c.vie();if(c.fini)return}}
+  x.fillStyle='#123f4c';x.fillRect(0,0,W,H);x.fillStyle='#154654';for(let i=0;i<W/60;i++)if(i%2)x.fillRect(i*60,0,60,H);x.fillStyle='#2b6272';x.fillRect(0,H-30,W,30);for(let i=0;i<W/60;i++)boite(x,8+i*60,H-23,44,16,5,i%3?'#3d7f90':'#ffd057');boite(x,W/2-72,H-32,144,32,8,'#8fdcea');ecrit(x,'Ton serveur',W/2,H-15,18,'#102c35');
+  if(tir&&(tir.v-=dt)>0){x.strokeStyle='#ffd057';x.lineWidth=5;x.beginPath();x.moveTo(W/2,H-32);x.lineTo(tir.x,tir.y);x.stroke()}
+  for(const w of liste){virus(x,w.x-w.l/2-4,w.y+15,21,t);boite(x,w.x-w.l/2,w.y-6,w.l,42,8,w===cible?'#ffd057':'#f6eeda');x.font='700 28px "JetBrains Mono",monospace';x.textAlign='left';x.textBaseline='middle';const g=w.x-w.l/2+14,a=w.m.slice(0,w.i);x.fillStyle='#10313c55';x.fillText(a,g,w.y+16);x.fillStyle='#102c35';x.fillText(w.m.slice(w.i),g+x.measureText(a).width,w.y+16)}
+  fx.dessine(x,dt);
+  const w=cible||bas();if(w){const h=k.car(w.m[w.i]);const msg=c.alerte||h;if(msg&&msg!==c._d){c._d=msg;c.dire(msg)}if(c.alerte&&!(c._a=(c._a||3)-dt>0?(c._a||3)-dt:0))c.alerte=''}else k.codes();
+  if(sortis>=total&&!liste.length){const p=Math.round(bons/Math.max(1,bons+faux)*100),mpm=Math.round(bons/5/(Math.max(actif,1000)/60000));S.mpm=Math.max(S.mpm,mpm);c.gagner(p>=94&&c.vies>=4?3:p>=82?2:1,[['Précision',p+' %'],['Vitesse',mpm+' mots/min']])}
+ });
+ c.but(`0/${total} virus · tape ce qui est écrit`);
+};
+
+/* 4. copier-coller réel */
+function copier(c){
+ const b=el('<div class="centre"></div>',c.scene);const cles=melange(['ALPHA7731','NEBULA4082','PIXEL9956','ORION2214']);let e=0;
+ const E=[
+ ()=>{c.but('1/4 · Copie la clé et colle-la dans la case');c.dire('Double-clique sur la clé pour la sélectionner, Ctrl+C, clique dans la case, Ctrl+V.');colle(cles[0])},
+ ()=>{c.but('2/4 · Encore une fois, plus vite');c.dire('Sélection, Ctrl+C, clic, Ctrl+V. Laisse ta main gauche sur Ctrl.');colle(cles[1])},
+ ()=>{c.but('3/4 · Coupe le virus et mets-le en quarantaine');c.dire('Clique dans la première case, Ctrl+A pour tout sélectionner, Ctrl+X, clique dans la deuxième, Ctrl+V.');b.innerHTML='<label>Fichier infecté<input class="champ" id="cA" autocomplete="off" value="virus_glitch"></label><label>Quarantaine<input class="champ" id="cB" autocomplete="off"></label>';const A=$('#cA'),B=$('#cB');let coupe=false;c.on(A,'cut',()=>coupe=true);c.on(b,'input',()=>{if(B.value.trim()==='virus_glitch'&&!A.value.trim()){if(coupe||c.err>=3)ok();else{c.err++;A.value='virus_glitch';B.value='';c.dire('Bon résultat, mais refais-le avec Ctrl+X (couper) puis Ctrl+V.')}}})},
+ ()=>{c.but('4/4 · Efface tout ce texte, puis récupère-le');c.dire('Clique dedans, Ctrl+A, puis Suppr.');const t='Rapport important : ne jamais paniquer, Ctrl+Z existe.';b.innerHTML='<textarea id="cT" spellcheck="false"></textarea>';const z=$('#cT');z.value=t;let vide=false;c.on(z,'input',()=>{if(!z.value&&!vide){vide=true;bip.non();c.dire('Oups, tout a disparu ! Pas de panique : Ctrl+Z.')}else if(vide&&z.value===t)ok()})}];
+ function colle(cle){b.innerHTML=`<p class="info">Clé de sécurité :</p><p style="text-align:center"><span class="src">${cle}</span></p><label>Colle la clé ici<input class="champ" id="cP" autocomplete="off" spellcheck="false"></label>`;const p=$('#cP');let par=false;c.on(p,'paste',()=>par=true);c.on(p,'input',()=>{if(p.value.trim()===cle){if(par||c.err>=3)ok();else{p.value='';c.err++;c.dire('Bien tapé, mais ici on veut un copier-coller : Ctrl+C puis Ctrl+V.')}}})}
+ function ok(){bip.ok();c.points(100);if(++e>=E.length)return c.parFautes();c.later(E[e],500)}
+ E[0]();
+}
+
+/* 5. tri */
+const tri=(bacs,items,o={})=>c=>{
+ const b=el(`<div class="centre"><p class="info">${o.q||''}</p><div class="fiche${o.mail?' mail':''}"></div><div class="bacs">${bacs.map((k,i)=>`<button data-b="${i}"><b>${i+1}. ${k[0]}</b><small>${k[1]||''}</small></button>`).join('')}</div><div class="rep" hidden><p></p><button class="btn">Continuer</button></div></div>`,c.scene);
+ const f=$('.fiche',b),r=$('.rep',b),bt=$$('.bacs button',b);let file=melange(items).slice(0,o.n||items.length),tot=file.length,ok=0,cur,attend=false;
+ c.dire('Glisse la carte sur la bonne réponse, clique dessus, ou utilise les touches 1 à '+bacs.length+'.');
+ const suivant=()=>{attend=false;r.hidden=true;bt.forEach(x=>x.className='');if(!file.length)return c.parFautes([['Bonnes réponses',ok]]);cur=file.shift();f.innerHTML=o.mail?`<b>${esc(cur.de)}</b><br><b>Objet : ${esc(cur.objet)}</b><p style="margin-top:10px">${esc(cur.t)}</p>`:`<b>${esc(cur.t)}</b>`;c.but(`${o.titre||'À trier'} · encore ${file.length+1}`)};
+ const juge=i=>{if(attend)return;attend=true;const bon=i===cur.b;bt[cur.b].className='bon';if(bon){bip.ok();ok++;c.points(40)}else{c.err++;if(!cur.re)file.push({...cur,re:1});c.vie();if(c.fini)return}
+  if(bon&&!cur.pq)return c.later(suivant,450);
+  r.hidden=false;$('p',r).textContent=(bon?'Exact. ':`Non, c'était « ${bacs[cur.b][0]} ». `)+(cur.pq||bacs[cur.b][1]||'');$('.btn',r).focus({preventScroll:true});r.scrollIntoView({block:'nearest'})};
+ bt.forEach((x,i)=>c.on(x,'click',()=>juge(i)));c.on($('.btn',r),'click',suivant);
+ glisse(c,f,s=>{const x=s?.closest?.('[data-b]');if(x)juge(+x.dataset.b)});
+ c.on(window,'keydown',e=>{const q=/^(?:Digit|Numpad)(\d)$/.exec(e.code);if(q&&+q[1]>=1&&+q[1]<=bacs.length){e.preventDefault();juge(q[1]-1)}});
+ suivant();
+};
+
+/* 6. explorateur */
+function explorateur(c){
+ const D=(n,k=[])=>({n,k}),F=n=>({n});
+ const corb=D('Corbeille'),docs=D('Documents',[F('cours_reseau.pdf'),F('sans titre.docx'),F('virus_glitch.exe'),F('photo_clavier.jpg')]),pc=D('Ce PC',[docs,D('Images',[F('fond.png')]),D('Téléchargements',[F('installer.zip')]),corb]);
+ let ici=pc,sel=null,e=0;
+ const bts=()=>docs.k.find(x=>x.k&&x.n.trim().toLowerCase()==='bts');
+ const E=[['Ouvre le dossier Documents','Double-clic sur un dossier pour entrer dedans.',()=>ici===docs],
+ ['Crée un nouveau dossier nommé BTS','Clic droit dans le vide, « Nouveau dossier », tape BTS, puis Entrée.',()=>!!bts()],
+ ['Range cours_reseau.pdf dans le dossier BTS','Attrape le fichier et dépose-le sur le dossier.',()=>bts()?.k.some(x=>x.n==='cours_reseau.pdf')],
+ ['Renomme « sans titre.docx » en « cv.docx »','Clique une fois sur le fichier, puis touche F2 (parfois Fn + F2), ou clic droit puis Renommer.',()=>docs.k.some(x=>x.n.toLowerCase()==='cv.docx')],
+ ['Supprime virus_glitch.exe','Clique une fois dessus, puis touche Suppr.',()=>corb.k.some(x=>x.n==='virus_glitch.exe')],
+ ['Reviens à « Ce PC »','Le bouton Retour remonte d\'un niveau.',()=>ici===pc],
+ ['Ouvre la Corbeille pour vérifier','Un fichier supprimé y reste : tu peux encore le récupérer.',()=>ici===corb]];
+ const b=el('<div class="centre"><div class="fen"><header><button id="eR">← Retour</button><span id="eC"></span></header><div class="fics"></div></div></div>',c.scene),fen=$('.fen',b),z=$('.fics',b);
+ const ico=f=>f.k?(f===corb?'<svg viewBox="0 0 52 44"><path d="M12 10h28l-4 32H16z" fill="#7fb3bf"/><path d="M9 6h34v5H9z" fill="#3d7f90"/></svg>':'<svg viewBox="0 0 52 44"><path d="M3 8h18l5 6h23v26H3z" fill="#e2a92c"/><path d="M3 18h46v22H3z" fill="#ffd057"/></svg>'):`<svg viewBox="0 0 52 44"><path d="M12 1h20l9 9v33H12z" fill="${/exe$/.test(f.n)?'#ff6f52':'#8fc4d0'}"/><path d="M32 1l9 9h-9z" fill="#102c35" opacity=".4"/></svg>`;
+ const verif=()=>{while(e<E.length&&E[e][2]()){e++;bip.ok();c.points(50)}if(e>=E.length)return c.parFautes();c.but(`${e+1}/${E.length} · ${E[e][0]}`);c.dire(E[e][1])};
+ const ferme=()=>$('.menu',fen)?.remove();
+ const vue=()=>{$('#eC').textContent=ici===pc?'Ce PC':'Ce PC › '+(docs.k.includes(ici)?'Documents › ':'')+ici.n;z.innerHTML='';sel=null;ici.k.forEach(f=>{const d=el(`<div class="fic">${ico(f)}<span>${esc(f.n)}</span></div>`,z);f.el=d;d._f=f;
+  c.on(d,'pointerdown',()=>{$$('.sel',z).forEach(q=>q.classList.remove('sel'));d.classList.add('sel');sel=f});
+  c.on(d,'dblclick',v=>{if(v.target.closest('input'))return;if(f.k){ici=f;vue()}else c.dire('Ce fichier s\'ouvrirait avec son logiciel. Ici, on range.');verif()});
+  if(ici!==pc)glisse(c,d,s=>{const q=s?.closest?.('.fic')?._f;if(q&&q.k&&q!==f){ici.k.splice(ici.k.indexOf(f),1);q.k.push(f);vue();verif()}})});if(!ici.k.length)z.innerHTML='<p>Ce dossier est vide.</p>'};
+ const renomme=f=>{const s=$('span',f.el),i=el('<input aria-label="Nouveau nom" spellcheck="false">');i.value=f.n;s.replaceWith(i);i.focus();const p=f.n.lastIndexOf('.');i.setSelectionRange(0,p>0&&!f.k?p:f.n.length);let fait=false;const v=g=>{if(fait)return;fait=true;if(g&&i.value.trim())f.n=i.value.trim();vue();verif();if(E[e]&&e===3&&/^cv$/i.test(f.n))c.dire('Garde la fin « .docx » : c\'est l\'extension, elle dit quel logiciel ouvre le fichier.')};c.on(i,'keydown',q=>{q.stopPropagation();if(q.key==='Enter')v(1);if(q.key==='Escape')v(0)});c.on(i,'blur',()=>v(1))};
+ const suppr=f=>{if(ici===pc||ici===corb)return;if(f.n!=='virus_glitch.exe'){c.err++;bip.non();c.dire('Attention, ce fichier est utile. Vise le virus.');return}ici.k.splice(ici.k.indexOf(f),1);corb.k.push(f);bip.boum();vue();verif()};
+ c.on(fen,'contextmenu',v=>{v.preventDefault();ferme();const f=v.target.closest('.fic')?._f,r=fen.getBoundingClientRect();const mn=el(`<div class="menu" style="left:${borne(v.clientX-r.left,0,r.width-200)}px;top:${borne(v.clientY-r.top,0,r.height-110)}px">${f?'<button data-a="o">Ouvrir</button><button data-a="r">Renommer</button><button data-a="s">Supprimer</button>':'<button data-a="n">Nouveau dossier</button>'}</div>`,fen);
+  $$('button',mn).forEach(q=>c.on(q,'click',()=>{ferme();const a=q.dataset.a;if(a==='o'&&f.k){ici=f;vue();verif()}if(a==='r'&&ici!==pc)renomme(f);if(a==='s')suppr(f);if(a==='n'){if(ici===pc||ici===corb){c.dire('Entre d\'abord dans Documents.');return}const n=D('Nouveau dossier');ici.k.push(n);vue();renomme(n)}}))});
+ c.on(window,'pointerdown',v=>{if(!v.target.closest('.menu'))ferme()});
+ c.on($('#eR'),'click',()=>{if(ici!==pc){ici=docs.k.includes(ici)?docs:pc;vue();verif()}});
+ c.on(window,'keydown',v=>{if(v.key==='F2'&&sel&&ici!==pc){v.preventDefault();renomme(sel)}if(v.key==='Delete'&&sel)suppr(sel)});
+ vue();verif();
+}
+
+/* 7. visée */
+function visee(c){
+ const x=c.toile(),fx=eclats();c.cv.style.cursor='none';let t=0,l=[],n=0,tirs=0,touches=0,re=0,att=.4;const N=36;
+ const ph=()=>n<12?0:n<24?1:2;const TX=['Phase 1 : cibles fixes. Vise d\'abord, clique ensuite.','Phase 2 : cibles mobiles. Anticipe : vise un peu devant.','Phase 3 : ne tire pas sur les robots alliés bleus !'];
+ c.dire('Bouge avec le bras pour les grands trajets, avec le poignet pour les petits.');
+ c.on(c.cv,'pointerdown',e=>{if(e.button)return;tirs++;bip.tir();const k=l.find(q=>dist(q,c.souris)<q.r+3);if(!k)return;l.splice(l.indexOf(k),1);if(k.ami){c.err++;c.vie();return}touches++;re+=k.age;fx.add(k.x,k.y);bip.boum();c.points(20+Math.max(0,60-k.age*30))});
+ c.loop(dt=>{t+=dt;att-=dt;const p=ph();c.but(`${TX[p]} (${n}/${N})`);
+  if(n<N&&(att<=0||!l.length)&&l.length<(p?3:2)){const ami=p===2&&Math.random()<.3;const a=alea(0,6.3),v=p?alea(60,120)*c.lent:0;l.push({x:alea(70,890),y:alea(70,470),r:[36,32,30][p],age:0,ami,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vie:3/c.lent});n++;att=1/c.lent}
+  sol(x);for(const k of [...l]){k.age+=dt;k.x+=k.vx*dt;k.y+=k.vy*dt;if(k.x<k.r||k.x>960-k.r)k.vx*=-1;if(k.y<k.r||k.y>540-k.r)k.vy*=-1;if(k.age>k.vie){l.splice(l.indexOf(k),1);if(!k.ami){c.vie();if(c.fini)return}continue}
+   x.strokeStyle='#f6eeda';x.lineWidth=4;x.beginPath();x.arc(k.x,k.y,k.r+9,-1.57,-1.57+6.28*(1-k.age/k.vie));x.stroke();if(k.ami){rond(x,k.x,k.y,k.r,'#8fdcea');robot(x,k,0,false)}else virus(x,k.x,k.y,k.r*.9,t)}
+  fx.dessine(x,dt);viseur(x,c.souris);
+  if(n>=N&&!l.length){const pr=Math.round(touches/Math.max(1,tirs)*100);c.gagner(c.vies>=4&&pr>=80?3:c.vies>=2&&pr>=55?2:1,[['Précision',pr+' %'],['Réaction',(re/Math.max(1,touches)).toFixed(2)+' s']])}
+ });
+}
+
+/* 8. arène de tir */
+function arene(c){
+ const x=c.toile(),k=TOUCHES(c),fx=eclats();c.cv.style.cursor='none';const p={x:480,y:300},murs=[{x:250,y:150,w:50,h:120},{x:660,y:150,w:50,h:120},{x:400,y:410,w:160,h:40}];
+ let t=0,balles=[],en=[],vague=0,aSortir=0,att=0,mun=12,rech=0,cad=0,dash=0,dcd=0,inv=0,tirs=0,ok=0,mo=0;const V=[4,7,10];
+ const TX=['Vague 1/3 · ZQSD pour bouger, clic pour tirer','Vague 2/3 · R pour recharger quand tu es à l\'abri','Vague 3/3 · Espace pour esquiver'];
+ const nouvelle=()=>{aSortir=V[vague];c.but(TX[vague]);att=1.2};nouvelle();
+ c.dire('Main gauche : majeur sur Z, annulaire sur Q, index sur D. Pouce sur Espace.');
+ c.on(window,'keydown',e=>{if(e.repeat)return;if(e.code==='KeyR'&&mun<12&&!rech){rech=1.1;bip.clic()}if(e.code==='Space'&&dcd<=0){dash=.16;dcd=1.4;inv=Math.max(inv,.25);bip.souffle()}});
+ c.loop(dt=>{t+=dt;att-=dt;cad-=dt;dash-=dt;dcd-=dt;inv-=dt;if(rech>0&&(rech-=dt)<=0){rech=0;mun=12;bip.ok()}
+  const d=k.dir();if(d.dx||d.dy)mo+=dt;const v=dash>0?760:215;p.x+=d.dx*v*dt;p.y+=d.dy*v*dt;pousse(p,17,murs);
+  const a=Math.atan2(c.souris.y-p.y,c.souris.x-p.x);
+  if(c.souris.bas&&cad<=0&&!rech){if(mun>0){mun--;tirs++;cad=.2;bip.tir();balles.push({x:p.x+Math.cos(a)*30,y:p.y+Math.sin(a)*30,vx:Math.cos(a)*640,vy:Math.sin(a)*640})}else{cad=.4;bip.non();c.dire('Chargeur vide : appuie sur R !')}}
+  if(aSortir&&att<=0){const s=choix([[30,30],[930,30],[30,510],[930,510]].filter(q=>Math.hypot(q[0]-p.x,q[1]-p.y)>220));en.push({x:s[0],y:s[1],r:18,hp:vague>1&&Math.random()<.35?3:1,v:alea(55,85)*c.lent});aSortir--;att=1.3}
+  for(const b of [...balles]){b.x+=b.vx*dt;b.y+=b.vy*dt;let hors=b.x<0||b.x>960||b.y<0||b.y>540||murs.some(m=>b.x>m.x&&b.x<m.x+m.w&&b.y>m.y&&b.y<m.y+m.h);if(!hors)for(const e of en)if(dist(b,e)<e.r+7){hors=true;ok++;if(--e.hp<=0){en.splice(en.indexOf(e),1);fx.add(e.x,e.y);bip.boum();c.points(40)}break}if(hors)balles.splice(balles.indexOf(b),1)}
+  for(const e of en){const q=Math.atan2(p.y-e.y,p.x-e.x);e.x+=Math.cos(q+Math.sin(t+e.v)*.4)*e.v*dt;e.y+=Math.sin(q+Math.sin(t+e.v)*.4)*e.v*dt;pousse(e,e.r,murs);if(dist(e,p)<e.r+14&&inv<=0){inv=1.4;e.x-=Math.cos(q)*60;e.y-=Math.sin(q)*60;c.vie();if(c.fini)return}}
+  if(!aSortir&&!en.length){if(++vague>=3){const pr=Math.round(ok/Math.max(1,tirs)*100);return c.gagner(c.vies>=4?3:c.vies>=2?2:1,[['Précision',pr+' %'],['Vies restantes',c.vies]])}c.vies<5&&c.vie(1);nouvelle()}
+  sol(x);for(const m of murs){boite(x,m.x,m.y+8,m.w,m.h,8,'#0a2730');boite(x,m.x,m.y,m.w,m.h,8,'#5f98a6')}for(const b of balles)rond(x,b.x,b.y,6,'#ffd057');for(const e of en)virus(x,e.x,e.y,e.r*(e.hp>1?1.35:1),t,e.hp>1?'#c23a5c':'#ff6f52');
+  if(inv<=0||Math.floor(t*12)%2)robot(x,p,a);fx.dessine(x,dt);viseur(x,c.souris);
+  ecrit(x,rech?'Recharge…':`Balles ${mun}/12`,24,514,24,mun<4?'#ff8f77':'#f6eeda','left');ecrit(x,dcd>0?'Esquive…':'Espace : esquive',936,514,22,dcd>0?'#8fb4bb':'#ffd057','right')});
+}
+
+/* 9. survie */
+function survie(c){
+ const x=c.toile(),k=TOUCHES(c),fx=eclats();c.cv.style.cursor='none';const p={x:480,y:280};let t=0,sac={bois:0,pierre:0},objets={epee:false},main=1,res=[],blocs=[],en=[],nuit=false,tps=38,jour=1,coup=0,inv=0,ouvert=false,att=0;
+ const pose=()=>{for(let i=0;i<60&&res.length<9;i++){const r={x:alea(50,910),y:alea(60,460),hp:3,g:res.filter(q=>q.g==='bois').length<5?'bois':'pierre'};if(res.every(q=>dist(q,r)>78)&&dist(p,r)>70)res.push(r)}};pose();
+ const but=()=>c.but(nuit?`Nuit ${jour}/2 · ${objets.epee?'Tiens bon ! Épée : touche 2, puis clic':'Pas d\'épée ? Cours et esquive jusqu\'au matin !'}`:!objets.epee?'Jour '+jour+'/2 · Récolte 3 bois et 2 pierres, puis E pour fabriquer l\'épée':`Jour ${jour}/2 · Fabrique des blocs (E), choisis 3, pose avec le clic droit`);but();
+ c.dire('Approche-toi d\'un arbre ou d\'un rocher et clique dessus 3 fois.');
+ const RECT=[{n:'Épée : 3 bois, 2 pierres',ok:()=>!objets.epee&&sac.bois>=3&&sac.pierre>=2,f(){sac.bois-=3;sac.pierre-=2;objets.epee=true;main=2}},{n:'2 blocs : 1 bois, 1 pierre',ok:()=>sac.bois>=1&&sac.pierre>=1,f(){sac.bois--;sac.pierre--;objets.blocs=(objets.blocs||0)+2}}];
+ c.on(window,'keydown',e=>{if(e.repeat)return;if(e.code==='KeyE'){ouvert=!ouvert;bip.clic();if(ouvert)c.dire('L\'inventaire met le jeu en pause ici. Clique sur un objet pour le fabriquer.')}const q=/^Digit([123])$/.exec(e.code);if(q){main=+q[1];bip.clic()}});
+ c.on(c.cv,'pointerdown',e=>{const s=c.souris;
+  if(ouvert){RECT.forEach((r,i)=>{if(s.x>290&&s.x<670&&s.y>210+i*80&&s.y<270+i*80){if(r.ok()){r.f();bip.ok();c.points(50);but()}else{bip.non();c.dire('Il te manque des ressources (ou tu l\'as déjà).')}}});return}
+  if(e.button===2){if(main===3&&objets.blocs>0&&dist(p,s)<150&&dist(p,s)>34){objets.blocs--;blocs.push({x:s.x-20,y:s.y-20,w:40,h:40,hp:4});bip.clic();c.points(10)}else c.dire(main!==3?'Choisis d\'abord les blocs avec la touche 3.':!objets.blocs?'Plus de blocs : fabrique-en avec E.':'Pose le bloc près de toi.');return}
+  if(e.button||coup>0)return;coup=.32;
+  if(main===2&&objets.epee){bip.souffle();const a=Math.atan2(s.y-p.y,s.x-p.x);for(const v of [...en]){const b=Math.atan2(v.y-p.y,v.x-p.x);let d=Math.abs(a-b);if(d>Math.PI)d=6.283-d;if(dist(v,p)<92&&d<1){v.x+=Math.cos(b)*55;v.y+=Math.sin(b)*55;if(--v.hp<=0){en.splice(en.indexOf(v),1);fx.add(v.x,v.y);bip.boum();c.points(40)}}}return}
+  const r=res.find(q=>dist(q,s)<34);if(r){if(dist(r,p)>95)return c.dire('Trop loin : approche-toi.');bip.clic();fx.add(r.x,r.y,r.g==='bois'?'#d59a5a':'#cfd9db',4);if(--r.hp<=0){res.splice(res.indexOf(r),1);sac[r.g]++;bip.ok();c.points(10);if(res.length<5)pose()}}});
+ c.loop(dt=>{t+=dt;
+  if(!ouvert){coup-=dt;inv-=dt;tps-=dt;const d=k.dir();p.x+=d.dx*200*dt;p.y+=d.dy*200*dt;pousse(p,17,blocs);
+   if(tps<=0){if(nuit){nuit=false;en=[];if(++jour>2)return c.gagner(c.vies>=4?3:c.vies>=2?2:1,[['Nuits survécues','2'],['Vies restantes',c.vies]]);tps=26;pose();c.dire('Le jour se lève. Refais tes réserves.')}else{nuit=true;tps=24;att=0;bip.souffle();c.dire('La nuit tombe : les virus arrivent. Reste mobile.')}but()}
+   if(nuit&&(att-=dt)<=0&&en.length<6){att=(jour>1?2.1:3)/c.lent;const g=Math.random()<.5;en.push({x:g?-10:970,y:alea(40,460),hp:2,v:alea(52,76)*c.lent})}
+   for(const v of en){const a=Math.atan2(p.y-v.y,p.x-v.x),ax=v.x,ay=v.y;v.x+=Math.cos(a)*v.v*dt;v.y+=Math.sin(a)*v.v*dt;for(const b of [...blocs]){const nx=borne(v.x,b.x,b.x+40),ny=borne(v.y,b.y,b.y+40);if(Math.hypot(v.x-nx,v.y-ny)<17){v.x=ax;v.y=ay;b.hp-=dt;if(b.hp<=0){blocs.splice(blocs.indexOf(b),1);fx.add(b.x+20,b.y+20,'#d59a5a')}}}if(dist(v,p)<32&&inv<=0){inv=1.5;v.x-=Math.cos(a)*50;v.y-=Math.sin(a)*50;c.vie();if(c.fini)return}}}
+  sol(x,nuit?'#123b33':'#3f7f57',nuit?'#144138':'#46895f');
+  for(const r of res){if(r.g==='bois'){boite(x,r.x-6,r.y,12,26,3,'#8a5a33');rond(x,r.x,r.y-8,25,'#1f5a3c');rond(x,r.x-6,r.y-13,16,'#2f7a50')}else{x.fillStyle='#93a5a8';x.beginPath();x.moveTo(r.x-26,r.y+18);x.lineTo(r.x-16,r.y-14);x.lineTo(r.x+6,r.y-20);x.lineTo(r.x+26,r.y+18);x.fill();x.fillStyle='#c5d1d3';x.beginPath();x.moveTo(r.x-16,r.y-14);x.lineTo(r.x+6,r.y-20);x.lineTo(r.x,r.y+4);x.fill()}if(r.hp<3){boite(x,r.x-20,r.y+26,40,6,3,'#0005');boite(x,r.x-20,r.y+26,40*r.hp/3,6,3,'#ffd057')}}
+  for(const b of blocs){boite(x,b.x,b.y,40,40,5,'#8a5a33');boite(x,b.x+4,b.y+4,32,14,3,'#b67f4c');boite(x,b.x+4,b.y+22,32,14,3,'#b67f4c')}
+  for(const v of en)virus(x,v.x,v.y,18,t);const a=Math.atan2(c.souris.y-p.y,c.souris.x-p.x);if(main===2&&objets.epee&&coup>0){x.strokeStyle='#f6eeda';x.lineWidth=8;x.beginPath();x.arc(p.x,p.y,72,a-1,a+1);x.stroke()}
+  if(inv<=0||Math.floor(t*12)%2)robot(x,p,a,main===2&&objets.epee);fx.dessine(x,dt);
+  boite(x,0,0,960,34,0,'#0a2730cc');ecrit(x,`Bois ${sac.bois}   Pierre ${sac.pierre}`,16,18,22,'#f6eeda','left');ecrit(x,`${nuit?'Lever du jour':'Nuit'} dans ${Math.ceil(tps)} s`,944,18,22,'#ffd057','right');
+  [['Main',1],['Épée',objets.epee],['Blocs '+(objets.blocs||0),objets.blocs]].forEach((h,i)=>{boite(x,315+i*112,484,104,48,8,main===i+1?'#ffd057':'#0a2730dd');ecrit(x,`${i+1} ${h[0]}`,367+i*112,509,19,main===i+1?'#102c35':h[1]?'#f6eeda':'#8fb4bb')});
+  if(ouvert){boite(x,250,110,460,300,16,'#f6eeda');ecrit(x,'Inventaire',480,148,32,'#102c35');ecrit(x,`Bois ${sac.bois}, pierre ${sac.pierre}`,480,184,20,'#102c35');RECT.forEach((r,i)=>{boite(x,290,210+i*80,380,60,10,r.ok()?'#ffd057':'#d5cba9');ecrit(x,r.n,480,241+i*80,21,'#102c35')});ecrit(x,'E pour fermer',480,384,20,'#102c35')}
+  viseur(x,c.souris)});
+}
+
+/* 10. arène MOBA */
+function moba(c){
+ const x=c.toile(),fx=eclats();c.cv.style.cursor='none';const p={x:180,y:270,cx:180,cy:270,cib:null,at:0,bou:0,inv:0},tour={x:880,y:270,r:44,hp:16,max:16,tour:1};
+ let t=0,en=[],pr=[],tirs=[],zones=[],kills=0,att=1,tt=2,clic=null;const cd={KeyQ:0,KeyW:0,KeyE:0,KeyR:0},CD={KeyQ:1.8,KeyW:7,KeyE:4,KeyR:12},N=10;
+ const but=()=>c.but(kills<N?`Élimine ${N-kills} virus pour affaiblir la tour`:'La tour est vulnérable : détruis-la !');but();
+ c.dire('Clic droit : se déplacer ou attaquer. A tir, Z bouclier, E ruée, R attaque ultime.');
+ const degat=(e,n)=>{if(e.tour&&kills<N){c.dire('La tour est protégée. Élimine d\'abord les petits virus.');return}e.hp-=n;fx.add(e.x,e.y,'#ffd057',5);if(e.hp<=0){fx.add(e.x,e.y,'#ff6f52',e.tour?50:12);bip.boum();if(p.cib===e)p.cib=null;if(e.tour)return c.gagner(c.vies>=4?3:c.vies>=2?2:1,[['Virus éliminés',kills],['Vies restantes',c.vies]]);en.splice(en.indexOf(e),1);kills++;c.points(50);but()}};
+ c.on(c.cv,'pointerdown',e=>{if(e.button!==2)return e.button===0&&c.dire('Dans ce type de jeu, on se déplace avec le clic droit.');const s=c.souris;p.cib=[...en,tour].find(q=>dist(q,s)<(q.r||20)+10)||null;if(!p.cib){p.cx=s.x;p.cy=s.y}clic={x:s.x,y:s.y,v:.35}});
+ c.on(window,'keydown',e=>{if(!(e.code in cd)||e.ctrlKey||e.metaKey)return;e.preventDefault();if(e.repeat)return;if(cd[e.code]>0){c.dire('Pas encore prêt : attends la fin du temps de recharge.');return}const s=c.souris,a=Math.atan2(s.y-p.y,s.x-p.x);cd[e.code]=CD[e.code];
+  if(e.code==='KeyQ'){bip.tir();tirs.push({x:p.x,y:p.y,vx:Math.cos(a)*620,vy:Math.sin(a)*620,v:.8})}if(e.code==='KeyW'){p.bou=2.2;bip.souffle()}if(e.code==='KeyE'){const d=Math.min(170,dist(s,p));p.x+=Math.cos(a)*d;p.y+=Math.sin(a)*d;p.cx=p.x;p.cy=p.y;p.cib=null;bip.souffle()}if(e.code==='KeyR')zones.push({x:s.x,y:s.y,v:.55})});
+ const touche=()=>{if(p.bou>0||p.inv>0)return;p.inv=1.2;c.vie()};
+ c.loop(dt=>{t+=dt;att-=dt;tt-=dt;p.at-=dt;p.bou-=dt;p.inv-=dt;for(const q in cd)cd[q]=Math.max(0,cd[q]-dt);
+  if(att<=0&&en.length<6){en.push({x:800,y:alea(90,430),hp:2,v:alea(42,60)*c.lent});att=(kills<N?2.4:4.5)/c.lent}
+  if(p.cib){const d=dist(p,p.cib),po=175+(p.cib.r||0);if(d>po){p.cx=p.cib.x;p.cy=p.cib.y}else{p.cx=p.x;p.cy=p.y;if(p.at<=0){p.at=.75;bip.tir();pr.push({x:p.x,y:p.y,e:p.cib})}}}
+  const d=Math.hypot(p.cx-p.x,p.cy-p.y);if(d>3){const v=Math.min(d,210*dt);p.x+=(p.cx-p.x)/d*v;p.y+=(p.cy-p.y)/d*v}p.x=borne(p.x,20,815);p.y=borne(p.y,55,465);
+  for(const b of [...pr]){const q=dist(b,b.e),v=500*dt;if(b.e.hp<=0){pr.splice(pr.indexOf(b),1);continue}if(q<v+6){pr.splice(pr.indexOf(b),1);degat(b.e,1);if(c.fini)return}else{b.x+=(b.e.x-b.x)/q*v;b.y+=(b.e.y-b.y)/q*v}}
+  for(const b of [...tirs]){b.x+=b.vx*dt;b.y+=b.vy*dt;b.v-=dt;if(b.o){if(dist(b,p)<b.r+15){tirs.splice(tirs.indexOf(b),1);touche();if(c.fini)return;continue}}else{const e=[...en,tour].find(q=>dist(q,b)<(q.r||18)+10);if(e){tirs.splice(tirs.indexOf(b),1);degat(e,2);if(c.fini)return;continue}}if(b.v<=0)tirs.splice(tirs.indexOf(b),1)}
+  for(const z of [...zones])if((z.v-=dt)<=0){zones.splice(zones.indexOf(z),1);fx.add(z.x,z.y,'#ffd057',40);bip.boum();for(const e of [...en,tour])if(dist(e,z)<125){degat(e,4);if(c.fini)return}}
+  if(tt<=0){tt=3.4/c.lent;if(dist(p,tour)<560){const a=Math.atan2(p.y-tour.y,p.x-tour.x);tirs.push({x:tour.x-40,y:tour.y,vx:Math.cos(a)*200*c.lent,vy:Math.sin(a)*200*c.lent,v:5,o:1,r:15})}}
+  for(const e of [...en]){const a=dist(e,p)<150?Math.atan2(p.y-e.y,p.x-e.x):Math.PI;e.x+=Math.cos(a)*e.v*dt;e.y+=Math.sin(a)*e.v*dt;if(dist(e,p)<34)touche();if(e.x<62){en.splice(en.indexOf(e),1);c.dire('Un virus a atteint ta base !');c.vie()}if(c.fini)return}
+  sol(x,'#2c6a5b','#307262');boite(x,0,200,960,140,0,'#c9b98f55');boite(x,0,170,56,200,10,'#8fdcea');ecrit(x,'Base',28,270,20,'#102c35');
+  for(const z of zones){x.strokeStyle='#ffd057';x.lineWidth=5;x.beginPath();x.arc(z.x,z.y,125,0,7);x.stroke()}
+  boite(x,840,226,80,100,10,'#5a2432');virus(x,880,250,40,t,kills<N?'#8d6b78':'#ff6f52');boite(x,820,176,120,12,6,'#0006');boite(x,820,176,120*Math.max(0,tour.hp)/tour.max,12,6,'#ff6f52');
+  for(const e of en){virus(x,e.x,e.y,17,t);boite(x,e.x-18,e.y-32,36*e.hp/2,6,3,'#ff6f52')}
+  if(clic&&(clic.v-=dt)>0){x.strokeStyle='#8fdcea';x.lineWidth=4;x.beginPath();x.arc(clic.x,clic.y,clic.v*50,0,7);x.stroke()}
+  if(p.inv<=0||Math.floor(t*12)%2)robot(x,p,Math.atan2(c.souris.y-p.y,c.souris.x-p.x));if(p.bou>0){x.strokeStyle='#8fdcea';x.lineWidth=5;x.beginPath();x.arc(p.x,p.y,32,0,7);x.stroke()}
+  for(const b of pr)rond(x,b.x,b.y,6,'#ffd057');for(const b of tirs)rond(x,b.x,b.y,b.o?b.r:9,b.o?'#ff6f52':'#ffd057');fx.dessine(x,dt);
+  [['KeyQ','A tir'],['KeyW','Z bouclier'],['KeyE','E ruée'],['KeyR','R ultime']].forEach(([q,n],i)=>{boite(x,230+i*127,486,119,46,8,cd[q]>0?'#0a2730dd':'#ffd057');ecrit(x,cd[q]>0?cd[q].toFixed(1)+' s':n,289+i*127,510,19,cd[q]>0?'#b9d3d6':'#102c35')});viseur(x,c.souris)});
+}
+
+/* 11. binaire */
+function binaire(c){
+ const R2=[[4,5],[4,10],[4,15],[8,20],[8,65],[8,192],[8,255]].map(q=>({n:q[0],v:q[1]})),lire=[[4,6],[4,12],[8,168]].map(q=>({n:q[0],v:q[1],lire:1}));const file=[...R2,...lire],tot=file.length;let cur,bits;
+ const b=el('<div class="centre"><p class="gros"></p><p class="info"></p><div class="bits"></div><div class="rang" style="justify-content:center"><input class="champ" style="max-width:170px" id="bV" inputmode="numeric" autocomplete="off" aria-label="Ta réponse"><button class="btn">Valider</button></div></div>',c.scene),g=$('.gros',b),i=$('.info',b),z=$('.bits',b),inp=$('#bV');
+ const val=()=>bits.reduce((s,q,j)=>s+(q?2**(cur.n-1-j):0),0);
+ const maj=()=>{z.innerHTML=bits.map((q,j)=>`<button class="${q?'on':''}" data-j="${j}" ${cur.lire?'disabled':''}><small>${2**(cur.n-1-j)}</small>${q}</button>`).join('');if(!cur.lire)i.textContent=val()?bits.map((q,j)=>q?2**(cur.n-1-j):0).filter(Boolean).join(' + ')+' = '+val():'Tout est éteint : 0'};
+ const suiv=()=>{if(!file.length)return c.parFautes();cur=file.shift();c.but(`${tot-file.length}/${tot} · ${cur.lire?'Quel nombre est écrit en binaire ?':'Allume les bons interrupteurs pour obtenir ce nombre'}`);bits=cur.lire?[...cur.v.toString(2).padStart(cur.n,'0')].map(Number):Array(cur.n).fill(0);inp.hidden=!cur.lire;inp.value='';g.textContent=cur.lire?'= ?':cur.v;i.textContent=cur.lire?'Additionne les valeurs des cases allumées.':'';maj();if(cur.lire)inp.focus()};
+ const juge=()=>{const v=cur.lire?+inp.value:val();if(cur.lire&&!inp.value.trim())return;if(v===cur.v){bip.ok();c.points(60);suiv()}else{c.err++;c.dire(cur.lire?`Pas ${v}. Refais l'addition, case par case.`:`Tu as ${v}, il faut ${cur.v}. ${v>cur.v?'C\'est trop : éteins une case.':'Il manque '+(cur.v-v)+'.'}`);c.vie();inp.select()}};
+ c.on(z,'click',e=>{const q=e.target.closest('button');if(q&&!cur.lire){bits[q.dataset.j]^=1;bip.clic();maj()}});c.on($('.btn',b),'click',juge);c.on(inp,'keydown',e=>{if(e.key==='Enter')juge()});
+ c.dire('Astuce : commence toujours par la plus grande case qui rentre dans le nombre.');suiv();
+}
+
+/* 12. terminal */
+function terminal(c){
+ const D=k=>({d:k}),rac=D({serveur:D({'journal.txt':'03:12 connexion inconnue depuis 192.168.1.66\n03:13 fichier virus.exe déposé','virus.exe':'###'}),cours:D({'notes.txt':'Un terminal, c\'est parler au PC avec des mots.'}),'lisezmoi.txt':'Bienvenue. Le virus est dans le dossier serveur.'});
+ let ch=[],e=0,hist=[],hi=0,der={};const ici=(p=ch)=>p.reduce((a,n)=>a?.d?.[n],rac);
+ const E=[['Regarde ce qu\'il y a ici : tape ls','ls = liste. Sous Windows : dir.',()=>der.c==='ls'],['Lis le fichier : cat lisezmoi.txt','cat affiche un fichier. Tape « cat li » puis Tab : le nom se complète tout seul.',()=>der.c==='cat'&&der.a==='lisezmoi.txt'],['Entre dans le dossier : cd serveur','cd = changer de dossier.',()=>ch.join('/')==='serveur'],['Trouve l\'intrus : lis journal.txt','Tu connais la commande pour lire un fichier.',()=>der.c==='cat'&&der.a==='journal.txt'],['Supprime virus.exe avec rm','rm supprime pour de bon, sans corbeille. Relis toujours avant Entrée.',()=>!rac.d.serveur.d['virus.exe']],['Remonte d\'un dossier : cd ..','Les deux points veulent dire « dossier au-dessus ».',()=>!ch.length],['Crée un dossier sauvegarde avec mkdir','mkdir + le nom du dossier.',()=>!!rac.d.sauvegarde?.d],['Teste la connexion : ping 192.168.1.1','ping demande à une machine : « tu es là ? »',()=>der.c==='ping'&&der.a==='192.168.1.1'],['Affiche ton adresse IP : ip a','Sous Windows : ipconfig.',()=>der.c==='ip']];
+ const b=el('<div class="centre"><div class="term"><pre></pre><label><span></span><input id="tI" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Commande"></label></div></div>',c.scene),o=$('pre',b),inp=$('#tI'),pr=$('label span',b),box=$('.term',b);
+ const p=()=>pr.textContent=`~${ch.length?'/'+ch.join('/'):''} $`,dit=t=>{o.textContent+=t+'\n';box.scrollTop=1e6};
+ const ob=()=>{c.but(`${e+1}/${E.length} · ${E[e][0]}`);c.dire(E[e][1])};
+ const AL={dir:'ls',type:'cat',del:'rm',md:'mkdir',ipconfig:'ip'};
+ const X={ls:()=>dit(Object.entries(ici().d).map(([n,f])=>f.d?n+'/':n).join('   ')||'(vide)'),pwd:()=>dit('/home/toi'+(ch.length?'/'+ch.join('/'):'')),clear:()=>o.textContent='',
+  cd:a=>{if(!a||a==='~')ch=[];else if(a==='..')ch.pop();else{a=a.replace(/\/$/,'');if(ici()?.d[a]?.d)ch.push(a);else return'cd : pas de dossier « '+a+' ». Vérifie avec ls.'}},
+  cat:a=>{const f=ici().d[a];if(typeof f!=='string')return f?'cat : « '+a+' » est un dossier.':'cat : fichier introuvable « '+(a||'')+' ». Vérifie avec ls.';dit(f)},
+  rm:a=>{if(typeof ici().d[a]!=='string')return'rm : fichier introuvable « '+(a||'')+' ».';if(a!=='virus.exe')return'Pixel bloque : ce fichier est utile.';delete ici().d[a];dit('Fichier supprimé.')},
+  mkdir:a=>{if(!a)return'mkdir : donne un nom.';if(ici().d[a])return'mkdir : « '+a+' » existe déjà.';ici().d[a]=D({})},
+  ping:a=>{if(!/^(\d{1,3}\.){3}\d{1,3}$/.test(a||''))return'ping : donne une adresse IP, par exemple 192.168.1.1';for(let i=1;i<4;i++)dit(`Réponse de ${a} : temps=${i+1} ms`)},ip:()=>dit('inet 192.168.1.20/24\npasserelle 192.168.1.1'),help:()=>dit('ls  cd  cat  rm  mkdir  ping  ip a  pwd  clear')};X.aide=X.help;
+ c.on(inp,'keydown',v=>{if(v.key==='Enter'){const l=inp.value.trim();inp.value='';dit(pr.textContent+' '+l);if(!l)return;hist.push(l);hi=hist.length;let [q,...a]=l.split(/\s+/);q=q.toLowerCase();q=AL[q]||q;const ar=a.join(' ');
+   if(!Object.hasOwn(X,q)){c.err++;bip.non();dit(`« ${q} » : commande inconnue. Vérifie l'orthographe, ou tape help.`);return}const er=X[q](ar);p();if(er){c.err++;bip.non();dit(er);return}der={c:q,a:ar};bip.clic();while(e<E.length&&E[e][2]()){e++;der={};bip.ok();c.points(50)}if(e>=E.length)return c.parFautes();ob()}
+  else if(v.key==='Tab'){v.preventDefault();const m=inp.value.split(' '),q=m.pop(),r=Object.keys(ici().d).filter(n=>n.startsWith(q));if(q&&r.length===1){inp.value=[...m,r[0]].join(' ');bip.clic()}else if(r.length>1)dit(r.join('   '))}
+  else if(v.key==='ArrowUp'||v.key==='ArrowDown'){v.preventDefault();hi=borne(hi+(v.key==='ArrowUp'?-1:1),0,hist.length);inp.value=hist[hi]||''}});
+ c.on(box,'click',()=>inp.focus());c.reprise=()=>inp.focus();dit('Terminal de secours. Tape une commande puis Entrée.');p();ob();c.later(()=>inp.focus(),50);
+}
+
+/* 13. SQL */
+function sql(c){
+ const col=['id','nom','role','tentatives'],T1=[[1,'Yanis','admin',1],[2,'Karim','etudiant',2],[3,'xX_glitch','inconnu',47],[4,'Bilal','prof',0],[5,'Tom','etudiant',12],[6,'Bot_66','inconnu',31]];
+ const E=[['Affiche toute la table comptes','SELECT * FROM comptes;'],['Affiche seulement les noms','SELECT nom FROM comptes;'],['Affiche les comptes dont le rôle est \'inconnu\'','SELECT * FROM comptes WHERE role = \'inconnu\';'],['Qui a fait plus de 10 tentatives de connexion ?','SELECT * FROM comptes WHERE tentatives > 10;'],['Classe tous les comptes, du plus de tentatives au moins','SELECT * FROM comptes ORDER BY tentatives DESC;']];
+ const run=q=>{const m=/^select\s+(.+?)\s+from\s+(\w+)(?:\s+where\s+(\w+)\s*(>=|<=|<>|!=|=|>|<)\s*('[^']*'|\d+))?(?:\s+order\s+by\s+(\w+)(?:\s+(asc|desc))?)?\s*;?\s*$/i.exec(q.trim().replace(/\s+/g,' '));
+  if(!m){if(!/^select\b/i.test(q.trim()))throw'Une question à la base commence par SELECT.';if(!/\bfrom\b/i.test(q))throw'Il manque FROM, pour dire dans quelle table chercher.';if(/where/i.test(q))throw'Regarde la condition : WHERE colonne = \'texte\' ou WHERE colonne > 10.';throw'La base ne comprend pas. Vérifie l\'ordre : SELECT … FROM … WHERE … ORDER BY …'}
+  if(m[2].toLowerCase()!=='comptes')throw`La table « ${m[2]} » n'existe pas. Ici, c'est comptes.`;const ix=n=>{const i=col.indexOf(n.trim().toLowerCase());if(i<0)throw`La colonne « ${n.trim()} » n'existe pas.`;return i};
+  const cs=m[1].trim()==='*'?[0,1,2,3]:m[1].split(',').map(ix);let l=[...T1];if(m[3]){const i=ix(m[3]),tx=m[5][0]==="'",v=tx?m[5].slice(1,-1):+m[5];if(tx!==(typeof T1[0][i]==='string'))throw tx?'Un nombre s\'écrit sans apostrophes.':'Un texte s\'écrit entre apostrophes : \'inconnu\'.';const f={'=':(a,b)=>a===b,'>':(a,b)=>a>b,'<':(a,b)=>a<b,'>=':(a,b)=>a>=b,'<=':(a,b)=>a<=b,'!=':(a,b)=>a!==b,'<>':(a,b)=>a!==b}[m[4]];l=l.filter(r=>f(r[i],v))}
+  if(m[6]){const i=ix(m[6]),s=/desc/i.test(m[7]||'')?-1:1;l.sort((a,b)=>(a[i]>b[i]?1:a[i]<b[i]?-1:0)*s)}return{cs,l:l.map(r=>cs.map(i=>r[i]))}};
+ const tab=r=>`<table><tr>${r.cs.map(i=>`<th>${col[i]}</th>`).join('')}</tr>${r.l.map(q=>`<tr>${q.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+ const b=el(`<div class="centre"><div class="duo"><div><p>Table <b>comptes</b></p><div class="def">${tab(run('select * from comptes'))}</div></div><div><textarea id="qI" spellcheck="false" style="min-height:110px" aria-label="Requête SQL"></textarea><div class="rang" style="margin-top:12px"><button class="btn">Exécuter (Ctrl+Entrée)</button><button class="btn b2">Un indice</button></div><p style="margin-top:14px">Résultat</p><div class="def" id="qR">Rien pour l'instant.</div></div></div></div>`,c.scene);
+ const inp=$('#qI'),[ex,ind]=$$('.btn',b);let e=0,att=false;const ob=()=>{att=false;c.but(`${e+1}/${E.length} · ${E[e][0]}`);c.dire(['SELECT choisit les colonnes, FROM choisit la table. L\'étoile veut dire « tout ».','Remplace l\'étoile par le nom de la colonne.','WHERE filtre les lignes. Un texte va entre apostrophes.','Avec un nombre, pas d\'apostrophes : tentatives > …','ORDER BY classe. DESC = du plus grand au plus petit.'][e]);inp.focus()};
+ const go=()=>{if(att)return;try{const r=run(inp.value);$('#qR').innerHTML=r.l.length?tab(r):'Aucune ligne.';if(JSON.stringify(r)===JSON.stringify(run(E[e][1]))){bip.ok();c.points(80);att=true;c.dire('Requête réussie !');if(++e>=E.length)return c.later(()=>c.parFautes(),900);c.later(()=>{inp.value='';ob()},1300)}else{bip.clic();c.dire('La requête marche, mais ce n\'est pas la bonne réponse. Relis l\'objectif.')}}catch(m){if(typeof m!=='string')throw m;c.err++;bip.non();c.dire(m)}};
+ c.on(ex,'click',go);c.on(inp,'keydown',v=>{if(v.key==='Enter'&&v.ctrlKey){v.preventDefault();go()}});c.on(ind,'click',()=>{if(!att){c.err++;c.dire('Réponse à recopier : '+E[e][1]);inp.focus()}});ob();
+}
+
+/* 14. code */
+function code(c){
+ const N=[{g:['R..D'],a:'Fais avancer Pixel de 3 cases',i:'avancer(3)',d:'avancer(3) appelle une fonction. Le nombre entre parenthèses est un paramètre.'},{g:['R..','##.','##D'],a:'Avance, tourne à droite, avance',i:'avancer(2)\ndroite()\navancer(2)',d:'Une instruction par ligne, lue de haut en bas. droite() tourne sur place.'},{g:['R....','####.','D....'],a:'Contourne le mur',i:'avancer(4)\ndroite()\navancer(2)\ndroite()\navancer(4)',d:'Mets-toi à la place de Pixel : sa droite change quand il tourne.'},{g:['R.##','#..#','##..','###D'],a:'Descends l\'escalier avec une boucle for',i:'for i in range(3):\n    avancer(1)\n    droite()\n    avancer(1)\n    gauche()',b:1,d:'Le même motif revient 3 fois : for i in range(3): puis les lignes décalées avec Tab.'}];
+ const b=el('<div class="centre"><div class="duo"><div class="grille"></div><div><textarea id="kI" spellcheck="false" aria-label="Ton programme"></textarea><div class="rang" style="margin-top:12px"><button class="btn">Lancer (Ctrl+Entrée)</button><button class="btn b2">Un indice</button></div></div></div></div>',c.scene),z=$('.grille',b),inp=$('#kI'),[go,ind]=$$('.btn',b);let e=0,p,occ=false;
+ const lit=src=>{const L=src.split('\n').map((t,i)=>({t:t.replace(/#.*/,'').replace(/\t/g,'    ').trimEnd(),n:i+1})).filter(l=>l.t.trim());let i=0;const A=[];if(!L.length)throw'Écris au moins une instruction.';
+  const bloc=(ind,out)=>{while(i<L.length){const l=L[i],s=l.t.length-l.t.trimStart().length,t=l.t.trim();if(s<ind)return;if(s>ind)throw`Ligne ${l.n} : ligne décalée sans raison.`;let m;
+   if(m=/^for\s+\w+\s+in\s+range\(\s*(\d+)\s*\)\s*:$/.exec(t)){i++;const s2=i<L.length?L[i].t.length-L[i].t.trimStart().length:0;if(s2<=ind)throw`Ligne ${l.n} : décale avec Tab les lignes à répéter.`;const k=[];bloc(s2,k);for(let q=0;q<Math.min(50,+m[1]);q++){out.push(...k);if(out.length>300)throw'Programme trop long.'}continue}
+   if(m=/^(avancer|droite|gauche)\(\s*(\d*)\s*\)$/.exec(t)){if(m[1]==='avancer')for(let q=0;q<Math.min(20,m[2]===''?1:+m[2]);q++)out.push('a');else out.push(m[1][0]);i++;continue}
+   if(/^for\b/.test(t))throw`Ligne ${l.n} : la forme est « for i in range(3): », avec les deux-points à la fin.`;if(/^(avancer|droite|gauche)\b/.test(t))throw`Ligne ${l.n} : il faut des parenthèses, par exemple avancer(2) ou droite().`;throw`Ligne ${l.n} : « ${t} » est inconnu. Utilise avancer(n), droite(), gauche() ou for.`}};
+  bloc(0,A);if(i<L.length)throw`Ligne ${L[i].n} : problème de décalage.`;return A};
+ const dess=()=>{const g=N[e].g;z.style.gridTemplateColumns=`repeat(${g[0].length},minmax(0,1fr))`;z.style.maxWidth=g[0].length*88+'px';z.innerHTML=g.map((r,y)=>[...r].map((q,xx)=>`<i class="${q==='#'?'mur':q==='D'?'fin':''}">${p.x===xx&&p.y===y?`<svg viewBox="0 0 100 100" style="transform:rotate(${p.d*90}deg)"><rect x="12" y="16" width="60" height="68" rx="16" fill="#f6eeda"/><rect x="46" y="28" width="20" height="44" rx="6" fill="#102c35"/><path d="M78 32l18 18-18 18z" fill="#ff6f52"/></svg>`:''}</i>`).join('')).join('')};
+ const niv=()=>{occ=false;p={x:0,y:0,d:0};inp.value='';dess();c.but(`${e+1}/${N.length} · ${N[e].a}`);c.dire(N[e].d);inp.focus()};
+ const rate=m=>{c.err++;bip.non();c.dire(m);c.later(()=>{p={x:0,y:0,d:0};dess();occ=false},900)};
+ const lance=()=>{if(occ)return;let A;try{A=lit(inp.value)}catch(m){if(typeof m!=='string')throw m;c.err++;bip.non();return c.dire(m)}if(N[e].b&&!/\bfor\b/.test(inp.value)){bip.non();return c.dire('Ça pourrait marcher, mais ici essaie avec une boucle for.')}occ=true;p={x:0,y:0,d:0};dess();
+  const pas=()=>{const g=N[e].g;if(!A.length){if(g[p.y][p.x]==='D'){bip.ok();c.points(100);if(++e>=N.length)return c.parFautes();return c.later(niv,800)}return rate('Programme terminé, mais Pixel n\'est pas sur la case jaune.')}const a=A.shift();if(a==='d')p.d=(p.d+1)%4;else if(a==='g')p.d=(p.d+3)%4;else{const nx=p.x+[1,0,-1,0][p.d],ny=p.y+[0,1,0,-1][p.d];if(!g[ny]?.[nx]||g[ny][nx]==='#')return rate('Boum ! Pixel a touché un mur. Compte les cases.');p.x=nx;p.y=ny}bip.clic();dess();c.later(pas,260)};c.later(pas,260)};
+ c.on(go,'click',lance);c.on(ind,'click',()=>{if(!occ){c.err++;inp.value=N[e].i;c.dire('Lis bien ce programme avant de le lancer.')}});
+ c.on(inp,'keydown',v=>{if(v.key==='Tab'){v.preventDefault();inp.setRangeText('    ',inp.selectionStart,inp.selectionEnd,'end')}else if(v.key==='Enter'){v.preventDefault();if(v.ctrlKey)return lance();const av=inp.value.slice(0,inp.selectionStart).split('\n').pop(),s=/^\s*/.exec(av)[0]+(/:\s*$/.test(av)?'    ':'');inp.setRangeText('\n'+s,inp.selectionStart,inp.selectionEnd,'end')}});niv();
+}
+
+/* 15. boss */
+function boss(c){
+ const Q=[['Quelle mémoire se vide quand on éteint le PC ?',['Le SSD','La RAM','La clé USB'],1],['Qui donne une adresse IP automatiquement ?',['Le DHCP','Le DNS','Le HTTP'],0],['Que vaut 1010 en binaire ?',['8','10','12'],1],['Quel fichier est le plus suspect ?',['cours.pdf','photo.png','facture.pdf.exe'],2],['Quelle commande change de dossier ?',['cd','ls','ping'],0],['Quel mot filtre les lignes en SQL ?',['FROM','SELECT','WHERE'],2],['192.168.1.20 est une adresse…',['publique','privée','invalide'],1],['Qui traduit un nom de site en adresse IP ?',['Le DNS','Le switch','Le GPU'],0]];
+ const W=['serveur','réseau','sauvegarde','mot de passe','Python','ping 8.8.8.8','cybersécurité','a[0]','moi@mail.fr'];
+ const mk=()=>{const q=melange(Q),w=melange(W),r=melange(L_RACC);return[...[0,1,2].map(i=>({k:'mot',v:w[i]})),...[0,1,2].map(i=>({k:'racc',v:r[i]})),...[0,1,2,3].map(i=>({k:'q',v:q[i]})),...[0,1,2].map(()=>({k:'cible'})),...melange([{k:'mot',v:w[3]},{k:'racc',v:r[3]},{k:'q',v:q[4]},{k:'cible'},{k:'mot',v:w[4]}])]};
+ const F=mk(),tot=F.length;const b=el(`<div class="centre boss"><div class="jauge" aria-label="Vie de Glitch"><i style="width:100%"></i></div>${svgG}<div id="bZ" style="min-height:220px;position:relative;display:grid;align-content:start;gap:14px"></div><div class="jauge"><i id="bT" style="background:#ffd057;width:100%"></i></div></div>`,c.scene),z=$('#bZ'),hp=$('.jauge i',b),jt=$('#bT'),mo=$('svg',b);let cur,t,tm,i,att=true,x0=0;
+ const MSG={mot:'Tape ce mot pour frapper !',racc:'Réponds avec le bon raccourci !',q:'Choisis avec 1, 2, 3 ou un clic !',cible:'Clique vite sur le point faible !'};
+ const ok=()=>{att=true;bip.boum();c.points(60+t*5);mo.classList.remove('touche');void mo.getBoundingClientRect();mo.classList.add('touche');hp.style.width=F.length/tot*100+'%';c.later(suiv,500)};
+ const non=m=>{c.err++;c.dire(m);c.vie()};
+ const mot=()=>z.innerHTML=`<p class="gros"><span style="opacity:.35">${esc(cur.v.slice(0,i))}</span>${esc(cur.v.slice(i))}</p>`;
+ const suiv=()=>{if(!F.length)return c.gagner(c.vies>=4?3:c.vies>=2?2:1,[['Vies restantes',c.vies]]);cur=F.shift();i=0;att=false;c.but(MSG[cur.k]);tm=t={mot:14,racc:8,q:14,cible:5}[cur.k]/c.lent;
+  if(cur.k==='mot')mot();if(cur.k==='racc')z.innerHTML=`<p class="gros">${cur.v.sit}</p>`;if(cur.k==='q'){z.innerHTML=`<p class="info">${cur.v[0]}</p><div class="bacs">${cur.v[1].map((q,j)=>`<button data-r="${j}"><b>${j+1}. ${esc(q)}</b></button>`).join('')}</div>`}if(cur.k==='cible'){z.innerHTML='<button class="obj rond" id="bC" style="width:82px;height:82px">Ici !</button>';x0=alea(0,6)}};
+ const rep=j=>{if(att||cur.k!=='q')return;if(j===cur.v[2])ok();else non('Non : la bonne réponse est « '+cur.v[1][cur.v[2]]+' ». Choisis-la.')};
+ c.on(z,'pointerdown',e=>{if(e.target.id==='bC'&&!att){e.target.remove();ok()}});c.on(z,'click',e=>{const q=e.target.closest('[data-r]');if(q)rep(+q.dataset.r)});
+ c.on(window,'keydown',e=>{if(e.key.length===1||e.key==='Tab')e.preventDefault();if(att||e.repeat)return;
+  if(cur.k==='q'){const q=/^(?:Digit|Numpad)([123])$/.exec(e.code);if(q)rep(q[1]-1)}
+  if(cur.k==='racc'&&!['Control','Shift','Alt','Meta','AltGraph','CapsLock'].includes(e.key)){if(cur.v.test(e))ok();else non('C\'est '+cur.v.nom+'.')}
+  if(cur.k==='mot'&&e.key.length===1&&(!(e.ctrlKey||e.metaKey)||e.getModifierState('AltGraph')||e.altKey)){if(e.key===cur.v[i]){i++;bip.tir();mot();if(i>=cur.v.length)ok()}else{c.err++;bip.non()}}});
+ c.loop(dt=>{if(att)return;t-=dt;jt.style.width=borne(t/tm*100,0,100)+'%';const q=$('#bC');if(q){x0+=dt*1.5*c.lent;const w=z.clientWidth-82;q.style.left=(w/2+Math.sin(x0*1.3)*w/2)+'px';q.style.top=(65+Math.sin(x0*2.1)*60)+'px'}
+  if(t<=0){non(cur.k==='racc'?'C\'était '+cur.v.nom+'.':cur.k==='q'?'C\'était « '+cur.v[1][cur.v[2]]+' ».':'Trop tard !');if(!c.fini){F.push(cur);att=true;c.later(suiv,1100)}}});suiv();
+}
+
+/* ========== CONTENU ========== */
+const P={repos:['f','j','d','k','s','l','q','m','fj','dk','sl','qm','df','jk','sd','kl','qs','lm','fd','kj','mq','jf'],
+haut:['e','r','u','i','a','p','t','o','z','y','le','tu','jeu','date','port','test','site','page','mode','poste','disque','souris','livre','email','salle','stage','projet','pilote','logiq','type'].filter(w=>w!=='logiq'),
+bas:['c','v','b','n','w','x','code','virus','web','wifi','cable','bouton','vitesse','clavier','script','exemple','connexion','fichier','bonus','navigateur','avance','cinq','box','index','niveau'],
+acc:['é','è','à','ç','1','5','9','A','P','clé','accès','déjà','réseau','données','système','reçu','mémoire','vidéo','sécurité','français','modèle','Windows','Linux','Python','Paris','USB','PC','2026','8080','192'],
+symb:['@','#','{','}','[',']','<','>','|','\\','=','*','moi@mail.fr','a[0]','{ok}','#1','C:\\','x=1;','a<b','a||b','&&','50%','$prix','*.txt','//ok','(a+b)','"oui"'],
+mots:['serveur','routeur','adresse','protocole','algorithme','variable','fonction','boucle','tableau','processeur','sauvegarde','pare-feu','utilisateur','administrateur','développeur','mot de passe','base de données','cybersécurité','carte réseau','mise à jour','navigateur','imprimante','logiciel','commutateur','dépannage','maintenance','projet','entreprise'],
+cmd:['ipconfig','ping 8.8.8.8','cd Documents','ls -l','mkdir projet','print("ok")','git status','git commit','SELECT nom','FROM notes;','npm start','if (a == b) {','for i in range(5):','<h1>Salut</h1>','int age = 19;','sudo apt update','http://localhost','return x + 1;','a[0] = "Yanis"','WHERE id = 7;']};
+const it=(b,l)=>l.map(q=>Array.isArray(q)?{t:q[0],pq:q[1],b}:{t:q,b});
+const ZONES=[
+{n:'Démarrage',d:'Reprends le contrôle de tes mains. Finis ces deux missions pour ouvrir tout le reste.',m:[
+ {id:'gestes',cap:'Clic',nom:'Premiers clics',vies:0,intro:'Glitch a bloqué le bureau. On le réveille avec les 6 gestes de base.',regles:['Souris ou pavé tactile : les deux marchent.','Aucune limite de temps. Lis le conseil en bas de l\'écran.'],memo:['Clic : choisir. Double-clic : ouvrir. Clic droit : voir les options.','Pavé tactile : deux doigts pour le clic droit, deux doigts qui glissent pour défiler.','Trois doigts vers le haut sur le pavé : voir toutes tes fenêtres (Windows).'],jouer:gestes},
+ {id:'touches',cap:'Échap',nom:'Les touches essentielles',echap:1,intro:'Onze touches font presque tout. Tu les découvres, puis Glitch te teste.',regles:['D\'abord, appuie sur la touche allumée.','Ensuite, réponds à Glitch avant la fin de la jauge.','Dans cette mission, la pause se fait avec le bouton en haut à droite.'],memo:['Retour arrière efface à gauche, Suppr efface à droite.','Mot de passe refusé ? Vérifie Verr. Maj.','Échap annule ou ferme presque tout.'],jouer:combo(L_TOUCHES)}]},
+{n:'Clavier',d:'Taper sans regarder, un groupe de touches à la fois. Dix minutes par jour valent mieux qu\'une heure le dimanche.',m:[
+ {id:'repos',cap:'Q S D F',nom:'La base',intro:'Tes doigts ont une maison : QSDF à gauche, JKLM à droite.',regles:['Index sur F et J, là où tu sens une bosse.','Regarde l\'écran, pas tes mains. Le doigt à utiliser est écrit en bas.','Va lentement : la précision d\'abord, la vitesse viendra.'],memo:['Main gauche : Q S D F. Main droite : J K L M. Pouces sur Espace.','Après chaque lettre, le doigt rentre à la maison.'],jouer:frappe(P.repos,{ordre:1,v:24,max:2,n:26})},
+ {id:'haut',cap:'A Z E R',nom:'Rangée du haut',intro:'Les voyelles sont en haut. Tu vas enfin taper de vrais mots.',regles:['Le doigt monte tout droit, puis redescend.','Commence par le virus le plus bas.'],memo:['A et Q : auriculaire. Z et S : annulaire. E et D : majeur. R et F : index.'],jouer:frappe(P.haut,{ordre:1,v:24,n:28})},
+ {id:'bas',cap:'W X C V',nom:'Rangée du bas',intro:'La dernière rangée. Après, tu as tout l\'alphabet.',regles:['Le doigt descend, le poignet ne bouge pas.','La lettre N se tape avec l\'index droit.'],memo:['Tu connais tout l\'alphabet AZERTY.'],jouer:frappe(P.bas,{ordre:1,v:24,n:25})},
+ {id:'accents',cap:'É 1 Maj',nom:'Accents et chiffres',intro:'Sur un clavier français, la rangée du haut donne les accents. Avec Maj, elle donne les chiffres.',regles:['é = touche 2, è = touche 7, ç = touche 9, à = touche 0.','Chiffre ou majuscule : garde Maj enfoncée avec l\'autre main.','Évite Verr. Maj pour une seule majuscule.'],memo:['Chiffres du haut : Maj + la touche. Avec un pavé numérique, active Verr. Num.','Le point « . » se fait avec Maj + ;'],jouer:frappe(P.acc,{ordre:1,v:20,n:30,ecart:4.2})},
+ {id:'symboles',cap:'@ # { }',nom:'Symboles du code',intro:'Les programmeurs les utilisent tout le temps. Le secret s\'appelle AltGr, à droite d\'Espace.',regles:['Garde AltGr enfoncée avec le pouce droit, puis tape la touche.','@ = AltGr + à. # = AltGr + 3. { = AltGr + 4. [ = AltGr + 5.'],memo:['AltGr donne le 3e symbole dessiné sur la touche.','@ : AltGr+à. { } : AltGr+4 et AltGr+=. [ ] : AltGr+5 et AltGr+). \\ : AltGr+8. | : AltGr+6.'],jouer:frappe(P.symb,{ordre:1,v:17,n:27,ecart:4.8})},
+ {id:'mots',cap:'Mots',nom:'Vocabulaire SIO',intro:'Les mots que tu entendras en cours. Tes doigts vont les apprendre avant toi.',regles:['Glitch accélère. Garde un rythme régulier.','Une erreur ? Continue, ne panique pas.'],memo:['Protocole : langue commune entre machines. Algorithme : suite d\'étapes pour résoudre un problème.','Objectif pour les études : environ 40 mots par minute, sans regarder.'],jouer:frappe(P.mots,{v:21,n:24,ecart:4.6})},
+ {id:'commandes',cap:'git_',nom:'Lignes de code',intro:'De vraies lignes de code et de commandes. Même un pro ralentit ici.',regles:['Respecte les majuscules, les espaces et les symboles.','Prends ton temps sur les symboles.'],memo:['Un seul caractère faux et le code ne marche plus : la précision est ta meilleure qualité.'],jouer:frappe(P.cmd,{v:14,n:20,ecart:7})}]},
+{n:'Le PC',d:'Se débrouiller sous Windows, pour les cours comme pour la maison.',m:[
+ {id:'raccourcis',cap:'Ctrl C',nom:'Raccourcis',intro:'Neuf combinaisons qui font gagner des heures.',regles:['Garde Ctrl enfoncée, tape la lettre, relâche tout.','Deuxième partie : Glitch décrit la situation, tu réponds avec le raccourci.'],memo:['Ctrl+C copier, Ctrl+X couper, Ctrl+V coller, Ctrl+Z annuler.','Ctrl+S enregistrer, Ctrl+A tout sélectionner, Ctrl+F chercher.'],jouer:combo(L_RACC)},
+ {id:'copier',cap:'Ctrl V',nom:'Clés de sécurité',natif:1,vies:0,intro:'Cette fois, on copie et on colle pour de vrai.',regles:['Sélectionner : double-clic sur un mot, ou glisser en gardant appuyé.','Pas de limite de temps.'],memo:['Sélectionner, copier, cliquer à destination, coller.','Win+V montre tout ce que tu as copié récemment (à activer la première fois).'],jouer:copier},
+ {id:'systeme',cap:'Win',nom:'Touche Windows',intro:'Ces raccourcis marchent partout dans Windows. Le jeu ne peut pas les capter, alors on s\'entraîne à les reconnaître.',regles:['Lis la situation, choisis le raccourci.','Après la mission, essaie-les pour de vrai.'],memo:['Alt+Tab : changer de fenêtre. Win+E : fichiers. Win+L : verrouiller. Win+D : bureau.','Ctrl+Maj+Échap : gestionnaire des tâches. Win+Maj+S : capture d\'écran.'],quiz:1,jouer:tri([['Alt + Tab','Changer de fenêtre'],['Win + L','Verrouiller le PC'],['Win + E','Ouvrir les fichiers'],['Ctrl + Maj + Échap','Gestionnaire des tâches'],['Win + Maj + S','Capture d\'écran']],[...it(0,['Tu passes du jeu à ton cours, puis tu reviens au jeu.','Tu as deux fenêtres ouvertes et tu veux voir l\'autre.']),...it(1,['Tu quittes ton poste 5 minutes en salle de TP.','Personne ne doit toucher à ta session pendant la pause.']),...it(2,['Tu cherches un fichier dans tes dossiers.','Tu branches une clé USB et tu veux voir ce qu\'elle contient.']),...it(3,['Un jeu est bloqué et ne répond plus.','Tu veux savoir quel programme ralentit le PC.']),...it(4,['Tu veux envoyer au prof une image du message d\'erreur.','Tu veux garder une partie de l\'écran en image.'])],{q:'Quel raccourci utilises-tu ?',titre:'Situations'})},
+ {id:'explorateur',cap:'Win E',nom:'Dossiers et fichiers',vies:0,intro:'Un faux explorateur Windows pour t\'entraîner sans rien casser.',regles:['Ouvrir, créer, déplacer, renommer, supprimer.','Suis l\'objectif en haut et le conseil en bas.'],memo:['F2 renommer, Suppr supprimer, clic droit pour créer un dossier.','Un dossier par matière, et des noms clairs : 2026-12_TP_reseau.docx.','Garde toujours une copie de tes cours ailleurs : cloud ou clé USB.'],jouer:explorateur},
+ {id:'fichiers',cap:'.exe',nom:'Le tri des fichiers',intro:'La fin du nom, l\'extension, dit ce qu\'est un fichier. Glitch se cache dans les faux.',regles:['Range chaque fichier dans la bonne case.','Regarde toujours la toute dernière partie du nom.'],memo:['.docx .pdf .xlsx : documents. .jpg .png : images. .py .html .sql : code.','.exe lance un programme. « facture.pdf.exe » est un piège : la vraie extension est la dernière.','Affiche les extensions : Explorateur, Afficher, Extensions de noms de fichiers.'],quiz:1,jouer:tri([['Documents','Textes, tableaux, PDF'],['Images','Photos et dessins'],['Son et vidéo','À écouter ou regarder'],['Code','Programmes à écrire'],['Quarantaine','Suspect, on n\'ouvre pas']],[...it(0,['rapport_stage.docx','cours_reseau.pdf','notes.txt','budget.xlsx']),...it(1,['photo_clavier.jpg','logo.png','schema.gif']),...it(2,['cours_audio.mp3','tuto.mp4','micro.wav']),...it(3,['robot.py','site.html','requete.sql','page.php']),...it(4,[['facture.pdf.exe','C\'est un programme déguisé en PDF.'],['photo_montagne.jpg.exe','La vraie extension est .exe.'],['argent_gratuit.scr','.scr est aussi un programme : on n\'ouvre pas.']])],{n:14,titre:'Fichiers à ranger'})},
+ {id:'composants',cap:'CPU',nom:'Dans le ventre du PC',intro:'Six pièces à connaître, pour ton BTS et pour choisir un PC de jeu.',regles:['Lis le rôle ou la panne, choisis la pièce.','Une explication s\'affiche quand tu te trompes.'],memo:['CPU : calcule. RAM : mémoire de travail. SSD : stockage. GPU : images.','Carte mère : relie tout. Alimentation : fournit le courant.','Pour jouer, regarde d\'abord le GPU, puis le CPU, puis 16 Go de RAM.'],quiz:1,jouer:tri([['Processeur (CPU)','Le cerveau : il calcule'],['Mémoire vive (RAM)','Le bureau de travail, vidé à l\'arrêt'],['Disque SSD','L\'armoire : garde tout'],['Carte graphique (GPU)','Dessine les images'],['Carte mère','Relie toutes les pièces'],['Alimentation','Donne le courant']],[...it(0,['Il exécute les instructions des programmes.',['Sa vitesse se mesure en GHz et il a plusieurs cœurs.','Plus de cœurs = plus de tâches en parallèle.']]),...it(1,['Elle se vide quand on éteint le PC.',['30 onglets ouverts et tout rame. Que vérifier d\'abord ?','Chaque onglet occupe de la mémoire vive.']]),...it(2,['Il garde Windows, tes jeux et tes cours, même éteint.',['« Espace insuffisant » pour installer un jeu.','L\'espace d\'installation est sur le SSD.']]),...it(3,['Elle calcule les images des jeux en 3D.',['Ton jeu est saccadé quand les graphismes sont en « Ultra ».','Baisser les graphismes soulage le GPU.']]),...it(4,['On branche toutes les autres pièces dessus.']),...it(5,['Elle transforme le courant de la prise pour le PC.',['Le PC fixe ne s\'allume plus du tout, aucun ventilateur.','Aucun signe de vie : on teste la prise, puis l\'alimentation.']])],{titre:'Diagnostics'})}]},
+{n:'Gaming',d:'Les réflexes qui servent dans tous les jeux. Une souris aide beaucoup, surtout pour viser.',m:[
+ {id:'visee',cap:'Viser',nom:'Champ de tir',intro:'La base de tous les jeux de tir : voir, viser, cliquer.',regles:['Clique sur les virus avant que leur cercle ne se vide.','Phase 3 : épargne les robots bleus.','Tire quand tu es sûr : rater coûte de la précision.'],memo:['Baisse la sensibilité si tu dépasses tes cibles, et désactive « Améliorer la précision du pointeur » dans Windows.','Garde le viseur là où l\'ennemi va apparaître : la moitié du travail est faite.'],jouer:visee},
+ {id:'arene',cap:'Z Q S D',nom:'Arène de tir',intro:'Une main bouge, l\'autre vise. La base des jeux de tir.',regles:['<kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> pour bouger, souris pour viser, clic gauche pour tirer.','<kbd>R</kbd> recharger, <kbd>Espace</kbd> esquiver.','Avec le pavé tactile, c\'est difficile : prends la souris si tu peux.'],memo:['Bouge toujours, même quand tu tires.','Recharge à l\'abri, jamais face à un ennemi.','FPS : images par seconde. Ping : temps de réponse du réseau, à garder bas.'],jouer:arene},
+ {id:'survie',cap:'E 1 2 3',nom:'Deux nuits',intro:'Récolte, fabrique, survis. Les bases des jeux de survie et d\'aventure.',regles:['<kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> bouger, clic gauche récolter ou frapper.','<kbd>E</kbd> inventaire, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> changer d\'objet.','Objet 3 : clic droit pour poser un bloc.'],memo:['Le jour on prépare, la nuit on se défend.','Apprends les touches 1 à 4 par cœur : changer d\'objet sans regarder sauve la partie.'],jouer:survie},
+ {id:'moba',cap:'A Z E R',nom:'La grande tour',intro:'Comme dans les jeux d\'arène : la main droite place, la main gauche lance les actions.',regles:['Clic droit : se déplacer, ou attaquer un ennemi.','<kbd>A</kbd> tir, <kbd>Z</kbd> bouclier, <kbd>E</kbd> ruée, <kbd>R</kbd> ultime. Ils partent vers ta souris.','Esquive les grosses boules de la tour.'],memo:['Beaucoup de petits clics droits : on corrige sans cesse sa position.','Une action a un temps de recharge : garde l\'esquive pour le bon moment.'],jouer:moba}]},
+{n:'BTS SIO',d:'Le minimum pour arriver en cours sans être perdu : réseau, commandes, bases de données, code et sécurité.',m:[
+ {id:'filieres',cap:'SIO',nom:'SISR ou SLAM ?',intro:'Le BTS SIO (Services informatiques aux organisations) a deux options. Découvre-les.',regles:['Lis la tâche, choisis l\'option.','Pas de mauvaise option : c\'est une question de goût.'],memo:['SISR : Solutions d\'infrastructure, systèmes et réseaux. On installe, on relie, on protège.','SLAM : Solutions logicielles et applications métiers. On programme.','La cybersécurité concerne les deux options.'],quiz:1,jouer:tri([['SISR','Réseaux, serveurs, matériel'],['SLAM','Applications, code, données']],[...it(0,['Installer un serveur dans une entreprise.','Configurer le Wi-Fi d\'un lycée.','Régler un pare-feu.','Trouver pourquoi un poste n\'a plus de réseau.','Créer les comptes des employés sur le serveur.']),...it(1,['Programmer une application mobile.','Créer un site web avec PHP.','Concevoir la base de données d\'un magasin.','Corriger un bug dans un logiciel.','Écrire des tests pour un programme.'])],{titre:'Qui fait quoi ?'})},
+ {id:'binaire',cap:'0 1',nom:'Interrupteurs',intro:'Un ordinateur ne connaît que 0 et 1. Apprends à compter comme lui.',regles:['Chaque interrupteur vaut deux fois celui à sa droite.','Allume ceux dont la somme donne le nombre demandé.'],memo:['8 bits = 1 octet, de 0 à 255. Valeurs : 128 64 32 16 8 4 2 1.','Une adresse IPv4, c\'est 4 octets.'],jouer:binaire},
+ {id:'appareils',cap:'Wi-Fi',nom:'Les gardiens du réseau',intro:'Qui fait quoi quand tu ouvres une page web ?',regles:['Choisis l\'appareil ou le service responsable.'],memo:['Switch : relie les machines du même réseau. Routeur : relie les réseaux entre eux.','DHCP : distribue les adresses IP. DNS : traduit les noms en adresses IP.','Pare-feu : filtre ce qui entre et ce qui sort.'],quiz:1,jouer:tri([['Switch','Relie les machines du même réseau'],['Routeur','Relie des réseaux différents'],['DHCP','Distribue les adresses IP'],['DNS','Traduit les noms de sites'],['Pare-feu','Filtre les connexions']],[...it(0,['On y branche les 20 PC de la salle de TP.','Il relie les machines d\'un même réseau local.']),...it(1,['Il relie le réseau de la maison à Internet.','Il choisit le chemin des paquets entre deux réseaux.']),...it(2,['Ton PC se connecte et reçoit tout seul une adresse IP.','Sans lui, il faudrait saisir chaque adresse IP à la main.']),...it(3,['Il change www.exemple.fr en adresse IP.',['« Site introuvable » par le nom, mais le ping de l\'adresse IP marche.','Le réseau marche, seule la traduction du nom est en panne.']]),...it(4,['Il bloque une connexion inconnue venue d\'Internet.','Il applique des règles : autoriser ou refuser.'])],{titre:'Incidents'})},
+ {id:'ip',cap:'192.',nom:'Douane des IP',intro:'Chaque machine a une adresse. À toi de contrôler les papiers.',regles:['Une adresse IPv4 : 4 nombres, chacun de 0 à 255.','Privées : 10.x.x.x, de 172.16 à 172.31, et 192.168.x.x.','Toutes les autres adresses valides ici sont publiques.'],memo:['Privée : à l\'intérieur de la maison ou de l\'entreprise. Publique : visible sur Internet.','Privées : 10.x.x.x, 172.16 à 172.31, 192.168.x.x.'],quiz:1,jouer:tri([['Privée','Réseau interne'],['Publique','Sur Internet'],['Invalide','N\'existe pas']],[...it(0,['192.168.1.10','10.0.0.5','172.16.4.2','192.168.0.254','10.20.30.40']),...it(1,['8.8.8.8','1.1.1.1',['172.40.1.1','La plage privée s\'arrête à 172.31.']]),...it(2,[['256.1.1.1','256 dépasse 255.'],['192.168.1','Il manque un nombre : il en faut 4.'],['10.0.300.1','300 dépasse 255.'],['192.168.1.1.5','Un nombre de trop.']])],{titre:'Contrôle des adresses'})},
+ {id:'terminal',cap:'$ ls',nom:'Le terminal',vies:0,intro:'Un vrai outil de pro : piloter une machine avec des commandes.',regles:['Tape la commande, puis Entrée.','Tab complète les noms, flèche haut rappelle la dernière commande.','Les commandes Linux et leurs équivalents Windows (dir, type, del) sont acceptés.'],memo:['ls / dir : lister. cd : se déplacer. cat / type : lire. mkdir : créer un dossier.','ping : tester une connexion. ip a / ipconfig : voir son adresse IP.'],jouer:terminal},
+ {id:'mails',cap:'Mail',nom:'Chasse au phishing',intro:'Le phishing (hameçonnage) vole des comptes avec de faux messages. Repère-les.',regles:['Regarde l\'adresse de l\'expéditeur, l\'urgence et ce qu\'on te demande.','Chaque réponse est expliquée.'],memo:['Signes d\'arnaque : urgence, adresse bizarre, cadeau, demande de mot de passe.','Dans le doute, n\'utilise pas le lien : va sur le site par toi-même.','Un mot de passe long et différent par site, et la double authentification partout.'],quiz:1,jouer:tri([['Message normal','Rien d\'anormal'],['Arnaque','On ne clique pas']],[
+  {de:'secretariat@lycee-exemple.fr',objet:'Emploi du temps de janvier',t:'Bonjour, le nouvel emploi du temps est affiché dans votre espace élève. Bonne rentrée.',b:0,pq:'Adresse cohérente, aucune urgence, rien n\'est demandé.'},
+  {de:'support@banque-securite-verif.xyz',objet:'URGENT : compte bloqué',t:'Votre compte sera fermé dans 2 heures. Cliquez ici et entrez votre code secret.',b:1,pq:'Urgence, adresse étrange et demande de code : trois signes d\'arnaque.'},
+  {de:'cadeau@gagnant-telephone.top',objet:'Vous avez gagné !',t:'Félicitations, vous gagnez un téléphone. Payez seulement 2 euros de livraison.',b:1,pq:'On ne gagne pas à un concours où l\'on n\'a pas joué.'},
+  {de:'prof.martin@lycee-exemple.fr',objet:'TP réseau de jeudi',t:'Pensez à apporter votre câble et à relire le cours sur les adresses IP.',b:0,pq:'Contexte connu et aucune demande sensible.'},
+  {de:'admin@lycee-exernple.fr',objet:'Vérification du mot de passe',t:'Merci de répondre avec votre mot de passe pour garder votre accès.',b:1,pq:'Regarde bien : « exernple » avec r et n. Et on ne donne jamais son mot de passe.'},
+  {de:'colis@livraison-suivi.click',objet:'Colis en attente',t:'Votre colis est retenu. Réglez 1,99 euro avec votre carte avant ce soir.',b:1,pq:'Arnaque au faux colis, très courante aussi par SMS.'},
+  {de:'bibliotheque@lycee-exemple.fr',objet:'Livre à rendre',t:'Le livre « Débuter en Python » est à rendre à l\'accueil avant vendredi.',b:0,pq:'Message précis, sans lien ni paiement.'},
+  {de:'ami_de_jeu@messagerie.net',objet:'skin gratuit !!',t:'Connecte-toi avec ton compte de jeu sur ce site pour recevoir un skin rare.',b:1,pq:'C\'est ainsi que les comptes de jeu sont volés, parfois depuis le compte piraté d\'un ami.'}],{mail:1,titre:'Boîte de réception'})},
+ {id:'sql',cap:'SQL',nom:'Interroger la base',vies:0,intro:'Les données d\'une entreprise vivent dans des tables. SQL permet de leur poser des questions.',regles:['Écris la requête, puis Ctrl+Entrée.','Bloqué ? Le bouton Un indice donne la réponse, mais compte une erreur.'],memo:['SELECT colonnes FROM table WHERE condition ORDER BY colonne;','Texte entre apostrophes, nombre sans rien.'],jouer:sql},
+ {id:'code',cap:'for i',nom:'Programmer Pixel',vies:0,intro:'Ton premier programme, écrit comme en Python.',regles:['<kbd>avancer(2)</kbd> <kbd>droite()</kbd> <kbd>gauche()</kbd>','La flèche orange montre où regarde Pixel. Objectif : la case jaune.','Ctrl+Entrée pour lancer.'],memo:['Un programme est lu ligne par ligne, de haut en bas.','for répète un bloc. En Python, le décalage des lignes compte.','Une erreur n\'est pas un échec : lis le message, corrige, relance.'],jouer:code}]},
+{n:'Affrontement final',d:'Quand toutes les missions sont réussies, Glitch n\'a plus nulle part où se cacher.',m:[
+ {id:'boss',cap:'Glitch',nom:'Le dernier combat',intro:'Mots, raccourcis, questions, visée : tout ce que tu as appris, en un seul combat.',regles:['Réponds avant la fin de la jauge jaune.','Garde les deux mains prêtes : clavier et souris.'],memo:['Tu ne savais pas te servir d\'un PC. Maintenant, si.','La suite : installe VS Code et Python, et garde 10 minutes de clavier par jour.'],jouer:boss}]}];
+const MISSIONS=ZONES.flatMap(z=>z.m);
+const faibles=()=>Object.entries(S.touches).filter(([,v])=>v[1]>0&&v[0]+v[1]>=4).map(([k,v])=>[k,v[1]/(v[0]+v[1])]).sort((a,b)=>b[1]-a[1]).slice(0,5).map(q=>q[0]);
+const LIBRE=()=>{const f=faibles(),tous=[...P.haut,...P.bas,...P.acc,...P.mots],l=f.length?[...f,...f.filter(q=>/\S/.test(q)).map(q=>q+q),...melange(tous.filter(w=>f.some(q=>w.includes(q)))).slice(0,22)]:melange(tous.filter(w=>w.length>2)).slice(0,28);
+ return{id:'libre',nom:'Entraînement clavier',intro:f.length?`Tes touches les plus difficiles : ${f.map(q=>`<kbd>${q===' '?'Espace':esc(q)}</kbd>`).join(' ')}. Ces mots les font travailler.`:'Un mélange de mots pour t\'échauffer. Le jeu note tes touches difficiles et adapte la suite.',regles:['Vise 95 % de précision avant la vitesse.'],jouer:frappe([...new Set(l)],{v:22,n:26})}};
+
+/* ========== CARTE ========== */
+const GR=[[0,'Touriste'],[300,'Stagiaire'],[900,'Technicien'],[1800,'Administrateur'],[3000,'Hacker éthique'],[4500,'Légende']];
+const ouvert=m=>{const z=ZONES.findIndex(q=>q.m.includes(m)),i=ZONES[z].m.indexOf(m);if(m.id==='boss')return MISSIONS.every(q=>q.id==='boss'||S.etoiles[q.id]);return(z===0||ZONES[0].m.every(q=>S.etoiles[q.id]))&&(i===0||!!S.etoiles[ZONES[z].m[i-1].id])};
+const suivante=id=>{const i=MISSIONS.findIndex(m=>m.id===id);return i<0?null:[...MISSIONS.slice(i+1),...MISSIONS.slice(0,i)].find(m=>!S.etoiles[m.id]&&ouvert(m))};
+function dessine(){
+ $('#zones').innerHTML=ZONES.map(z=>`<section class="zone"><div><h2>${z.n}</h2><p>${z.d}</p><div class="touches">${z.m.map(m=>{const o=ouvert(m),e=S.etoiles[m.id]||0;return`<button class="cap${e?' ok':''}${m.id==='boss'?' boss':''}" data-m="${m.id}" ${o?'':'disabled'}><kbd>${esc(m.cap)}</kbd><span>${m.nom}</span><em>${o?'★'.repeat(e)+'☆'.repeat(3-e):'Verrouillée'}</em></button>`}).join('')}</div></div></section>`).join('');
+ const i=GR.findLastIndex(g=>S.xp>=g[0]),n=GR[i+1];$('#grade').textContent=GR[i][1];$('#xpb').style.width=(n?(S.xp-GR[i][0])/(n[0]-GR[i][0])*100:100)+'%';$('#xpt').textContent=n?`${S.xp} / ${n[0]} XP`:`${S.xp} XP`;$('#mpm').textContent=S.mpm?`Record : ${S.mpm} mots/min`:'';
+ const nb=Object.keys(S.etoiles).length;$('#go').textContent=!nb?'Commencer':nb>=MISSIONS.length?'Rejouer le combat final':'Continuer l\'aventure';
+}
+$('#zones').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&!b.disabled)lancer(b.dataset.m)});
+$('#go').onclick=()=>lancer((MISSIONS.find(m=>!S.etoiles[m.id]&&ouvert(m))||MISSIONS.at(-1)).id);
+$('#bFaible').onclick=()=>lancer('libre');$('#retour').onclick=carte;$('#bPause').onclick=pause;
+window.addEventListener('keydown',e=>{if(e.key!=='Escape'||!C||C.fini)return;if(C.pause){if($('#vR'))reprendre();return}if(!C.m.echap){e.preventDefault();pause()}});
+window.addEventListener('blur',()=>{if(C&&!C.fini&&!C.pause&&C.max)pause()});
+const dlg=$('#dlg');dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-x]'))dlg.close()});
+$('#bCarnet').onclick=()=>{const l=MISSIONS.filter(m=>S.etoiles[m.id]);dlg.innerHTML=`<div class="carte"><h3>Mon carnet</h3>${l.length?l.map(m=>`<div class="memo"><b>${m.nom}</b><ul>${m.memo.map(q=>`<li>${q}</li>`).join('')}</ul></div>`).join(''):'<p>Chaque mission réussie ajoute ici ce qu\'il faut retenir. Pratique pour réviser.</p>'}<div><button class="btn" data-x>Fermer</button></div></div>`;dlg.showModal();dlg.scrollTop=0};
+$('#bReg').onclick=()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));dlg.innerHTML=`<div class="carte"><h3>Réglages</h3><div class="rang"><button class="btn b2" id="rS">Son : ${S.son?'activé':'coupé'}</button></div><p>Ta progression est gardée dans ce navigateur. Pour la mettre à l'abri ou changer de PC, copie ce code dans un fichier texte (bon entraînement au copier-coller).</p><label>Ton code<input id="rC" readonly value="${code}"></label><button class="btn b2" id="rK">Copier le code</button><label>Reprendre avec un code<input id="rI" autocomplete="off" placeholder="Colle ton code ici"></label><div class="rang"><button class="btn b2" id="rG">Charger ce code</button><button class="btn b2" id="rZ">Tout recommencer</button><button class="btn" data-x>Fermer</button></div><p id="rM" role="status"></p></div>`;
+ const M=t=>$('#rM').textContent=t;$('#rS').onclick=e=>{S.son=!S.son;sauve();e.target.textContent='Son : '+(S.son?'activé':'coupé');bip.ok()};
+ $('#rK').onclick=()=>{$('#rC').select();navigator.clipboard?.writeText(code).then(()=>M('Code copié.'),()=>M('Le code est sélectionné : appuie sur Ctrl+C.'))};
+ $('#rG').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#rI').value.trim()))));if(!o.etoiles||typeof o.etoiles!=='object')throw 0;const et={};for(const m of MISSIONS)if(+o.etoiles[m.id])et[m.id]=borne(Math.round(+o.etoiles[m.id]),1,3);const to={};for(const k in o.touches||{})if(k.length===1&&Array.isArray(o.touches[k]))to[k]=[+o.touches[k][0]||0,+o.touches[k][1]||0];charge({etoiles:et,xp:+o.xp,mpm:+o.mpm,son:!!o.son,touches:to,pertes:{}});sauve();dessine();M('Progression chargée.')}catch{M('Ce code n\'est pas valide. Copie-le en entier.')}};
+ let sur=false;$('#rZ').onclick=e=>{if(!sur){sur=true;e.target.textContent='Sûr ? Clique encore';return}S={...VIDE,etoiles:{},pertes:{},touches:{},son:S.son};sauve();dessine();M('Progression effacée.');e.target.textContent='Tout recommencer';sur=false};dlg.showModal()};
+
+/* décor : une ville de touches */
+$('#ville').innerHTML=[[-20,430,'Q'],[78,470,'S'],[176,445,'D'],[274,480,'F'],[380,440,'G'],[486,470,'H'],[592,436,'J'],[700,418,'K'],[806,470,'L'],[912,432,'M'],[1018,464,'Ù'],[1120,420,'↵']].map(([a,b,l],i)=>`<path d="M${a} ${b+16}h96v200h-96z" fill="${i%3===1?'#a98e52':'#b3a274'}"/><path d="M${a+62} ${b+16}h34v200h-34z" fill="#102c35" opacity=".22"/><rect x="${a}" y="${b}" width="96" height="62" rx="12" fill="${i===7?'#ffd057':'#f6eeda'}"/><text x="${a+18}" y="${b+42}" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="32" fill="#102c35">${l}</text>`).join('');
+$('#heroP').innerHTML=PIXEL;$('#heroG').innerHTML=GLITCH;
+const h=window.claude?.hot;h?.snapshot?.(()=>({s:S}));
+const debut=d=>{if(d?.s&&!Object.keys(S.etoiles).length)charge(d.s);dessine()};
+dessine();h?.ready?h.ready(debut):debut(h?.data);
+}
+</script>
+</body>
+</html>
