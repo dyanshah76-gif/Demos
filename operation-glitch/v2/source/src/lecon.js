@@ -6,7 +6,7 @@ import { acquis, garde, ouverte, prochaine } from './sauvegarde.js';
 import { nouvelleCarte, revoit } from './memoire.js';
 import { creerMains2D } from './mains2d.js';
 import { plongee } from './manche.js';
-import { algue, alea, bete, halo, octet, relais, repere, TEINTES } from './dessin.js';
+import { algue, alea, halo, objet, octet, relais, repere, TEINTES } from './dessin.js';
 import { LIEUX, PAUSES, USAGE, message } from './recit.js';
 import { son } from './sons.js';
 
@@ -160,14 +160,14 @@ export function creerEcran(hote, S, { titre, quitter, zone = 0 }) {
   // --- la plongée, dans tout l'écran
   async function joue({ permis: sus, nouveaux }, id) {
     const L = LIEUX[id], zone = LECONS.findIndex(l => l.id === id); mains?.detruit(); mains = null; scene.innerHTML = ''; voile(false);
-    await choix(`<p class="sur">${L.lieu}</p><h2>Ton pouvoir : ${L.pouvoir}</h2><p>${L.effet}</p><p>Au carrefour, choisis : des <b>perles</b>, ou une <b>lueur</b> qui repousse le Silence.</p><p>Une erreur ? Rien de grave, essaie encore.</p>`, [['ok', 'Plonger']]);
+    await choix(`<p class="sur">${L.lieu}</p><h2>Ton pouvoir : ${L.pouvoir}</h2><p>${L.effet}</p><p>Au carrefour, choisis : des <b>perles</b>, ou une <b>lueur</b> qui repousse le Silence, la panne qui avance.</p><p>Une erreur ? Rien de grave, essaie encore.</p>`, [['ok', 'Plonger']]);
     const plein = document.createElement('div'); plein.className = 'plein'; hote.append(plein);
-    const r = await vit(plongee(plein, { permis: sus.filter(c => permis(c)), nouveaux, zone, rythme: S.rythme, defi: S.defi, plus: S.plus, calme: S.reglages.calme, secousses: S.reglages.secousses, betes: S.betes, signal: sig, demande: c => permis(c) })).finally(() => plein.remove());
+    const r = await vit(plongee(plein, { permis: sus.filter(c => permis(c)), nouveaux, zone, rythme: S.rythme, defi: S.defi, plus: S.plus, calme: S.reglages.calme, secousses: S.reglages.secousses, objets: S.objets, signal: sig, demande: c => permis(c) })).finally(() => plein.remove());
     if (r.gagne === null) { stop(); quitter(); throw new Quitte(); }
-    S.perles += r.perles; S.betes = [...new Set([...S.betes, ...r.trouvees])]; S.defi = nouveauDefi(S.defi, r.gagne); if (r.rythme) S.rythme = Math.round(S.rythme ? S.rythme * 0.6 + r.rythme * 0.4 : r.rythme);
+    S.perles += r.perles; S.objets = [...new Set([...S.objets, ...r.trouvees])]; S.defi = nouveauDefi(S.defi, r.gagne); if (r.rythme) S.rythme = Math.round(S.rythme ? S.rythme * 0.6 + r.rythme * 0.4 : r.rythme);
     const justes = r.evts.filter(e => e.bon).length, p = r.evts.length ? justes / r.evts.length : 0, mj = motsJustes(justes, r.ms);
     if (r.evts.length > 9) S.scores.push({ le: Date.now(), mj, p }); garde(S);
-    return { ...r, resume: `<p class="score"><b>${mj}</b> mots justes par minute <span>·</span> <b>${Math.round(p * 100)} %</b> du premier coup</p><p>+${r.perles} perle${r.perles > 1 ? 's' : ''}${r.trouvees.length ? ' · une créature de plus dans ton carnet' : ''}</p>` };
+    return { ...r, resume: `<p class="score"><b>${mj}</b> mots justes par minute <span>·</span> <b>${Math.round(p * 100)} %</b> du premier coup</p><p>+${r.perles} perle${r.perles > 1 ? 's' : ''}${r.trouvees.length ? ' · une trouvaille de plus dans ton carnet' : ''}</p>` };
   }
 
   async function lecon(id) {
@@ -263,16 +263,16 @@ function creeHublot(cv, S, zone) {
     x.translate(cx, sol); x.scale(e, e); repere(x, zone, -150, 20, 3, TEINTES[zone][1]); repere(x, zone, 190, 20, 8, '#071c22'); x.fillStyle = '#04100f'; x.fillRect(-300, 0, 600, 200);
     for (let i = 0; i < 6; i++) algue(x, -240 + i * 92 + alea(i) * 30, 6, 46 + alea(i + 3) * 70, t, i % 2 ? '#2b7a66' : '#3a6b4c', i);
     relais(x, 60, 4, t, Object.values(S.lecons).some(l => l.fait) ? 0.9 : 0);
-    S.betes.slice(0, 3).forEach((b, i) => { const bx = Math.sin(t * 0.25 + i * 2) * 190, by = -260 - i * 60 + Math.sin(t + i) * 14; halo(x, bx, by, 80, '#9cf0d055'); bete(x, b, bx, by, 1, t, Math.cos(t * 0.25 + i * 2) > 0 ? 1 : -1); });
+    S.objets.slice(0, 3).forEach((b, i) => { const bx = Math.sin(t * 0.25 + i * 2) * 190, by = -260 - i * 60 + Math.sin(t + i) * 14; halo(x, bx, by, 80, '#9cf0d055'); objet(x, b, bx, by, 1, t); });
     x.fillStyle = '#d8fbff'; x.globalAlpha = 0.5; for (let i = 0; i < 16; i++) { x.beginPath(); x.arc(-220 + alea(i) * 440 + Math.sin(t + i) * 8, -((t * (18 + alea(i) * 26) + i * 60) % 470), 2 + alea(i + 5) * 4, 0, 7); x.fill(); }
     x.restore(); x.globalAlpha = 1; x.strokeStyle = '#2b5a64'; x.lineWidth = 16; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); x.fillStyle = '#5d8a90'; for (let i = 0; i < 12; i++) { x.beginPath(); x.arc(cx + Math.cos(i * 0.5236) * r, cy + Math.sin(i * 0.5236) * r, 4, 0, 7); x.fill(); }
   };
   raf = requestAnimationFrame(tic); return () => cancelAnimationFrame(raf);
 }
 
-const corps = '#ff7a59', trait = 'stroke-linecap="round" stroke-linejoin="round" fill="none"';
+const corps = '#6fa3b5', trait = 'stroke-linecap="round" stroke-linejoin="round" fill="none"';
 const POSTURE = {
-  dos: `<svg viewBox="0 0 420 300" role="img" aria-label="Une personne assise, dos droit, pieds au sol"><path d="M20 284H400" stroke="#2f5b64" stroke-width="6"/><path d="M96 92V200H176M112 200V282M170 200V282" stroke="#5d8a90" stroke-width="12" ${trait}/><path d="M250 170H392M372 170V282" stroke="#5d8a90" stroke-width="10" ${trait}/><path d="M290 164H346L366 106" stroke="#fff6dc" stroke-width="7" ${trait}/><circle cx="146" cy="58" r="26" fill="${corps}"/><path d="M140 96V186H222V276H246" stroke="${corps}" stroke-width="25" ${trait}/><path d="M144 112L170 160L288 158" stroke="#ffb08f" stroke-width="15" ${trait}/><path d="M118 88V190" stroke="#9cf0d0" stroke-width="4" stroke-dasharray="2 11" ${trait}/></svg>`,
-  epaules: `<svg viewBox="0 0 420 300" role="img" aria-label="Épaules basses, coudes près du corps"><circle cx="210" cy="72" r="36" fill="${corps}"/><path d="M148 146Q210 116 272 146L264 262H156Z" fill="${corps}"/><path d="M148 152L138 216L176 252M272 152L282 216L244 252" stroke="#ffb08f" stroke-width="20" ${trait}/><path d="M92 92V142M80 130L92 144L104 130M328 92V142M316 130L328 144L340 130" stroke="#9cf0d0" stroke-width="6" ${trait}/><path d="M130 270H290" stroke="#fff6dc" stroke-width="9" ${trait}/></svg>`,
-  poignet: `<svg viewBox="0 0 420 300" role="img" aria-label="Poignet droit qui flotte : oui. Poignet cassé et appuyé : non"><g><path d="M30 78H222" stroke="${corps}" stroke-width="30" ${trait}/><path d="M222 78Q262 74 286 106" stroke="${corps}" stroke-width="17" ${trait}/><path d="M176 120H392" stroke="#fff6dc" stroke-width="9" ${trait}/><path d="M30 78H222" stroke="#9cf0d0" stroke-width="3" stroke-dasharray="2 11" ${trait}/><text x="318" y="66" fill="#9cf0d0" font-size="30" font-weight="700">✓ Oui</text></g><g opacity=".8"><path d="M30 226L176 262" stroke="#8a6a62" stroke-width="30" ${trait}/><path d="M176 262L232 216Q268 214 286 250" stroke="#8a6a62" stroke-width="17" ${trait}/><path d="M176 274H392" stroke="#8fb0b3" stroke-width="9" ${trait}/><text x="318" y="216" fill="#ffb35c" font-size="30" font-weight="700">✗ Non</text></g></svg>`
+  dos: `<svg viewBox="0 0 420 300" role="img" aria-label="Une personne assise, dos droit, pieds au sol"><path d="M20 284H400" stroke="#2f5b64" stroke-width="6"/><path d="M96 92V200H176M112 200V282M170 200V282" stroke="#5d8a90" stroke-width="12" ${trait}/><path d="M250 170H392M372 170V282" stroke="#5d8a90" stroke-width="10" ${trait}/><path d="M290 164H346L366 106" stroke="#fff6dc" stroke-width="7" ${trait}/><circle cx="146" cy="58" r="26" fill="${corps}"/><path d="M140 96V186H222V276H246" stroke="${corps}" stroke-width="25" ${trait}/><path d="M144 112L170 160L288 158" stroke="#a9cfdb" stroke-width="15" ${trait}/><path d="M118 88V190" stroke="#9cf0d0" stroke-width="4" stroke-dasharray="2 11" ${trait}/></svg>`,
+  epaules: `<svg viewBox="0 0 420 300" role="img" aria-label="Épaules basses, coudes près du corps"><circle cx="210" cy="72" r="36" fill="${corps}"/><path d="M148 146Q210 116 272 146L264 262H156Z" fill="${corps}"/><path d="M148 152L138 216L176 252M272 152L282 216L244 252" stroke="#a9cfdb" stroke-width="20" ${trait}/><path d="M92 92V142M80 130L92 144L104 130M328 92V142M316 130L328 144L340 130" stroke="#9cf0d0" stroke-width="6" ${trait}/><path d="M130 270H290" stroke="#fff6dc" stroke-width="9" ${trait}/></svg>`,
+  poignet: `<svg viewBox="0 0 420 300" role="img" aria-label="Poignet droit qui flotte : oui. Poignet cassé et appuyé : non"><g><path d="M30 78H222" stroke="${corps}" stroke-width="30" ${trait}/><path d="M222 78Q262 74 286 106" stroke="${corps}" stroke-width="17" ${trait}/><path d="M176 120H392" stroke="#fff6dc" stroke-width="9" ${trait}/><path d="M30 78H222" stroke="#9cf0d0" stroke-width="3" stroke-dasharray="2 11" ${trait}/><text x="318" y="66" fill="#9cf0d0" font-size="30" font-weight="700">✓ Oui</text></g><g opacity=".8"><path d="M30 226L176 262" stroke="#56707a" stroke-width="30" ${trait}/><path d="M176 262L232 216Q268 214 286 250" stroke="#56707a" stroke-width="17" ${trait}/><path d="M176 274H392" stroke="#8fb0b3" stroke-width="9" ${trait}/><text x="318" y="216" fill="#ffb35c" font-size="30" font-weight="700">✗ Non</text></g></svg>`
 };

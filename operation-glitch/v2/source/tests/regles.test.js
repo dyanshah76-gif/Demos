@@ -100,11 +100,24 @@ test('ancienne sauvegarde : importée, mais ses étoiles n’ouvrent rien', () =
   assert.equal(depuisCode(btoa(unescape(encodeURIComponent(JSON.stringify(v))))).ancien.xp, 640);
 });
 test('code de sauvegarde : aller-retour, code abîmé refusé, triche sans effet', () => {
-  const s = vide(); s.posture = true; s.lecons.l1 = { fait: true, le: 5, etape: 0, fen: [[1, 500]] }; s.betes = ['meduse'];
+  const s = vide(); s.posture = true; s.lecons.l1 = { fait: true, le: 5, etape: 0, fen: [[1, 500]] }; s.objets = ['balise'];
   assert.deepEqual(depuisCode(versCode(s)), nettoie(s)); assert.equal(depuisCode('pas un code'), null);
   const t = vide(); t.posture = true; t.lecons.l5 = { fait: true }; assert.equal(ouverte(nettoie(t), 'l6'), false);
 });
 test('chaque touche a un doigt et une direction en mots', () => {
   for (const c of LECONS.flatMap(l => l.touches)) { assert.ok(doigtDe(c) && PAR_CAR[c]); assert.ok(direction(c).length > 5); }
   assert.equal(direction('e'), 'monte et va un peu à gauche');
+});
+// Les règles du jeu (voir operation-glitch/CLAUDE.md). Ce contrôle lit les mots et les symboles ; les dessins se vérifient à l'œil.
+test('aucun visage en émoji, aucun symbole religieux, aucun mot interdit', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs'), dos = new URL('../src/', import.meta.url), fautes = [];
+  const mots = /(?<!\p{L})(mag(ie|iques?|iciens?)|sorci\p{L}*|sortil\p{L}*|dieux?|déesses?|démons?|diables?|fantômes?|temples?|idoles?|oracles?|prophé\p{L}*|horoscopes?|voyante?s?|casino|loterie|jackpot|alcool|bières?|drogues?|kif\p{L}*|amoureu\p{L}*|visages?|sourires?)(?!\p{L})/iu;
+  const signes = /[\u{1f300}-\u{1faff}\u2639-\u263b\u2660-\u2667\u2719-\u2721\u2625-\u262f\u2670\u2671\u5350\u534d]/u;
+  for (const n of [...readdirSync(dos), '../index.html']) readFileSync(new URL(n, dos), 'utf8').split('\n').forEach((l, i) => {
+    const texte = l.replace(/(^|\s)\/\/.*$/, ''), m = texte.match(mots) || texte.match(signes); if (m) fautes.push(`${n}:${i + 1} ${m[0]}`);
+  });
+  assert.deepEqual(fautes, []);
+});
+test('une première sauvegarde garde ses trouvailles sous leur nouveau nom', () => {
+  const s = vide(); delete s.objets; s.betes = ['meduse', 'lune', 'constructor']; assert.deepEqual(depuisCode(versCode(s)).objets, ['balise', 'ballon']);
 });

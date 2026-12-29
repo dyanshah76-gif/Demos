@@ -8,8 +8,8 @@ import { nomTouche } from './clavier.js';
 import { acquis, charge, depuisCode, faites, garde, ouverte, prochaine, versCode, vide } from './sauvegarde.js';
 import { aRevoir } from './memoire.js';
 import { creerEcran } from './lecon.js';
-import { octet, bete, algue, halo, TEINTES, C, alea } from './dessin.js';
-import { BETES, LIEUX, OUVERTURE, PLUS, PRIX, message } from './recit.js';
+import { octet, objet, algue, halo, TEINTES, C, alea } from './dessin.js';
+import { LIEUX, OBJETS, OUVERTURE, PLUS, PRIX, message } from './recit.js';
 import { reglerSon, son } from './sons.js';
 
 const app = document.querySelector('#app'), dlg = document.querySelector('#dlg');
@@ -33,9 +33,9 @@ function mer(cv) {
     if (n) { x.save(); x.globalAlpha = 0.05 + n * 0.012; const ray = x.createLinearGradient(0, 0, 0, Ht * 0.7); ray.addColorStop(0, '#fff6dc'); ray.addColorStop(1, '#fff6dc00'); x.fillStyle = ray; for (let i = 0; i < 5; i++) { x.beginPath(); const b = W * (0.08 + i * 0.2) + Math.sin(t * 0.2 + i) * 24; x.moveTo(b, 0); x.lineTo(b + 60, 0); x.lineTo(b + 220, Ht * 0.7); x.lineTo(b + 40, Ht * 0.7); x.fill(); } x.restore(); }
     for (let i = 0; i < 7; i++) { const [px, py] = P(i), on = i < n; x.fillStyle = on ? TEINTES[i][0] : '#0a2027'; x.beginPath(); x.ellipse(px, py + 60, 150, 42, 0, 0, 7); x.fill(); x.fillStyle = on ? TEINTES[i][1] : '#071a20'; x.beginPath(); x.ellipse(px + 10, py + 74, 136, 34, 0, 0, 7); x.fill(); if (on) { halo(x, px, py, 150 + Math.sin(t * 1.4 + i) * 6, '#ffcf70aa', 0.55); for (let q = 0; q < 6; q++) algue(x, px - 110 + q * 42 + alea(q + i) * 16, py + 66 + alea(q) * 12, 26 + alea(q + i * 5) * 34, t, ['#3f9a7c', '#d97b62', '#7f6cc0'][(q + i) % 3], q + i); } }
     cable(7, '#06161b', 13); cable(7, '#35606a', 6); if (n) cable(n, C.lampe, 4);
-    S.betes.filter(b => BETES[b]).forEach((b, i) => { const v = 14 + i * 5, L = W + 240, px = ((t * v + i * 330) % L) - 120; bete(x, b, px, Ht * (0.12 + 0.17 * i) + Math.sin(t * 0.7 + i) * 18, 0.72, t); });
+    S.objets.filter(b => OBJETS[b]).forEach((b, i) => { const v = 14 + i * 5, L = W + 240, px = ((t * v + i * 330) % L) - 120; objet(x, b, px, Ht * (0.12 + 0.17 * i) + Math.sin(t * 0.7 + i) * 18, 0.72, t); });
     for (let i = 0; i < 46; i++) { x.globalAlpha = 0.25 + 0.3 * alea(i); x.fillStyle = i % 5 ? '#cfe9e4' : C.lampe; x.beginPath(); x.arc((alea(i) * W + Math.sin(t * 0.3 + i) * 22), ((alea(i + 60) * Ht - t * (4 + alea(i) * 9)) % Ht + Ht) % Ht, 1 + alea(i + 9) * 1.8, 0, 7); x.fill(); } x.globalAlpha = 1;
-    const [ox, oy] = P(ici); halo(x, ox + 78, oy - 14, 120, '#ffcf7088', 0.6); octet(x, ox + 78, oy - 16 + Math.sin(t * 1.3) * 5, 0.62, t, { regard: -1, content: n > 0 });
+    const [ox, oy] = P(ici); halo(x, ox + 78, oy - 14, 120, '#ffcf7088', 0.6); octet(x, ox + 78, oy - 16 + Math.sin(t * 1.3) * 5, 0.62, t, { content: n > 0 });
   };
   raf = requestAnimationFrame(tic); return () => { cancelAnimationFrame(raf); obs.disconnect(); };
 }
@@ -84,8 +84,8 @@ const D = {
     dlg.querySelectorAll('[data-a]').forEach(b => (b.onclick = () => { const k = b.dataset.a, v = S.plus[k] || 0; if (S.perles < PRIX[v]) return; S.perles -= PRIX[v]; S.plus[k] = v + 1; garde(S); son('lampe'); D.atelier(); }));
   },
   carnet() {
-    ouvreD(`<h2>Carnet</h2><div class="betes">${Object.entries(BETES).map(([k, [nom, p]]) => { const v = S.betes.includes(k); return `<figure><canvas width="150" height="110" data-b="${k}"></canvas><figcaption><b>${v ? nom : '???'}</b>${v ? p : 'Quelque chose t\'a regardé passer.'}</figcaption></figure>`; }).join('')}</div><h3>Tes plongées</h3>${S.scores.length ? `<ol class="scores">${S.scores.slice(-8).reverse().map(s => `<li>${new Date(s.le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} : <b>${s.mj}</b> mots justes/min, <b>${Math.round(s.p * 100)} %</b></li>`).join('')}</ol>` : '<p>Aucune plongée pour le moment.</p>'}`);
-    dlg.querySelectorAll('[data-b]').forEach(c => { const x = c.getContext('2d'); bete(x, c.dataset.b, 75, 52, 1, 1); if (!S.betes.includes(c.dataset.b)) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0c2a31'; x.fillRect(0, 0, 150, 110); } });
+    ouvreD(`<h2>Carnet</h2><div class="objets">${Object.entries(OBJETS).map(([k, [nom, p]]) => { const v = S.objets.includes(k); return `<figure><canvas width="150" height="110" data-b="${k}"></canvas><figcaption><b>${v ? nom : '???'}</b>${v ? p : 'Pas encore trouvé.'}</figcaption></figure>`; }).join('')}</div><h3>Tes plongées</h3>${S.scores.length ? `<ol class="scores">${S.scores.slice(-8).reverse().map(s => `<li>${new Date(s.le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} : <b>${s.mj}</b> mots justes/min, <b>${Math.round(s.p * 100)} %</b></li>`).join('')}</ol>` : '<p>Aucune plongée pour le moment.</p>'}`);
+    dlg.querySelectorAll('[data-b]').forEach(c => { const x = c.getContext('2d'); objet(x, c.dataset.b, 75, 52, 1, 1); if (!S.objets.includes(c.dataset.b)) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0c2a31'; x.fillRect(0, 0, 150, 110); } });
   },
   reglages() {
     const r = S.reglages, sw = (k, nom, p) => `<label class="bascule"><input type="checkbox" data-r="${k}" ${(k === 'mains' ? r.mains === '2d' : r[k]) ? 'checked' : ''}><span><b>${nom}</b>${p}</span></label>`;

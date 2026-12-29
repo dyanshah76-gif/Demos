@@ -16,14 +16,14 @@ export const LECONS = [
 export const GESTES_POSTURE = ['placer'];
 
 const MOTS = {
-  l3: ['je', 'de', 'fief', 'kif'],
+  l3: ['je', 'de', 'fief', 'fie'],
   l4: ['le', 'les', 'il', 'ils', 'elle', 'elles', 'des', 'se', 'si', 'sel', 'fil', 'fils', 'file', 'fille', 'filles', 'dis', 'lis', 'lie', 'ski', 'skis', 'selle', 'lisse', 'siffle'],
   l6: ['me', 'mes', 'mille', 'miel', 'film', 'films', 'mise', 'demi', 'demie', 'mime', 'semelle', 'missile', 'filme'],
   l7: ['gel', 'glisse', 'fige', 'sigle', 'seigle', 'gifle', 'gemme', 'gemmes', 'hisse', 'hisses']
 };
 const PHRASES = {
-  l5: ['le fil', 'il file', 'je lis', 'elle lisse', 'le sel', 'il siffle', 'les skis', 'elle se lie', 'des fils', 'je file'],
-  l6: ['le film', 'mille fils', 'il me lie', 'le miel', 'elle filme', 'je me fie', 'des semelles'],
+  l5: ['le fil', 'il file', 'je lis', 'elle lisse', 'le sel', 'il siffle', 'les skis', 'elle file', 'des fils', 'je file'],
+  l6: ['le film', 'mille fils', 'il me file', 'le miel', 'elle filme', 'je me fie', 'des semelles'],
   l7: ['le gel', 'je glisse', 'elle hisse le fil', 'il gifle le gel', 'mille gemmes', 'le gel fige le miel']
 };
 export const TOUS_LES_MOTS = [...new Set([...Object.values(MOTS).flat(), ...Object.values(PHRASES).flat().flatMap(p => p.split(' '))])];

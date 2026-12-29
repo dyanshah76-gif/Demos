@@ -2,15 +2,15 @@
 import { DOIGTS, doigtDe, direction, nomTouche, PAR_CAR } from './clavier.js';
 import { trajet } from './parcours.js';
 import { mediane } from './regles.js';
-import { octet, bete, algue, repere, lanterne, relais, halo, TEINTES, C, alea } from './dessin.js';
+import { octet, objet, algue, repere, lanterne, relais, halo, TEINTES, C, alea } from './dessin.js';
 import { son } from './sons.js';
 
 const H = 540, SOL = 486, borne = (v, a, b) => Math.max(a, Math.min(b, v)), doux = u => 1 - (1 - u) ** 3;
 const POUVOIR = { d: 'filet', k: 'filet', e: 'eclair', i: 'eclair', s: 'elan', l: 'elan', ' ': 'jet', q: 'bulle', m: 'bulle', g: 'sonar', h: 'sonar' };
 
-export function plongee(hote, { permis, nouveaux, zone = 0, rythme = 0, defi = 1.25, plus = {}, calme = false, secousses = true, betes = [], n = 40, signal, demande = () => {} }) {
+export function plongee(hote, { permis, nouveaux, zone = 0, rythme = 0, defi = 1.25, plus = {}, calme = false, secousses = true, objets = [], n = 40, signal, demande = () => {} }) {
   hote.innerHTML = `<div class="plongee"><canvas></canvas><div class="hud"><span class="pas"><i></i></span><b data-perles>0 perle</b><b data-serie></b><button class="btn mini" data-pause>Pause</button></div>
-    <p class="aide" role="status" hidden></p><div class="pausep" hidden><div class="carte"><h2>Pause</h2><p>Respire. Le Silence attend aussi.</p><div class="rang"><button class="btn" data-suite>Reprendre</button><button class="btn b2" data-stop>Quitter la plongée</button></div></div></div></div>`;
+    <p class="aide" role="status" hidden></p><div class="pausep" hidden><div class="carte"><h2>Pause</h2><p>Respire. Tout est arrêté.</p><div class="rang"><button class="btn" data-suite>Reprendre</button><button class="btn b2" data-stop>Quitter la plongée</button></div></div></div></div>`;
   const $ = s => hote.querySelector(s), cv = $('canvas'), x = cv.getContext('2d'), ombre = document.createElement('canvas'), o = ombre.getContext('2d');
   // --- le chemin
   const noeuds = trajet(permis, nouveaux, n), pts = []; let px = 420;
@@ -22,11 +22,11 @@ export function plongee(hote, { permis, nouveaux, zone = 0, rythme = 0, defi = 1
   }
   const fin = px + 140, touches = noeuds.reduce((a, k) => a + (k.genre === 'carrefour' ? 1 : k.p.length), 0);
   const pasPx = (fin - 420) / touches, cible = borne((rythme || 1700) * defi, 380, 3200), vitesse = pasPx / (cible / 1000);
-  const presentes = Object.keys({ meduse: 1, raie: 1, nautile: 1, lune: 1, calmar: 1 }).slice(0, Math.min(5, 2 + zone));
+  const presentes = ['balise', 'planeur', 'helice', 'ballon', 'capsule'].slice(0, Math.min(5, 2 + zone));
   const cachees = Array.from({ length: 3 }, (_, i) => ({ nom: presentes[Math.floor(alea(zone * 7 + i + n + Math.floor(Math.random() * 50)) * presentes.length)], x: 900 + (fin - 1200) * (i + 0.6) / 3, y: 120 + alea(i + 3) * 130, vu: 0 }));
   // --- l'état
   let i = 0, j = 0, pos = { x: 250, y: 262 }, de = { ...pos }, vers = { ...pos }, u = 1, duree = 0.26, noir = -330 - (plus.palmes || 0) * 90, cam = 0, t = 0, avant = 0, raf = 0;
-  let serie = 0, perles = 0, faux = 0, attente = 0, dernier = 0, actif = 0, tremble = 0, eclair = 0, bulle = false, choc = 0, arrivee = 0, pris = 0, pause = false, fini = false, W = 960, ech = 1;
+  let serie = 0, echos = 0, perles = 0, faux = 0, attente = 0, dernier = 0, actif = 0, tremble = 0, eclair = 0, bulle = false, choc = 0, arrivee = 0, pris = 0, pause = false, fini = false, W = 960, ech = 1;
   const actifs = {}, evts = [], grains = [], ecrits = [], trouvees = new Set(), faites = new Set();
   const courant = () => { const k = noeuds[i]; return !k ? [] : k.genre === 'carrefour' ? k.p : [k.p[j]]; };
   const pousse = (nb, X, Y, coul, f = 150) => { if (calme) nb = Math.ceil(nb / 4); for (let q = 0; q < nb; q++) { const a = Math.random() * 6.3, v = f * (0.3 + Math.random()); grains.push({ x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, v: 0.7 + Math.random() * 0.4, c: coul, r: 2 + Math.random() * 3 }); } };
@@ -59,7 +59,7 @@ export function plongee(hote, { permis, nouveaux, zone = 0, rythme = 0, defi = 1
     const pv = POUVOIR[c.car], filet = 1 + (plus.filet || 0) * 0.34;
     let gain = 0; if (c.prime === 'perles') gain = 3; else if (c.prime === 'lueur') { noir -= 45; dis('Lueur', c.x, c.y - 48, C.lampe); }
     if (pv === 'filet') gain = gain ? gain * 2 : 1; if (pv === 'elan') noir -= 34; if (pv === 'jet') { noir -= 80; pousse(18, pos.x, pos.y + 40, '#d8fbff', 190); son('vague'); }
-    if (pv === 'eclair') eclair = 1; if (pv === 'bulle' && serie % 4 === 0) bulle = true; if (pv === 'sonar' && Math.random() < 0.22) { gain += 5; dis('La roche répond !', c.x, c.y - 66, C.menthe); choc = 1; }
+    if (pv === 'eclair') eclair = 1; if (pv === 'bulle' && serie % 4 === 0) bulle = true; if (pv === 'sonar' && ++echos % 5 === 0) { gain += 5; dis('Écho capté !', c.x, c.y - 66, C.menthe); choc = 1; }
     if (gain) { perles += gain * filet; dis(`+${Math.round(gain * filet)}`, c.x, c.y - 44, C.os); }
     if (serie && serie % 10 === 0) { choc = 1; noir -= 110; secoue(8); son('impact'); pousse(30, c.x, c.y, C.lampe, 260); dis(`Série de ${serie} !`, c.x, c.y - 84, C.lampe); perles += 2; }
     const k = noeuds[i]; if (k.genre === 'mot' && j < k.p.length - 1) j++;
@@ -84,7 +84,7 @@ export function plongee(hote, { permis, nouveaux, zone = 0, rythme = 0, defi = 1
     if (noir > pos.x - 34 && !arrivee && !pris) { pris = 0.001; son('vague'); $('.aide').hidden = true; }
     if (pris && (pris += dt) > 1.7) return termine(false);
     if (arrivee && (arrivee += dt) > 0.9) { if (!relaisOn) { relaisOn = 1; son('lampe'); son('impact'); secoue(9); choc = 1; pousse(46, fin, SOL - 205, C.lampe, 320); } if (arrivee > 3) return termine(true); }
-    for (const b of cachees) { const pres = Math.abs(b.x - pos.x) < 300 + (plus.lanterne || 0) * 50; if (!b.vu && pres && (eclair > 0.5 || serie >= 8)) { b.vu = 0.01; if (!betes.includes(b.nom)) trouvees.add(b.nom); perles += 3; dis('Tu as vu quelqu\'un !', b.x, b.y - 54, C.menthe); son('bulle'); maj(); } if (b.vu) b.vu = Math.min(1, b.vu + dt * 1.5); }
+    for (const b of cachees) { const pres = Math.abs(b.x - pos.x) < 300 + (plus.lanterne || 0) * 50; if (!b.vu && pres && (eclair > 0.5 || serie >= 8)) { b.vu = 0.01; if (!objets.includes(b.nom)) trouvees.add(b.nom); perles += 3; dis('Trouvé !', b.x, b.y - 54, C.menthe); son('bulle'); maj(); } if (b.vu) b.vu = Math.min(1, b.vu + dt * 1.5); }
     for (const l of [grains, ecrits]) for (let q = l.length; q--;) if ((l[q].v -= dt) <= 0) l.splice(q, 1);
     for (const g of grains) { g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= 0.97; g.vy = g.vy * 0.97 + 8 * dt; } for (const e of ecrits) e.y -= 26 * dt;
   }
@@ -98,14 +98,14 @@ export function plongee(hote, { permis, nouveaux, zone = 0, rythme = 0, defi = 1
     for (let q = Math.floor(cam / 130) - 1; q * 130 < cam + W + 130; q++) if (alea(q) > 0.35) algue(x, q * 130 + alea(q + 9) * 60, SOL + 4, 40 + alea(q + 4) * (zone === 1 ? 170 : 76), calme ? 0 : t, q % 2 ? '#1f6156' : '#27533f', q);
     const lie = (coul, a, b, w) => { x.strokeStyle = coul; x.lineWidth = w; x.beginPath(); for (let X = a; X <= b; X += 40) x.lineTo(X, SOL - 10 + Math.sin(X / 90) * 5); x.stroke(); };
     lie('#0c2126', cam - 40, cam + W + 40, 15); lie('#3b6670', cam - 40, cam + W + 40, 7); if (pos.x > cam) lie(C.lampe, cam - 40, pos.x, 4);
-    for (const b of cachees) if (b.vu) { x.globalAlpha = b.vu; halo(x, b.x, b.y, 90, '#9cf0d066'); bete(x, b.nom, b.x + Math.sin(t + b.x) * 14, b.y, 1.15, t); x.globalAlpha = 1; } else if (Math.abs(b.x - pos.x) < 520) { x.fillStyle = C.menthe; x.globalAlpha = 0.35 + 0.3 * Math.sin(t * 3 + b.x); x.beginPath(); x.arc(b.x - 6, b.y, 2.6, 0, 7); x.arc(b.x + 7, b.y, 2.6, 0, 7); x.fill(); x.globalAlpha = 1; }
+    for (const b of cachees) if (b.vu) { x.globalAlpha = b.vu; halo(x, b.x, b.y, 90, '#9cf0d066'); objet(x, b.nom, b.x + Math.sin(t + b.x) * 14, b.y, 1.15, t); x.globalAlpha = 1; } else if (Math.abs(b.x - pos.x) < 520) { x.fillStyle = C.menthe; x.globalAlpha = 0.35 + 0.3 * Math.sin(t * 3 + b.x); x.fillRect(b.x - 4, b.y - 4, 8, 8); x.globalAlpha = 1; }
     relais(x, fin, SOL, t, relaisOn && Math.min(1, (arrivee - 0.9) * 2));
     const cour = courant(); let prec = null;
     noeuds.forEach((k, a) => { if (k.genre === 'mot') { x.strokeStyle = '#fff6dc44'; x.lineWidth = 3; x.beginPath(); k.p.forEach(p => x.lineTo(p.x, p.y)); x.stroke(); } });
     for (const p of pts) { if (p.x < cam - 80 || p.x > cam + W + 80) continue; const d = DOIGTS[doigtDe(p.car)], suiv = cour.includes(p);
       lanterne(x, p.x, p.y, p.car === ' ' ? 36 : 27, p.car === ' ' ? 'ESPACE' : p.car.toUpperCase(), d.coul, { faite: faites.has(p), suivante: suiv, signe: suiv ? d.signe : '', t });
       if (p.prime && !faites.has(p)) { x.font = '700 14px "Atkinson Hyperlegible Next",sans-serif'; x.textAlign = 'center'; x.fillStyle = p.prime === 'perles' ? C.os : C.lampe; x.fillText(p.prime === 'perles' ? '●●● perles' : '✦ lueur', p.x, p.y - 42); } }
-    octet(x, pos.x, pos.y, 0.86, calme ? 0 : t, { actifs, regard: 1, content: serie > 4 || arrivee > 0, bulle });
+    octet(x, pos.x, pos.y, 0.86, calme ? 0 : t, { actifs, content: serie > 4 || arrivee > 0, bulle });
     for (const q of grains) { x.globalAlpha = Math.min(1, q.v * 1.6); x.fillStyle = q.c; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 7); x.fill(); } x.globalAlpha = 1;
     // l'obscurité : un voile percé par les lumières
     const e3 = 1 / 3; o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, ombre.width, ombre.height); o.fillStyle = `rgba(3,11,14,${0.8 - eclair * 0.5})`; o.fillRect(0, 0, ombre.width, ombre.height); o.globalCompositeOperation = 'destination-out';

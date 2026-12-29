@@ -80,7 +80,7 @@ aside nav{margin-top:auto;display:flex;flex-wrap:wrap;gap:4px 20px}aside nav but
 .carte{background:var(--fond);border-radius:20px;padding:28px 32px;display:grid;gap:14px;max-width:760px}
 dialog{border:0;padding:0;background:none;color:inherit;max-width:min(800px,94vw);width:800px;max-height:92vh;overflow:auto}dialog::backdrop{background:#020a0dcc}
 .plus{list-style:none;display:grid;gap:12px}.plus li{display:flex;justify-content:space-between;align-items:center;gap:18px;background:#143b44;border-radius:14px;padding:12px 18px}.plus span{color:var(--lampe)}
-.betes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.betes figure{background:#143b44;border-radius:14px;padding:12px;text-align:center;font-size:16px;line-height:1.35}.betes canvas{max-width:100%}.betes b{display:block;font-size:18px}
+.objets{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.objets figure{background:#143b44;border-radius:14px;padding:12px;text-align:center;font-size:16px;line-height:1.35}.objets canvas{max-width:100%}.objets b{display:block;font-size:18px}
 .scores{padding-left:1.4em}.bascule{display:flex;gap:14px;align-items:flex-start}.bascule input{width:26px;height:26px;accent-color:var(--lampe);flex:none}.bascule b{display:block}
 dialog input:not([type=checkbox]){display:block;width:100%;margin-top:4px;padding:9px 13px;border-radius:10px;border:2px solid var(--bord);background:#041014;font:16px var(--mono)}
 .calme *{transition:none!important}.calme .souffle i{animation:none;transform:scale(1.4)}

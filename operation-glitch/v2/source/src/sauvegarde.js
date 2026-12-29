@@ -3,10 +3,11 @@ import { LECONS } from './parcours.js';
 export const CLE = 'operation-glitch-2', VIEILLE = 'operation-glitch-1';
 
 export const vide = () => ({
-  v: 2, posture: false, lecons: {}, cartes: {}, perles: 0, plus: {}, betes: [], defi: 1.25, rythme: 0, scores: [], ancien: null, vu: {},
+  v: 2, posture: false, lecons: {}, cartes: {}, perles: 0, plus: {}, objets: [], defi: 1.25, rythme: 0, scores: [], ancien: null, vu: {},
   reglages: { son: true, secousses: true, calme: false, mains: '3d' }
 });
 const nb = (x, a, b, d = 0) => (Number.isFinite(+x) ? Math.min(b, Math.max(a, +x)) : d);
+const RENOMMES = { meduse: 'balise', raie: 'planeur', nautile: 'helice', lune: 'ballon', calmar: 'capsule' };
 const NIV = ['lanterne', 'filet', 'palmes'], idsL = LECONS.map(l => l.id), cars = LECONS.flatMap(l => l.touches);
 
 // On ne garde que ce qu'on connaît : un code abîmé ou bricolé ne casse rien.
@@ -23,7 +24,8 @@ export function nettoie(o) {
   for (const c of cars) { const k = o.cartes?.[c]; if (k?.c && Number.isFinite(k.du)) s.cartes[c] = { du: k.du, c: k.c }; }
   s.perles = Math.round(nb(o.perles, 0, 1e6)); s.defi = nb(o.defi, 0.8, 2, 1.25); s.rythme = nb(o.rythme, 0, 10000);
   for (const n of NIV) if (o.plus?.[n]) s.plus[n] = Math.round(nb(o.plus[n], 0, 3));
-  s.betes = [...new Set(Array.isArray(o.betes) ? o.betes : [])].filter(b => typeof b === 'string' && /^[a-z]{2,12}$/.test(b)).slice(0, 40);
+  const obj = Array.isArray(o.objets) ? o.objets : Array.isArray(o.betes) ? o.betes.map(b => (Object.hasOwn(RENOMMES, b) ? RENOMMES[b] : '')) : []; // premières parties : on garde les trouvailles sous leur nouveau nom
+  s.objets = [...new Set(obj)].filter(b => typeof b === 'string' && /^[a-z]{2,12}$/.test(b)).slice(0, 40);
   s.scores = (Array.isArray(o.scores) ? o.scores : []).slice(-60).map(q => ({ le: nb(q?.le, 0, 1e14), mj: nb(q?.mj, 0, 300), p: nb(q?.p, 0, 1) }));
   for (const k in o.vu || {}) if (/^[a-z0-9]{1,20}$/.test(k)) s.vu[k] = true;
   if (o.ancien) s.ancien = { xp: nb(o.ancien.xp, 0, 1e7), etoiles: nb(o.ancien.etoiles, 0, 200), faibles: String(o.ancien.faibles || '').slice(0, 12) };
